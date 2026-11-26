@@ -49,7 +49,7 @@ enum
     kOptions
 };
 
-std::string gAddress, gName, gStatus; // the address: the last one joined, none the first time
+std::string gAddress = "37.120.165.27", gName, gStatus; // the address: the last one joined, the public server the first time
 int gEditing = -1; // the field being typed into (kAddress, kName), or -1
 std::string gBefore; // the field as it was: Esc gives it back
 bool gJoining;
