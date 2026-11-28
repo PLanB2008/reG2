@@ -1500,6 +1500,27 @@ EXPORT void __stdcall do_network_and_local_inputs()
 }
 
 #if defined(GTA2_PORT)
+// Port: a network step. A client reads its inputs right before the tick, as a local game does (the netcode's frame hook,
+// the tick, its after-tick work); a server keeps the original's order, the tick then the hook (snapshots of that tick).
+static bool PortNetStep()
+{
+    if (!gPortNetAfterTickHook)
+    {
+        const bool exit_requested = ExecuteGameTimed();
+        do_network_and_local_inputs();
+        return exit_requested;
+    }
+    // sbInputsPending: a game's first step, whose tick (the level's start) runs before any hook, as on the server
+    if (!sbInputsPending)
+    {
+        do_network_and_local_inputs();
+    }
+    sbInputsPending = false;
+    const bool exit_requested = ExecuteGameTimed();
+    gPortNetAfterTickHook();
+    return exit_requested;
+}
+
 // Port: logic steps of the original's length on a monotonic clock, frames drawn between them, in the original's
 // order (inputs, step, draw), one action per call so that the message loop runs between them.
 static bool PortRunGameFrame()
@@ -1513,11 +1534,8 @@ static bool PortRunGameFrame()
         case PortFrameLoop::kStep:
             if (bStartNetworkGame)
             {
-                // A network step as the original's: the tick, then the netcode's frame hook (snapshots, rollback, the
-                // next tick's inputs), all before the next frame is drawn.
                 PortFrameLoop::BeforeStep();
-                exit_requested = ExecuteGameTimed();
-                do_network_and_local_inputs();
+                exit_requested = PortNetStep();
                 PortFrameLoop::AfterStep();
                 sbForceGameUpdate = false;
                 updated_logic = true;
@@ -1576,12 +1594,14 @@ EXPORT bool RunGameFrame()
     {
         if (Time >= sMatchStartTime)
         {
-            exit_requested = ExecuteGameTimed();
-            do_network_and_local_inputs();
 #if defined(GTA2_PORT)
-            // Port: the netcode's pacing apart from the step's game length (net_hooks.hpp)
+            // Port: a replayed client steps as the live one (PortNetStep); the netcode's pacing apart from the step's
+            // game length (net_hooks.hpp)
+            exit_requested = PortNetStep();
             sMatchStartTime = Time + (gPortNetPaceUs >= 0 ? gPortNetPaceUs / 1000 : gGame_0x40->GetFrameDurationMs());
 #else
+            exit_requested = ExecuteGameTimed();
+            do_network_and_local_inputs();
             sMatchStartTime = Time + gGame_0x40->GetFrameDurationMs();
 #endif
         }

@@ -1,9 +1,9 @@
 // port/net (port/docs/netcode.md, "Code layout"): the game's network layer (NetPlay, NetUi) for the port, in place of
 // DirectPlay (NetPlay.cpp, NetUi.cpp). Without a network game it answers like a single-player machine: no players,
 // no messages. With one (StartNetworkGame, or the GTA2_OFFLINE_MP experiment) the game boots a network game with
-// its settings, and NetPlay::SendToAll, which the game calls once per network frame after the tick, is the
-// netcode's frame hook. Remote players are never "in use" here, so the game never waits for their messages: the
-// netcode sets every player's input itself.
+// its settings, and NetPlay::SendToAll, which the game calls once per network frame (a server's after the tick, a
+// client's before it), is the netcode's frame hook. Remote players are never "in use" here, so the game never waits
+// for their messages: the netcode sets every player's input itself.
 #include "internal.hpp"
 #include "Source/NetPlay.hpp"
 #include "Source/NetUi.hpp"

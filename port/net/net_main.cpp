@@ -177,6 +177,13 @@ void OnFrame(void*)
     Phase("game frame");
 }
 
+void AfterTick()
+{
+    Phase("net after tick");
+    gClient->AfterTick();
+    Phase("game frame");
+}
+
 // A client that quits, or is stopped, leaves the server at once: else its slot stays taken until the server's timeout
 // (5-10 s), and a player joining meanwhile finds the server full. A server that ends tells its clients
 void LeaveServer()
@@ -270,6 +277,7 @@ void StartClientGame(const net::engine::NetworkGame& game)
     net::engine::StartNetworkGame(game);
     gTickMs = game.tickMs;
     net::engine::SetFrameHook(OnFrame, NULL);
+    gPortNetAfterTickHook = AfterTick;
     gPortNetFrameLoop = true; // frames at the display's rate, interpolated between the ticks
 }
 
@@ -296,6 +304,7 @@ int LeaveNetworkGame()
     gPortDrawNetStandings = NULL;
     net::engine::SetStandings(std::vector<net::engine::PlayerRow>(), 0);
     gPortNetFrameLoop = false;
+    gPortNetAfterTickHook = NULL;
     gWatching = false;
     net::engine::SetPaceUs(-1);
     PortRand::SetSoundSeparate(false);
@@ -471,6 +480,7 @@ int NetMain_Init(std::vector<std::string>& args)
         net::engine::StartNetworkGame(game);
         gTickMs = game.tickMs;
         net::engine::SetPaceUs(0); // as fast as it runs
+        gPortNetAfterTickHook = AfterTick;
     }
     else
     {

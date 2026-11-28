@@ -664,10 +664,6 @@ void net::Client::Resimulate(uint32_t s)
             buttons[i] = PredictedInput((int)i, t);
         }
         buttons[mSlot] = mHist[t % kRing].tick == t ? mHist[t % kRing].buttons : 0;
-        if (t == mTick)
-        {
-            engine::ResimStepStart();
-        }
         engine::ResimTick(buttons.data(), (int)buttons.size());
         mProbe.AfterResim();
         const Clock::time_point ticked = Clock::now();
@@ -689,6 +685,7 @@ void net::Client::Resimulate(uint32_t s)
         mStats.resimTicks++;
         mLink.resimTicks++;
     }
+    engine::ResimStepStart();
 }
 
 // The correction in steps: what is shown moves from where it was a part of the way to the corrected state each frame
@@ -975,7 +972,7 @@ void net::Client::CountTestStats()
     }
 }
 
-// The tick that just ran: saved, and what it showed
+// The last tick run: saved, and what it showed
 void net::Client::RecordTick()
 {
     mTick++;
@@ -1588,11 +1585,15 @@ void net::Client::Frame()
         sLast = start;
     }
     engine::GuardPeds(); // again: the snapshot this frame applied comes before the next tick
+}
+
+void net::Client::AfterTick()
+{
     engine::GuardFatalPhases(); // a fatal throw of the frame's last tick is drawn knocked down
     engine::AnchorAttachments(); // the frame is drawn next
     engine::ShotVisFrame();
     mProbe.FrameEnd();
-    mProbe.Comfort(mFrame, mTick, mSlot, mSynced && mConnected);
+    mProbe.Comfort(mFrame, mTick + 1, mSlot, mSynced && mConnected); // the tick just run: RecordTick counts it next frame
 }
 
 void net::Client::Step()

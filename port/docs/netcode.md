@@ -290,19 +290,21 @@ loads slowly syncs later.
 
 ### The game loop
 
-Every network step runs the tick, then `NetPlay::SendToAll`, where the original sent its inputs. The port's `NetPlay`
-(`engine/netplay.cpp`) makes that the netcode's frame hook, once per tick: after tick T, before anything is drawn.
-There the server reads its clients and sets every player's input for T+1; the client sends its command, applies
-snapshots and rolls back. Between steps both answer pings at once (`gPortIdleHook`): the client polls the network about
+The server's network step runs the tick, then `NetPlay::SendToAll`, where the original sent its inputs. The port's
+`NetPlay` (`engine/netplay.cpp`) makes that the netcode's frame hook, once per tick: after tick T, before anything is
+drawn. There the server reads its clients and sets every player's input for T+1. A client's step runs the hook first,
+then the tick, then its after-tick work (`gPortNetAfterTickHook`): its input is read right before the tick that uses
+it, as in single player, not a tick earlier. In the hook the client sends its command, applies snapshots and rolls
+back. Between steps both answer pings at once (`gPortIdleHook`): the client polls the network about
 every millisecond, the server waits on it until about 2 ms before its next step (`engine::NetworkWaitMs`) and polls the
 last stretch, so neither the tick nor the frame adds to the ping.
 
 A client runs reG2's frame loop (`port/src/frame_loop.cpp`, `gPortNetFrameLoop`), as single player does: ticks at the
 game's rate, frames at the FRAME LIMIT, each drawn between the last two ticks (`port/src/interpolation.cpp`), SHOW FPS.
-The step is the tick and the hook together, so a draw only ever sees the state after a hook: the interpolation goes
-from what the frames before showed (the state before the tick, after the last hook's blend) to the state after this
-one's rollback and blend, and a correction is spread over the frames of a tick. Objects and particles go from the
-corrected game's place before the tick instead (recorded before the shown tick is resimulated, `engine::ResimStepStart`):
+The step is the hook and the tick together, so a draw only ever sees the state after a tick: the interpolation goes
+from what the frames before showed (the state before the hook) to the state after the hook's rollback and blend and
+the tick, and a correction is spread over the frames of a tick. Objects and particles go from the corrected game's
+place before the tick instead (recorded after the rollback's resimulation, `engine::ResimStepStart`):
 after a rollback the same sprite slot and id may hold another object in the prediction. A server and a replay run the
 original's frame path in `winmain.cpp` (a step, then a frame): a headless server skips `Game::Draw` (`gPortNoDraw`: its
 steps don't depend on it, an arena's world is the same tick by tick without it), a replay runs as fast as it can.

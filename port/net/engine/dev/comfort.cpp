@@ -242,7 +242,7 @@ class Moves
 };
 
 // Frames from a press (forward from standing still, left, right) to the drawn player or its car moving that way: the
-// input chosen at frame F runs in the tick drawn at F + 1
+// input chosen at frame F runs in the tick drawn at F, so whether it starts clear is the step before's
 class Response
 {
   public:
@@ -255,6 +255,18 @@ class Response
         {
             speed = sqrtf((x - mX) * (x - mX) + (y - mY) * (y - mY));
             drot = ((rot - mRot) % 1440 + 1440 + 720) % 1440 - 720;
+        }
+        if (cont && mCont)
+        {
+            for (uint32_t bit : {0x1u, 0x4u, 0x8u})
+            {
+                // Forward from standing still; a turn on foot, or in a car going fast enough to turn
+                const bool clear = bit == 0x1 ? mSpeed < 0.005f : (input & 0xC) != 0xC && (!inCar || mSpeed > 0.05f);
+                if ((input & bit) && !(mInput & bit) && clear)
+                {
+                    mPending.push_back(Pending{frame, bit, inCar, mDrot});
+                }
+            }
         }
         for (size_t i = 0; i < mPending.size();)
         {
@@ -284,18 +296,9 @@ class Response
                 i++;
             }
         }
-        if (cont)
-        {
-            for (uint32_t bit : {0x1u, 0x4u, 0x8u})
-            {
-                // Forward from standing still; a turn on foot, or in a car going fast enough to turn
-                const bool clear = bit == 0x1 ? speed < 0.005f : (input & 0xC) != 0xC && (!inCar || speed > 0.05f);
-                if ((input & bit) && !(mInput & bit) && clear)
-                {
-                    mPending.push_back(Pending{frame, bit, inCar, drot});
-                }
-            }
-        }
+        mCont = cont;
+        mSpeed = speed;
+        mDrot = drot;
         mValid = valid;
         mInCar = inCar;
         mCar = car;
@@ -337,11 +340,11 @@ class Response
     };
     std::vector<Pending> mPending;
     Stat mStats[3]; // on foot, in a car forward from still, in a car turning
-    bool mValid = false, mInCar = false;
+    bool mValid = false, mInCar = false, mCont = false;
     const Car* mCar = NULL;
     uint32_t mFrame = 0, mInput = 0;
-    float mX = 0, mY = 0;
-    int mRot = 0;
+    float mX = 0, mY = 0, mSpeed = 0;
+    int mRot = 0, mDrot = 0;
 };
 
 struct Corrections

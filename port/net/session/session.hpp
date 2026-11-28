@@ -1,5 +1,5 @@
 // port/net (port/docs/netcode.md, "How it works"): what the server (server.hpp) and the client (client.hpp) share. Both run
-// inside the game's network frame (engine::SetFrameHook): after a tick, before drawing.
+// inside the game's network frame (engine::SetFrameHook), before drawing: a server's after a tick, a client's before it.
 #pragma once
 #include "../core/snapshot.hpp"
 #include <string>

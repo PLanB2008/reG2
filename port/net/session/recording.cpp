@@ -40,7 +40,7 @@ FILE* CreatePrivate(const char* path)
 }
 
 const char kMagic[8] = {'G', 'T', 'A', '2', 'N', 'E', 'T', 'R'};
-const uint32_t kVersion = 1;
+const uint32_t kVersion = 2;
 const char kServerMagic[8] = {'G', 'T', 'A', '2', 'N', 'E', 'T', 'S'};
 const uint32_t kServerVersion = 1;
 

@@ -70,7 +70,8 @@ class Client
     int PollConnect(engine::NetworkGame* pGame, std::string* error);
     // No server: a recorded session (GTA2_NET_RECORD) played back frame for frame, as fast as the game runs
     bool StartReplay(const char* path, engine::NetworkGame* pGame, std::string* error);
-    void Frame();
+    void Frame(); // before a tick: what arrived, our input, the snapshot, the commands
+    void AfterTick(); // after it, before the frame is drawn
     void Leave(); // tells the server at once (a quit, a signal), not by its timeout seconds later
     const std::string& LeftWhy() const { return mLeftWhy; } // why we went back to the menu ("": the player left)
     void Idle(); // between frames: a pong timed as it arrives, the rest kept for the frame
