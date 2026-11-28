@@ -383,16 +383,17 @@ steps don't depend on it, an arena's world is the same tick by tick without it),
   reconciled so, as routine: the client's log counts, every 300 frames, the snapshots reconciled, those that changed something (a player's or its car's state the client predicts, or the
   world's, differed from its own at that tick: the local player's prediction error among them) and those that changed
   nothing, the ticks resimulated each, and what a reconciliation takes.
-- **The blend**: what is shown, place and facing alike, moves a part of the way to the corrected state each tick: 0.3
-  of a small error, rising to 0.5 of one near 2 blocks, and 0.5 of the local player's own (on foot or its car); more
-  than 2 blocks off (a respawn, a car entered) jumps. Tuned on recordings by the display error (what a tick showed
-  against the server's tick, players included, in the client's log): against 0.2 for all, the other players are shown
-  a third nearer the server's place, the local player half as far off, and they move no jerkier but at 60 ms of lag,
-  where steps changing by over 0.15 blocks/tick^2 go from 0.05% to 0.11% of the frames. A ped's blend is drawn only, an
-  error offset (`PortInterp::SetOffset`): the game takes the corrected place at once, and the ped is drawn off it by a
-  part of the error shown, lerped between the steps. Blended in the game, a ped's place could lie inside a block (a
-  slope's height carried over a roof's edge, floored there by `Char::ManageZCoordAndSlopes`): a player sank into the
-  roof by the mp1-6p ramp, hidden under it for the others while the server had it on top. Cars still blend in the game.
+- **The blend**: a correction of another player, car or ped is drawn only, an error offset (`PortInterp::SetOffset`):
+  the game takes the corrected place at once, the entity is drawn where it was shown, off the corrected place by the
+  error, and the offset eases out to none, a critically damped spring of 67 ms (`GTA2_NET_SMOOTH_MS`): its drawn
+  motion has no kink at a correction, which a part of the error taken each tick has. Further than a block off it
+  jumps: a larger glide would read as a slide, not its walk or drive. Comfort at 30 and 100 ms of lag: other players'
+  drawn moves off by over a quarter block a tick 0.5 to 2/min (4 to 27 with the old blend), drawn 0.03 to 0.04 blocks
+  off the game's place on average (p95 0.16 to 0.26), 7 to 13 ms behind along their motion. The local player's own
+  correction moves 0.5 of the way each tick (`GTA2_NET_BLEND_SELF`), drawn only on foot, in the live tick for its car;
+  more than 2 blocks off (a respawn, a car entered) jumps. Blended in the game, a ped's place could lie inside a block
+  (a slope's height carried over a roof's edge, floored there by `Char::ManageZCoordAndSlopes`): a player sank into
+  the roof by the mp1-6p ramp, hidden under it for the others while the server had it on top.
 - **What a client runs** (`engine/client_mode.cpp`): a client simulates what moves, not what decides. The game's own
   debug switches turn the rest off, set again every frame:
 
@@ -1158,12 +1159,12 @@ off by default:
 | `GTA2_NET_HOLDALL=1` | client | other players' last input held through a stall, not let go |
 | `GTA2_NET_CUT=<every ms>:<ms>` | either end | with the link conditioner on (`--lag 1`): every unreliable send lost that long that often |
 | `GTA2_NET_RESIMSAVES=<n>` | client | the resimulated ticks saved again after a rollback: the first n (4; 0: all) |
-| `GTA2_NET_BLEND=<0..1>`, `_BLEND_FAR`, `_BLEND_SELF` | client | how far a correction is blended in each tick: a small one (0.3), one near 2 blocks (0.5), the local player's own (0.5); 1: at once |
+| `GTA2_NET_SMOOTH_MS=<ms>`, `GTA2_NET_BLEND_SELF=<0..1>` | client | another's correction eased out with this time constant (100; 0: at once); how far the local player's own is blended in each tick (0.5; 1: at once) |
 | `GTA2_NET_COMPARE=1` | client | the comparison check |
 | `GTA2_NET_DIVERGE=<tick>[:<ticks>]` | client | the divergence check |
 | `GTA2_NET_CORRLOG=1` | client | corrections over half a block or 45 degrees |
 | `GTA2_NET_JERKLOG=1\|2` | both | how jerky what is shown moves (2: and each jump), and how far its way is from its facing and how fast it turns (on a client also where the newest snapshots have the two agree) |
-| `GTA2_NET_COMFORT=1` | both | what a player feels, for `port/net/scripts/comfort.sh`: deaths and knock-downs, shots and drawn moves by tick, on a client also its input's response and the corrections (`comfort:` lines) |
+| `GTA2_NET_COMFORT=1` | both | what a player feels, for `port/net/scripts/comfort.sh`: deaths and knock-downs, shots and drawn moves by tick, on a client also the others drawn off the game's place, its input's response and the corrections (`comfort:` lines) |
 | `GTA2_NET_CARTURNS=0` | both | the game's own car order ("Cars in turn"), to compare: set on the server and its clients alike |
 | `GTA2_NET_MARKER=1` | client | a square where the newest snapshot has the local player |
 | `GTA2_NET_SFXLOG=1` (client), `=<slot>` (server) | both | every sample the mixer starts, by tick, what made it and where; a server with it opens its audio device and listens at that slot's player (to count what a client misses or plays twice) |

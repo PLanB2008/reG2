@@ -481,7 +481,7 @@ void net::engine::ComfortClientFrame(uint32_t frame, uint32_t tick, int slot, ui
     for (Pose& p : poses)
     {
         int32_t ox, oy, orot; // as drawn
-        if (!IsCarId(p.id) && PedOffset(p.id, &ox, &oy, &orot))
+        if (DrawnOffset(p.id, &ox, &oy, &orot))
         {
             p.x += ox;
             p.y += oy;

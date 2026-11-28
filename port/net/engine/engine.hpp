@@ -298,10 +298,11 @@ struct Pose
 };
 void Poses(std::vector<Pose>& out);
 void SetPose(const Pose& p);
-// A ped's correction smoothed in the drawing only (PortInterp::SetOffset): its drawn offset from the game's place after
-// this step, raw Fix16 and Ang16; false: no ped on foot of that id. PedOffset: the offset now (0 without one)
-bool SetPedOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot);
-bool PedOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot);
+// A correction smoothed in the drawing only (PortInterp::SetOffset): a ped's on foot or a car's drawn offset from the
+// game's place after this step, raw Fix16 and Ang16, eased out over <ease> steps; false: none of that id. DrawnOffset:
+// the offset now (0 without one)
+bool SetDrawnOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot, float ease);
+bool DrawnOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot);
 // Around a reconcile: the dead it moved, and the corpses it made of players shown alive, drawn gliding from where they
 // were shown (PortInterp::GlideFrom); the game keeps the server's place
 void NoteShownDead();

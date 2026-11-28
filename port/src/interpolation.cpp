@@ -159,8 +159,30 @@ struct Offset
     Sprite* mpSprite;
     s16 mId;
     f32 mDx, mDy, mPrevDx, mPrevDy; // blocks: after the step, before it
-    s32 mRot, mPrevRot;
+    f32 mRot, mPrevRot; // Ang16
+    f32 mVx, mVy, mVrot; // the easing's change per step
+    f32 mEase; // the time constant in steps of its easing out; 0: held
 };
+
+// An eased offset a step on: a critically damped spring to none, its drawn motion without a kink at a correction
+void Ease(Offset& o)
+{
+    const f32 w = 1.0f / o.mEase, e = expf(-w);
+    const f32 tx = o.mVx + w * o.mDx, ty = o.mVy + w * o.mDy, tr = o.mVrot + w * o.mRot;
+    o.mDx = (o.mDx + tx) * e;
+    o.mDy = (o.mDy + ty) * e;
+    o.mRot = (o.mRot + tr) * e;
+    o.mVx = (o.mVx - w * tx) * e;
+    o.mVy = (o.mVy - w * ty) * e;
+    o.mVrot = (o.mVrot - w * tr) * e;
+}
+
+bool Settled(const Offset& o)
+{
+    const f32 kBlock = 1.0f / 1024, kTurn = 0.5f;
+    return fabsf(o.mDx) < kBlock && fabsf(o.mDy) < kBlock && fabsf(o.mVx) < kBlock && fabsf(o.mVy) < kBlock && fabsf(o.mRot) < kTurn &&
+           fabsf(o.mVrot) < kTurn;
+}
 std::vector<Offset> sOffsets;
 
 ArrowRef ArrowAt(s32 i)
@@ -215,6 +237,11 @@ s32 Lerp(s32 prev, s32 cur, f32 alpha)
 {
     const f64 v = prev + static_cast<f64>(cur - prev) * alpha;
     return static_cast<s32>(v < 0 ? v - 0.5 : v + 0.5);
+}
+
+s32 Round(f32 v)
+{
+    return static_cast<s32>(v < 0 ? v - 0.5f : v + 0.5f);
 }
 
 // The shortest way round, in [-720, 720).
@@ -519,7 +546,7 @@ void ApplyOffsets(f32 alpha)
         }
         sprite.mXy.x = sprite.mXy.x + Fix16(o.mPrevDx + (o.mDx - o.mPrevDx) * alpha);
         sprite.mXy.y = sprite.mXy.y + Fix16(o.mPrevDy + (o.mDy - o.mPrevDy) * alpha);
-        sprite.mRotation.rValue = static_cast<s16>(sprite.mRotation.rValue + o.mPrevRot + Lerp(0, o.mRot - o.mPrevRot, alpha));
+        sprite.mRotation.rValue = static_cast<s16>(sprite.mRotation.rValue + Round(o.mPrevRot + (o.mRot - o.mPrevRot) * alpha));
         sprite.mRotation.Normalize();
         sprite.InvalidateZColAndBBoxes();
     }
@@ -532,7 +559,7 @@ void Snapshot()
     for (size_t i = 0; i < sOffsets.size();)
     {
         Offset& o = sOffsets[i];
-        if (o.mpSprite->mInstanceId != o.mId || (!o.mDx && !o.mDy && !o.mRot))
+        if (o.mpSprite->mInstanceId != o.mId || (!o.mDx && !o.mDy && !o.mRot) || (o.mEase > 0 && Settled(o)))
         {
             sOffsets.erase(sOffsets.begin() + static_cast<std::ptrdiff_t>(i));
             continue;
@@ -540,6 +567,10 @@ void Snapshot()
         o.mPrevDx = o.mDx;
         o.mPrevDy = o.mDy;
         o.mPrevRot = o.mRot;
+        if (o.mEase > 0)
+        {
+            Ease(o);
+        }
         i++;
     }
     sValid = gSpritePool && ViewCamera();
@@ -577,7 +608,7 @@ void Clear()
     sOffsets.clear();
 }
 
-void SetOffset(Sprite* pSprite, f32 dx, f32 dy, s32 rot)
+void SetOffset(Sprite* pSprite, f32 dx, f32 dy, s32 rot, f32 ease)
 {
     if (!pSprite)
     {
@@ -590,17 +621,22 @@ void SetOffset(Sprite* pSprite, f32 dx, f32 dy, s32 rot)
         {
             if (o.mId != pSprite->mInstanceId)
             {
-                o = Offset{pSprite, pSprite->mInstanceId, 0, 0, 0, 0, 0, 0};
+                o = Offset{pSprite, pSprite->mInstanceId, 0, 0, 0, 0, 0, 0, 0, 0, 0, ease};
+            }
+            if (!ease || (!dx && !dy && !rot))
+            {
+                o.mVx = o.mVy = o.mVrot = 0;
             }
             o.mDx = dx;
             o.mDy = dy;
-            o.mRot = rot;
+            o.mRot = static_cast<f32>(rot);
+            o.mEase = ease;
             return;
         }
     }
     if ((dx || dy || rot) && sOffsets.size() < 512)
     {
-        sOffsets.push_back(Offset{pSprite, pSprite->mInstanceId, dx, dy, 0, 0, rot, 0});
+        sOffsets.push_back(Offset{pSprite, pSprite->mInstanceId, dx, dy, 0, 0, static_cast<f32>(rot), 0, 0, 0, 0, ease});
     }
 }
 
@@ -613,7 +649,7 @@ bool OffsetOf(const Sprite* pSprite, f32* pDx, f32* pDy, s32* pRot)
         {
             *pDx = o.mDx;
             *pDy = o.mDy;
-            *pRot = o.mRot;
+            *pRot = Round(o.mRot);
             return true;
         }
     }
