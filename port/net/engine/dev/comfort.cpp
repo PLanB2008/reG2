@@ -241,6 +241,64 @@ class Moves
     Kind mKinds[kMoveKinds];
 };
 
+// How far another player (on foot) or a car in view is drawn off the game's place, frame by frame, and by how many
+// ticks it is drawn behind along its motion (moving over a twentieth of a block a tick); standing still, the frames it
+// is drawn sliding over a fiftieth of a block
+class DrawnOff
+{
+  public:
+    static const int kBins = 50; // a fiftieth of a block each, the last one beyond
+    void Feed(int kind, uint32_t id, float x, float y, float ox, float oy, uint32_t frame)
+    {
+        Kind& k = mKinds[kind == kPlayers ? 0 : 1];
+        const float off = sqrtf(ox * ox + oy * oy);
+        k.n++;
+        k.sum += off;
+        k.bins[off * kBins >= kBins - 1 ? kBins - 1 : (int)(off * kBins)]++;
+        auto it = mLast.find(id);
+        if (it != mLast.end() && it->second.frame + 1 == frame)
+        {
+            const float vx = x - it->second.x, vy = y - it->second.y, v2 = vx * vx + vy * vy;
+            if (v2 > 0.05f * 0.05f && v2 < 4)
+            {
+                k.moving++;
+                k.behind += -(ox * vx + oy * vy) / v2;
+            }
+            const float sx = ox - it->second.ox, sy = oy - it->second.oy;
+            k.drift += v2 < 0.01f * 0.01f && sx * sx + sy * sy > 0.02f * 0.02f;
+            k.still += v2 < 0.01f * 0.01f;
+        }
+        mLast[id] = Last{x, y, ox, oy, frame};
+    }
+    void Print(uint32_t frame) const
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            const Kind& k = mKinds[i];
+            printf("comfort: C off %u %s %u %.2f %u %.2f %u %u", frame, i ? "cars" : "players", k.n, k.sum, k.moving, k.behind, k.still, k.drift);
+            for (int b = 0; b < kBins; b++)
+            {
+                printf(" %u", k.bins[b]);
+            }
+            printf("\n");
+        }
+    }
+
+  private:
+    struct Last
+    {
+        float x, y, ox, oy;
+        uint32_t frame;
+    };
+    struct Kind
+    {
+        uint32_t n = 0, moving = 0, still = 0, drift = 0, bins[kBins] = {};
+        double sum = 0, behind = 0;
+    };
+    std::unordered_map<uint32_t, Last> mLast;
+    Kind mKinds[2];
+};
+
 // Frames from a press (forward from standing still, left, right) to the drawn player or its car moving that way: the
 // input chosen at frame F runs in the tick drawn at F, so whether it starts clear is the step before's
 class Response
@@ -355,6 +413,7 @@ struct Corrections
 Lives gLives;
 Shots gShots;
 Moves gMoves;
+DrawnOff gDrawnOff;
 Response gResponse;
 Corrections gCorr[3]; // others, the local player and its car, another player placed over 2 blocks off (a respawn)
 uint32_t gSyncedFrames;
@@ -481,13 +540,17 @@ void net::engine::ComfortClientFrame(uint32_t frame, uint32_t tick, int slot, ui
     for (Pose& p : poses)
     {
         int32_t ox, oy, orot; // as drawn
-        if (DrawnOffset(p.id, &ox, &oy, &orot))
-        {
-            p.x += ox;
-            p.y += oy;
-        }
+        DrawnOffset(p.id, &ox, &oy, &orot);
+        const float simX = Blocks(p.x), simY = Blocks(p.y);
+        p.x += ox;
+        p.y += oy;
         const float dx = Blocks(p.x) - lx, dy = Blocks(p.y) - ly;
         const bool inView = dx * dx + dy * dy < kView * kView;
+        const bool ownCar = IsCarId(p.id) && me && me->mCar && ReplicaCar(p.id) == me->mCar;
+        if (p.id != (uint32_t)slot + 1 && (IsPlayerId(p.id) || (IsCarId(p.id) && inView && !ownCar)))
+        {
+            gDrawnOff.Feed(IsPlayerId(p.id) ? kPlayers : kCars, p.id, simX, simY, Blocks(ox), Blocks(oy), frame);
+        }
         if (dx * dx + dy * dy < kSeen * kSeen && p.id != (uint32_t)slot + 1 && !(IsCarId(p.id) && me && me->mCar && ReplicaCar(p.id) == me->mCar))
         {
             gSeen[IsPlayerId(p.id) ? 0 : IsCarId(p.id) ? 1 : 2]++;
@@ -527,6 +590,7 @@ void net::engine::ComfortClientFrame(uint32_t frame, uint32_t tick, int slot, ui
     if (frame % 300 == 0)
     {
         gMoves.Print("C", frame);
+        gDrawnOff.Print(frame);
         gResponse.Print(frame);
         for (int i = 0; i < 3; i++)
         {
