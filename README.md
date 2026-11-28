@@ -153,5 +153,12 @@ as before.
 - [SDL3](https://libsdl.org), [OpenAL Soft](https://openal-soft.org).
 - The logo uses the [Michroma](https://github.com/googlefonts/Michroma-font) font (OFL).
 
+## License
+
+The port's own code (`port/`) and the workflows (`.github/`) are under the
+[GNU AGPL 3.0 or later](port/LICENSE): if you share or host a modified version, share its source too, and
+keep the "Based on reG2" attribution ([`port/NOTICE`](port/NOTICE)). The game code in `Source/` comes from
+gta2_re, which has no license, and is not ours to license.
+
 Grand Theft Auto and GTA2 are trademarks of Take-Two Interactive. Not affiliated with Rockstar Games or
 Take-Two. No game data included.
