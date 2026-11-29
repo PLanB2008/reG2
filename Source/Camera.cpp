@@ -141,13 +141,6 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
     }
 
     Fix16 half_height = (half_width * kFpThreeQuarters_6766F4);
-#if defined(GTA2_PORT)
-    // Port: widescreen, a screen wider than 4:3 keeps the 4:3 view's height and shows more on the sides.
-    if (mScreenPxWidth * 3 > mScreenPxHeight * 4)
-    {
-        half_width = half_width * (Fix16(mScreenPxWidth * 3) / Fix16(mScreenPxHeight * 4));
-    }
-#endif
 
     Fix16_Rect rect;
     rect.SetHiLowZ(pSprite->mZpos, pSprite->mZpos);
