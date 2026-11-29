@@ -17,7 +17,7 @@ The package (`reG2-server-linux-x86_64.tar.gz`, for x86_64 with glibc 2.29 or la
 script with the settings at its top, and `bin/`, the program.
 
 **The data files.** If you already have them, copy the files at the top of your GTA2 `data` folder into a `data`
-folder next to `reg2-server`. Otherwise, here is an example that takes them out of the free release: install unshield
+folder next to `reg2-server`, or set `DATA` to the folder that holds them (Settings). Otherwise, here is an example that takes them out of the free release: install unshield
 (`sudo apt install unshield`, `sudo dnf install unshield` or `sudo pacman -S unshield`), then in the server's folder:
 
 ```bash
@@ -54,8 +54,8 @@ The package (`reG2-server-windows-x64.zip`, for Windows 10 or later) holds `reg2
 the settings at its top, and `reg2-server.exe`, the program.
 
 **The data files.** Install the game (the free release's installer, or the reG2 game's own setup), then copy the files
-at the top of its `data` folder, not its subfolders, into a `data` folder next to `reg2-server.bat`. reG2's setup puts
-them in `%APPDATA%\reG2\data`.
+at the top of its `data` folder, not its subfolders, into a `data` folder next to `reg2-server.bat`. Or set `DATA` to the folder that
+holds them (Settings): reG2's setup puts them in `%APPDATA%\reG2\data`, so `set DATA=%APPDATA%\reG2`.
 
 **Start it:** double-click `reg2-server.bat`. Ctrl-C or closing its window stops it.
 
@@ -81,6 +81,7 @@ At the top of the start script:
 
 | Setting | |
 |---|---|
+| `DATA` | the folder that holds the game's `data` folder. Empty: the start script's folder |
 | `PORT` | the UDP port, 27920 |
 | `MAPS` | empty: every map in `data/`, in turn. Or some, by their `.mmp` file names: `res-6p,mp1-6p` |
 | `PLAYERS` | player slots, 1 to 10. The game's maps are made for 6 |
