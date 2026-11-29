@@ -35,7 +35,7 @@ You need your own copy of GTA2 for PC. The free 2004 release works.
 - **Comfort without cheating.** Autosave, job retry and frenzy respawn take away the frustration, not the
   challenge.
 - **Polished everywhere.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
-- **Sturdier than the original.** Its crashes are fixed, including some the community found.
+- **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
 
 ## Classic or enhanced
 
