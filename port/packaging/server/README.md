@@ -8,7 +8,6 @@ This package has:
 | File | What it is |
 |---|---|
 | `reg2-server` | the start script: the port, the maps and the player count are at its top |
-| `get-game-data` | gets the game's data files from GTA2's free release (below) |
 | `reg2-server.service` | a systemd unit, to run the server as a service that starts with the machine |
 | `bin/` | the program (`bin/reg2`) and its libraries |
 
@@ -26,9 +25,8 @@ The server needs only the files at the top of GTA2's `data/` folder, about 35 MB
 menus). Put them in a `data/` folder next to `reg2-server`.
 
 **From the free release.** Rockstar gave GTA2 away in 2004; its installer is kept on the Internet Archive
-([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). `get-game-data` downloads it (346 MB),
-takes the data files out of it with `unshield` and puts them in `data/`. First install unshield, with the line for
-your system:
+([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). Its game files sit at fixed places
+inside it, as InstallShield cabinets that `unshield` reads. First install unshield, with the line for your system:
 
 ```bash
 sudo apt install unshield          # Debian, Ubuntu
@@ -36,14 +34,32 @@ sudo dnf install unshield          # Fedora
 sudo pacman -S unshield            # Arch
 ```
 
-Then, in the package's folder:
+Then, in the server's folder, run:
 
 ```bash
-./get-game-data
+# Download the installer (346 MB); with wget: wget https://archive.org/download/gta2_rockstar-classics/GTA2INSTALLER.exe
+curl -fLO https://archive.org/download/gta2_rockstar-classics/GTA2INSTALLER.exe
+# Check it is the right file: this must print 0cd380498dfbe62448d56aaddd3e36593cfda324aa8a3972b06a02d015b083a0
+sha256sum GTA2INSTALLER.exe
+# A temporary folder
+mkdir gta2-tmp
+# The installer's first cabinet, at this place in this exact file
+dd if=GTA2INSTALLER.exe of=gta2-tmp/data1.cab iflag=skip_bytes,count_bytes skip=394410 count=582812
+# The cabinets' index
+dd if=GTA2INSTALLER.exe of=gta2-tmp/data1.hdr iflag=skip_bytes,count_bytes skip=977262 count=71292
+# The cabinet that holds the game's files
+dd if=GTA2INSTALLER.exe of=gta2-tmp/data2.cab iflag=skip_bytes,count_bytes skip=1048598 count=359762427
+# Extract the game's files
+unshield -g "App Executables" -d gta2-tmp x gta2-tmp/data1.cab
+# Copy the files at the top of its data folder (35 MB) into data/
+mkdir -p data
+find gta2-tmp/App_Executables/data -maxdepth 1 -type f -exec cp {} data/ \;
+# Delete the temporary folder and the installer
+rm -r gta2-tmp GTA2INSTALLER.exe
 ```
 
-With the installer already downloaded: `./get-game-data /path/to/GTA2INSTALLER.exe`. It needs up to 1.1 GB free
-while it runs. The free release has the English and Spanish texts only, which is all a server needs.
+It needs about 1.1 GB free while it runs. The free release has the English and Spanish texts only, which is all a
+server needs.
 
 **From a PC where reG2 is set up** (its setup put the files in `~/.local/share/reG2/data/` on Linux,
 `%APPDATA%\reG2\data\` on Windows). From Linux:

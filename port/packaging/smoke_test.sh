@@ -22,21 +22,6 @@ case $PKG in *-server-*)
     cat "$T/server.err"
     [ $rc = 1 ]
     grep -q "Server: no data/fstyle.sty in $S" "$T/server.err"
-    # get-game-data without unshield, then with a file that isn't the installer (a stand-in unshield)
-    rc=0
-    "$S/get-game-data" "$S/README.md" 2> "$T/data.err" || rc=$?
-    cat "$T/data.err"
-    [ $rc = 1 ]
-    grep -q "unshield is not installed" "$T/data.err"
-    mkdir "$T/path"
-    printf '#!/bin/sh\n' > "$T/path/unshield"
-    chmod 755 "$T/path/unshield"
-    rc=0
-    PATH=$T/path:$PATH "$S/get-game-data" "$S/README.md" 2> "$T/data.err" || rc=$?
-    cat "$T/data.err"
-    [ $rc = 1 ]
-    grep -q "is not the GTA2 freeware installer" "$T/data.err"
-    [ ! -e "$S/data" ]
     echo "smoke test passed ($T)"
     exit 0
 esac
