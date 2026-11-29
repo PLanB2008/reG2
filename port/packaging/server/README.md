@@ -3,18 +3,19 @@
 A dedicated server runs a reG2 network game for everyone, with no window, no sound and nobody playing on it. It is the
 game's own program started with `--server`, so it is always exactly the same build as the game of the same release.
 
-This package has:
+It comes for Linux (`reG2-server-linux-x86_64.tar.gz`) and Windows (`reG2-server-windows-x64.zip`):
 
 | File | What it is |
 |---|---|
-| `reg2-server` | the start script: the port, the maps and the player count are at its top |
-| `reg2-server.service` | a systemd unit, to run the server as a service that starts with the machine |
-| `bin/` | the program (`bin/reg2`) and its libraries |
+| `reg2-server` (Linux), `reg2-server.bat` (Windows) | the start script: the port, the maps and the player count are at its top |
+| `reg2-server.service` (Linux) | a systemd unit, to run the server as a service that starts with the machine |
+| `bin/` (Linux), `reg2-server.exe` and its DLLs (Windows) | the program and its libraries |
 
 ## What you need
 
-- A Linux x86_64 machine with glibc 2.29 or later: Debian 11, Ubuntu 20.04 or anything newer. A small VPS is
+- Linux: an x86_64 machine with glibc 2.29 or later (Debian 11, Ubuntu 20.04 or anything newer). A small VPS is
   enough. No desktop, graphics or sound libraries are needed.
+- Windows: Windows 10 or later, 64-bit.
 - The GTA2 data files. **reG2 does not include or distribute the game**: you bring the data files, from your own
   copy or from GTA2's free 2004 release (below).
 - One open UDP port, 27920 by default.
@@ -22,10 +23,22 @@ This package has:
 ### The data files
 
 The server needs only the files at the top of GTA2's `data/` folder, about 35 MB, not its subfolders (audio, movies,
-menus). Put them in a `data/` folder next to `reg2-server`.
+menus). Put them in a `data/` folder next to the start script.
 
-**From the free release.** Rockstar gave GTA2 away in 2004; its installer is kept on the Internet Archive
-([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). Its game files sit at fixed places
+Rockstar gave GTA2 away in 2004; its installer, `GTA2INSTALLER.exe`, is kept on the Internet Archive
+([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)).
+
+**On Windows**, the simplest is to install the game first. reG2's own setup (start `reg2.exe` of the game's Windows
+package, **Install from a file**, then `GTA2INSTALLER.exe`) puts the files in `%APPDATA%\reG2\data`; the free
+release's installer, run normally, puts them in the `data` folder of the GTA2 folder it shows (under Program Files).
+Then, in a command prompt in the server's folder, copy the files at the top of that folder (not its subfolders) into
+`data\`:
+
+```
+robocopy "%APPDATA%\reG2\data" data
+```
+
+**On Linux, from the free release.** The installer is a Windows program, but its game files sit at fixed places
 inside it, as InstallShield cabinets that `unshield` reads. First install unshield, with the line for your system:
 
 ```bash
@@ -61,7 +74,7 @@ rm -r gta2-tmp GTA2INSTALLER.exe
 It needs about 1.1 GB free while it runs. The free release has the English and Spanish texts only, which is all a
 server needs.
 
-**From a PC where reG2 is set up** (its setup put the files in `~/.local/share/reG2/data/` on Linux,
+**On Linux, from a PC where reG2 is set up** (its setup put the files in `~/.local/share/reG2/data/` on Linux,
 `%APPDATA%\reG2\data\` on Windows). From Linux:
 
 ```bash
@@ -78,6 +91,8 @@ The data must be the same as the players'. A player whose `data/nyc.gci` differs
 
 ## First start
 
+On Linux:
+
 ```bash
 tar -xzf reG2-server-linux-x86_64.tar.gz
 cd reG2-server-linux-x86_64
@@ -85,16 +100,21 @@ cd reG2-server-linux-x86_64
 ./reg2-server
 ```
 
-The server prints its log in the terminal. It is ready when it prints a line like
-`net: server on port 27920, 6 player slots, downtown-6P.scr, reG2 0.2.0 1a2b3c4d5e`: players can join. Ctrl-C stops
-it, after telling the players.
+On Windows: extract the zip, copy the data files into its `data` folder (above), then double-click `reg2-server.bat`.
+
+The server prints its log in the terminal or its window. It is ready when it prints a line like
+`net: server on port 27920, 6 player slots, downtown-6P.scr, reG2 0.2.0 1a2b3c4d5e`: players can join. Ctrl-C (or
+closing its window, on Windows) stops it, after telling the players.
 
 ## Open the port
 
 Players reach the server on **UDP 27920**. Open it at every step between them and the server:
 
 - **The machine's firewall**, if it has one: `sudo ufw allow 27920/udp` (ufw), or
-  `sudo firewall-cmd --permanent --add-port=27920/udp && sudo firewall-cmd --reload` (firewalld).
+  `sudo firewall-cmd --permanent --add-port=27920/udp && sudo firewall-cmd --reload` (firewalld). Windows asks at the
+  server's first start: allow it, on public networks too for players from the internet. Or, in a command prompt run
+  as administrator:
+  `netsh advfirewall firewall add rule name="reG2 server" dir=in action=allow protocol=UDP localport=27920`
 - **The provider's firewall** (a VPS's "security group" or "firewall" page): allow UDP 27920 in.
 - **A home router**, for a server at home: forward UDP 27920 to the server machine's LAN address (192.168.x.y). The
   address to give to players is then the router's public address (what a "what is my IP" page shows).
@@ -109,7 +129,7 @@ terminal: `./reg2 --connect <address>`. For a server on another port, add it to 
 
 ## Settings
 
-Edit the top of `reg2-server`:
+Edit the top of `reg2-server` (Linux) or `reg2-server.bat` (Windows, the same names after `set`):
 
 ```sh
 PORT=27920
@@ -119,7 +139,7 @@ OPTIONS=""
 ```
 
 Options given to the script are added after these and win, so you can try one without editing it:
-`./reg2-server --maps res-6p --players 4`.
+`./reg2-server --maps res-6p --players 4` (Windows: `reg2-server.bat --maps res-6p --players 4`).
 
 | Option | What it does |
 |---|---|
@@ -133,7 +153,7 @@ Options given to the script are added after these and win, so you can try one wi
 | `--port N` | another UDP port |
 
 The six multiplayer maps: `downtown-6p` (Downtown), `industrial-6p` (Industrial), `res-6p` (Residential), `mp1-6p`
-(Tiny Town), `mp2-6p` (Hidden Surprise), `mp5-6p` (Face Off). Each also comes as `-2p` to `-5p`.
+(Tiny Town), `mp2-6p` (Hidden Surprise), `mp5-6p` (Face Off).
 
 Examples, in `OPTIONS` or after `./reg2-server`:
 
@@ -143,9 +163,9 @@ Examples, in `OPTIONS` or after `./reg2-server`:
 --arena hunter,hunter,soldier          # three bots
 ```
 
-`./bin/reg2 --help` lists every option.
+`./bin/reg2 --help` (Windows: `reg2-server.exe --help`) lists every option.
 
-## Run it as a service
+## Run it as a service (Linux)
 
 To keep the server running after you log out and start it with the machine, install it in `/opt/reg2-server` with a
 user of its own (it writes in its folder):
@@ -187,7 +207,7 @@ sudo systemctl start reg2-server
   from the same GTA2 copy.
 - **Nobody can join, the join times out**: the port is closed somewhere. Check the machine's firewall, the provider's
   firewall and, at home, the router's forwarding (UDP, not TCP). Check that players use the right address.
-- **The server stops at once** (exit code 1) with:
+- **The server stops at once** (exit code 1; on Windows its window stays open to read it) with:
 
   ```
   Server: no data/fstyle.sty in /opt/reg2-server
@@ -197,11 +217,9 @@ sudo systemctl start reg2-server
   Server: copy the files at the top of your GTA2 data/ folder (about 35 MB) to /opt/reg2-server/data, see the server's README.md
   ```
 
-  The data files are not in `data/` next to `reg2-server`, or not all of them. Copy them there ("The data files"
+  The data files are not in `data/` next to the start script, or not all of them. Copy them there ("The data files"
   above). A server never starts the game's setup screens: it only says what is missing and where.
 - **The server stops at once with "net: no map data/<name>.mmp"**: a map name in `MAPS` is misspelled, or its files
   are missing from `data/`.
-
-A server on a Windows PC is the game itself: `reg2.exe --server --window --map downtown-6p` from its folder.
 
 More about hosting and the network game: [netcode.md](https://github.com/reG2-project/reG2/blob/main/port/docs/netcode.md#hosting-a-game).

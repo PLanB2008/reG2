@@ -15,7 +15,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    #include <windows.h>
+#else
     #if !defined(__EMSCRIPTEN__)
         #include <execinfo.h>
     #endif
@@ -242,6 +244,19 @@ void OnStopSignal(int sig)
 #endif
 }
 
+#if defined(_WIN32)
+// A console window closed (reg2-server.exe): the CRT makes SIGINT of Ctrl-C and Ctrl-Break only
+BOOL WINAPI OnConsoleClose(DWORD event)
+{
+    if (event != CTRL_CLOSE_EVENT)
+    {
+        return FALSE;
+    }
+    OnStopSignal(SIGTERM);
+    return TRUE;
+}
+#endif
+
 // Before any network game's start: what each end draws its random numbers from, and the log
 void NetworkSetup(bool server)
 {
@@ -464,7 +479,9 @@ int NetMain_Init(std::vector<std::string>& args)
         atexit(LeaveServer);
         signal(SIGTERM, OnStopSignal);
         signal(SIGINT, OnStopSignal);
-#if !defined(_WIN32)
+#if defined(_WIN32)
+        SetConsoleCtrlHandler(OnConsoleClose, TRUE);
+#else
         signal(SIGHUP, OnStopSignal);
 #endif
     }

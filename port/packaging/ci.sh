@@ -17,7 +17,7 @@ case $T in
     linux64) PKGS="clang lld llvm g++ mmdebstrap gpg debian-archive-keyring squashfs-tools" ;;
     # GCC for OpenAL Soft (deps.sh); the rest builds with llvm-mingw.
     mingw32) PKGS="zip g++-mingw-w64-i686-posix" ;;
-    mingw64) PKGS="zip g++-mingw-w64-x86-64-posix" ;;
+    mingw64) PKGS="zip unzip g++-mingw-w64-x86-64-posix" ;;
     *) echo "ci.sh: unknown target $T" >&2; exit 1 ;;
 esac
 apt-get install -y -qq --no-install-recommends $COMMON $PKGS > /dev/null
@@ -49,5 +49,9 @@ case $T in
         sh "$HERE/appimage.sh" "$W/build-$T" "$W/deps-$T" "$W/dl/appimage-runtime-x86_64" "$W/out"
         sh "$HERE/server_package.sh" "$W/out/reG2-linux-x86_64.tar.gz" "$W/out"
         ;;
-    mingw*) sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols" ;;
+    mingw32) sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols" ;;
+    mingw64)
+        sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols"
+        sh "$HERE/server_package.sh" "$W/out/reG2-windows-x64.zip" "$W/out"
+        ;;
 esac

@@ -2,7 +2,7 @@ name: Port
 
 # The native port (port/). Each job runs a script of port/packaging, in a container on Linux, the same
 # command as a local run (port/README.md, Packages). Releases are 64-bit: Windows x64, Linux x86_64 (tarball
-# and AppImage), Flatpak, macOS and a Linux x86_64 dedicated server.
+# and AppImage), Flatpak, macOS, and a dedicated server for Linux x86_64 and Windows x64.
 # A tag v<x.y.z> (pushed, or run on by release.yml) builds that version and drafts its release.
 on:
   push:
@@ -33,10 +33,12 @@ jobs:
             image: debian:trixie
             setarch: ''
             artifact: reG2-windows-x86_64
+            server: reG2-server-windows-x86_64
           - target: linux64
             image: debian:trixie
             setarch: ''
             artifact: reG2-linux-x86_64
+            server: reG2-server-linux-x86_64
             smoke: debian:bullseye debian:bookworm ubuntu:24.04 archlinux:latest
     name: ${{ matrix.target }}
     runs-on: ubuntu-24.04
@@ -82,11 +84,24 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      # The dedicated server, from the linux64 build (port/packaging/server/README.md).
+      # No Windows runner: the server zip's files, and its exe's console subsystem (3).
+      - name: Check the Windows server package
+        if: matrix.target == 'mingw64'
+        run: |
+          Z=$WORK/out/reG2-server-windows-x64.zip
+          unzip -l "$Z"
+          for f in reg2-server.exe reg2-server.bat SDL3.dll OpenAL32.dll README.md; do
+              unzip -l "$Z" "reG2-server-windows-x64/$f" > /dev/null
+          done
+          unzip -p "$Z" reG2-server-windows-x64/reg2-server.exe > "$RUNNER_TEMP/server.exe"
+          pe=$(od -An -tu4 -j60 -N4 "$RUNNER_TEMP/server.exe" | tr -d ' ')
+          [ "$(od -An -tu2 -j$((pe + 92)) -N2 "$RUNNER_TEMP/server.exe" | tr -d ' ')" = 3 ]
+
+      # The dedicated server, from the build above (port/packaging/server/README.md).
       - uses: actions/upload-artifact@v4
-        if: matrix.target == 'linux64'
+        if: matrix.server
         with:
-          name: reG2-server-linux-x86_64
+          name: ${{ matrix.server }}
           path: ${{ runner.temp }}/work/out/reG2-server-*
           if-no-files-found: error
           retention-days: 3
