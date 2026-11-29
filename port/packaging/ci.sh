@@ -47,6 +47,7 @@ case $T in
     linux64)
         sh "$HERE/linux_packages.sh" "$W/build-$T" "$W/deps-$T" "$W/out"
         sh "$HERE/appimage.sh" "$W/build-$T" "$W/deps-$T" "$W/dl/appimage-runtime-x86_64" "$W/out"
+        sh "$HERE/server_package.sh" "$W/out/reG2-linux-x86_64.tar.gz" "$W/out"
         ;;
     mingw*) sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols" ;;
 esac

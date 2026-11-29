@@ -1,0 +1,171 @@
+# reG2 dedicated server
+
+A dedicated server runs a reG2 network game for everyone, with no window, no sound and nobody playing on it. It is the
+game's own program started with `--server`, so it is always exactly the same build as the game of the same release.
+
+This package has:
+
+| File | What it is |
+|---|---|
+| `reg2-server` | the start script: the port, the maps and the player count are at its top |
+| `reg2-server.service` | a systemd unit, to run the server as a service that starts with the machine |
+| `bin/` | the program (`bin/reg2`) and its libraries |
+
+## What you need
+
+- A Linux x86_64 machine with glibc 2.29 or later: Debian 11, Ubuntu 20.04 or anything newer. A small VPS is
+  enough. No desktop, graphics or sound libraries are needed.
+- The GTA2 data files, from your own copy of GTA2 (the free 2004 release works). reG2 does not ship them.
+- One open UDP port, 27920 by default.
+
+### The data files
+
+The server needs only the files at the top of GTA2's `data/` folder, about 35 MB, not its subfolders (audio, movies,
+menus). The easiest source is a PC where reG2 is already set up, because its setup has put them in one place:
+
+- Linux: `~/.local/share/reG2/data/`
+- Windows: `%APPDATA%\reG2\data\`
+
+Copy them into a `data/` folder next to `reg2-server`. From a Linux PC to the server:
+
+```bash
+rsync -a --exclude='*/' ~/.local/share/reG2/data/ user@server:reG2-server-linux-x86_64/data/
+```
+
+From Windows (PowerShell, with the OpenSSH client), copying the whole folder is simpler (about 400 MB):
+
+```
+scp -r "$env:APPDATA\reG2\data" user@server:reG2-server-linux-x86_64/
+```
+
+The data must be the same as the players'. A player whose `data/nyc.gci` differs is refused.
+
+## First start
+
+```bash
+tar -xzf reG2-server-linux-x86_64.tar.gz
+cd reG2-server-linux-x86_64
+# copy the data files into data/ (above), then:
+./reg2-server
+```
+
+The server prints its log in the terminal. It is ready when it prints a line like
+`net: server on port 27920, 6 player slots, downtown-6P.scr, reG2 0.2.0 1a2b3c4d5e`: players can join. Ctrl-C stops
+it, after telling the players.
+
+## Open the port
+
+Players reach the server on **UDP 27920**. Open it at every step between them and the server:
+
+- **The machine's firewall**, if it has one: `sudo ufw allow 27920/udp` (ufw), or
+  `sudo firewall-cmd --permanent --add-port=27920/udp && sudo firewall-cmd --reload` (firewalld).
+- **The provider's firewall** (a VPS's "security group" or "firewall" page): allow UDP 27920 in.
+- **A home router**, for a server at home: forward UDP 27920 to the server machine's LAN address (192.168.x.y). The
+  address to give to players is then the router's public address (what a "what is my IP" page shows).
+
+On a LAN, nothing needs forwarding: players use the server's LAN address.
+
+## How players join
+
+Players need **the same reG2 release** as the server (the same version and commit); any other build is refused.
+In the game: **Network game** in the start menu, type the server's address and a name, then **Join game**. From a
+terminal: `./reg2 --connect <address>`. For a server on another port, add it to the address: `<address>:27921`.
+
+## Settings
+
+Edit the top of `reg2-server`:
+
+```sh
+PORT=27920
+MAPS=downtown-6p,industrial-6p,res-6p,mp1-6p,mp2-6p,mp5-6p
+PLAYERS=6
+OPTIONS=""
+```
+
+Options given to the script are added after these and win, so you can try one without editing it:
+`./reg2-server --maps res-6p --players 4`.
+
+| Option | What it does |
+|---|---|
+| `--maps a,b,c` | the map rotation, a round on each in turn. Maps are the `.mmp` files in `data/`, without `.mmp` |
+| `--players N` | player slots, 1 to 10. The game's maps are made for 6 |
+| `--gametype 1-3` | 1 frags (the default), 2 points, 3 tag |
+| `--fraglimit N` | frags to win a round, 10 (in a points game it is money, 10000) |
+| `--timelimit min` | a round's time limit in minutes |
+| `--police [stars]` | police on (off by default) |
+| `--arena hunter,hunter` | bots on the server, one per name, so one person has someone to play against. A person who joins takes a bot's place |
+| `--port N` | another UDP port |
+
+The six multiplayer maps: `downtown-6p` (Downtown), `industrial-6p` (Industrial), `res-6p` (Residential), `mp1-6p`
+(Tiny Town), `mp2-6p` (Hidden Surprise), `mp5-6p` (Face Off). Each also comes as `-2p` to `-5p`.
+
+Examples, in `OPTIONS` or after `./reg2-server`:
+
+```bash
+--gametype 2 --timelimit 10            # a points game, 10 minute rounds
+--fraglimit 20 --police                # 20 frags to win, with the police
+--arena hunter,hunter,soldier          # three bots
+```
+
+`./bin/reg2 --help` lists every option.
+
+## Run it as a service
+
+To keep the server running after you log out and start it with the machine, install it in `/opt/reg2-server` with a
+user of its own (it writes in its folder):
+
+```bash
+sudo mv reG2-server-linux-x86_64 /opt/reg2-server
+sudo useradd --system --home-dir /opt/reg2-server --shell /usr/sbin/nologin reg2
+sudo chown -R reg2: /opt/reg2-server
+sudo cp /opt/reg2-server/reg2-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now reg2-server
+```
+
+| | |
+|---|---|
+| the log, live | `journalctl -u reg2-server -f` |
+| is it running? | `systemctl status reg2-server` |
+| after editing `reg2-server` | `sudo systemctl restart reg2-server` |
+| stop it | `sudo systemctl stop reg2-server` |
+
+### Updating
+
+Players and server must move to a new release together. Replace only `bin/`, which keeps your `data/` and your
+settings in `reg2-server`:
+
+```bash
+tar -xzf reG2-server-linux-x86_64.tar.gz
+sudo systemctl stop reg2-server
+sudo rm -rf /opt/reg2-server/bin
+sudo cp -r reG2-server-linux-x86_64/bin /opt/reg2-server/
+sudo systemctl start reg2-server
+```
+
+## Troubleshooting
+
+- **"the server runs reG2 X, you run Y"**: the player's game is another build. Everyone needs the release the server
+  runs; update the server or the game.
+- **"your data/nyc.gci differs from the server's"**: the player's GTA2 data is not the server's. Copy the data files
+  from the same GTA2 copy.
+- **Nobody can join, the join times out**: the port is closed somewhere. Check the machine's firewall, the provider's
+  firewall and, at home, the router's forwarding (UDP, not TCP). Check that players use the right address.
+- **The server stops at once** (exit code 1) with:
+
+  ```
+  Server: no data/fstyle.sty in /opt/reg2-server
+  Server: no data/nyc.gci in /opt/reg2-server
+  Server: no data/e.gxt, f.gxt, g.gxt, i.gxt or s.gxt in /opt/reg2-server
+  Server: that is the --data; --data <folder> or GTA2_DIR=<folder> for another (the one holding data/)
+  Server: copy the files at the top of your GTA2 data/ folder (about 35 MB) to /opt/reg2-server/data, see the server's README.md
+  ```
+
+  The data files are not in `data/` next to `reg2-server`, or not all of them. Copy them there ("The data files"
+  above). A server never starts the game's setup screens: it only says what is missing and where.
+- **The server stops at once with "net: no map data/<name>.mmp"**: a map name in `MAPS` is misspelled, or its files
+  are missing from `data/`.
+
+A server on a Windows PC is the game itself: `reg2.exe --server --window --map downtown-6p` from its folder.
+
+More about hosting and the network game: [netcode.md](https://github.com/reG2-project/reG2/blob/main/port/docs/netcode.md#hosting-a-game).

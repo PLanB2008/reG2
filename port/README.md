@@ -399,6 +399,8 @@ The releases are 64-bit:
   (`flatpak install --user reG2-x86_64.flatpak` fetches the runtime from Flathub). It needs no
   access to the files: the setup's choosers go through the desktop portal, and the game's data goes to
   `~/.var/app/<app id>/data/reG2/`.
+- Linux, dedicated server: `reG2-server-linux-x86_64.tar.gz`, the portable package's `bin/` with a start
+  script, a systemd unit and its manual, `packaging/server/README.md` (`packaging/server_package.sh`).
 - macOS: `reG2-macos.dmg`, with a universal `reG2.app` (arm64 and x86_64; SDL 3 and OpenAL Soft in
   `Contents/Frameworks`) for macOS 11 and later, built on GitHub's Intel macOS runner (`packaging/macos_app.sh`).
   The app is signed ad hoc, not notarized: the first start needs a right click, Open (or

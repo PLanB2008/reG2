@@ -1,0 +1,13 @@
+#!/bin/sh
+# Starts the dedicated server with the settings below. Options given to this script go after them, and win.
+HERE=$(dirname "$(readlink -f "$0")")
+
+PORT=27920
+MAPS=downtown-6p,industrial-6p,res-6p,mp1-6p,mp2-6p,mp5-6p
+PLAYERS=6
+# Any other options, for example: OPTIONS="--gametype 2 --timelimit 10 --police"
+OPTIONS=""
+# The folder holding the game's data/ folder (GTA2_DIR, else this one).
+DATA=${GTA2_DIR:-$HERE}
+
+exec "$HERE/bin/reg2" --server --data "$DATA" --port "$PORT" --maps "$MAPS" --players "$PLAYERS" $OPTIONS "$@"

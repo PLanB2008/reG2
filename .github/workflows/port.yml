@@ -2,7 +2,7 @@ name: Port
 
 # The native port (port/). Each job runs a script of port/packaging, in a container on Linux, the same
 # command as a local run (port/README.md, Packages). Releases are 64-bit: Windows x64, Linux x86_64 (tarball
-# and AppImage), Flatpak and macOS.
+# and AppImage), Flatpak, macOS and a Linux x86_64 dedicated server.
 # A tag v<x.y.z> (pushed, or run on by release.yml) builds that version and drafts its release.
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
               ${{ matrix.setarch }} sh port/packaging/ci.sh ${{ matrix.target }} /work
           docker run --rm -v "$WORK:/work" ${{ matrix.image }} chown -R "$(id -u):$(id -g)" /work
 
-      # Each package in each image: the tarball, and for linux64 the AppImage.
+      # Each package in each image: the tarball, and for linux64 the AppImage and the server.
       - name: Smoke tests in clean containers
         if: matrix.smoke
         run: |
@@ -76,7 +76,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: ${{ runner.temp }}/work/out/*
+          path: |
+            ${{ runner.temp }}/work/out/*
+            !${{ runner.temp }}/work/out/reG2-server-*
+          if-no-files-found: error
+          retention-days: 3
+
+      # The dedicated server, from the linux64 build (port/packaging/server/README.md).
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'linux64'
+        with:
+          name: reG2-server-linux-x86_64
+          path: ${{ runner.temp }}/work/out/reG2-server-*
           if-no-files-found: error
           retention-days: 3
 

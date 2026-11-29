@@ -129,42 +129,22 @@ go back to the network page with "the server closed"; one started again starts a
 
 ### A dedicated server on a Linux VPS
 
-A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
-a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
-with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. `reg2 --help` lists
-the options.
+The release's `reG2-server-linux-x86_64.tar.gz` is the Linux build's program with a start script, a systemd unit and a
+short manual, [`../packaging/server/README.md`](../packaging/server/README.md): the data files to copy, the first
+start, the port to open, the settings, the service and troubleshooting. The details behind it:
 
-- **The program**: the portable `reG2-linux-x86_64.tar.gz` (extract it, run `./reg2 --server ...`; it needs glibc 2.29
-  or later and none of the desktop libraries its README lists) or the AppImage (`./reG2-x86_64.AppImage --server ...`,
-  with `--appimage-extract-and-run` before `--server` where FUSE is missing). The client and the server must be the same
-  build.
+- A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
+  a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
+  with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. It needs glibc 2.29
+  or later and none of the desktop libraries the game's README lists. The AppImage works too
+  (`./reG2-x86_64.AppImage --server ...`, with `--appimage-extract-and-run` before `--server` where FUSE is missing).
 - **The data**: a server reads only `data/fstyle.sty`, `data/nyc.gci`, a language's `.gxt` (`data/e.gxt`) and, for each
   map it plays, `data/<map>.mmp` and the `.gmp`, `.sty` and `.scr` files it names (without a rotation the vote offers
   the six multiplayer maps whose files are there). No audio, music, movie, frontend images, keyboard files or attract
-  mode replays. The top-level files of an installed game's `data/` are all it needs, about 35 MB:
-  `rsync -a --exclude='*/' ~/.local/share/reG2/data/ vps:/srv/reg2/data/`.
+  mode replays: the top-level files of an installed game's `data/`, about 35 MB.
 - **Where**: `--data /srv/reg2` (the folder holding `data/`, or `data/` itself) or `GTA2_DIR=/srv/reg2`; else the
   current folder, the program's, then `~/.local/share/reG2/`. A missing file is named with the folder it was looked
   for in. The server writes `player/` and `test/` there.
-- **The firewall**: UDP 27920 (or `--port`) in: `ufw allow 27920/udp`, or the provider's own firewall.
-
-A systemd unit, `/etc/systemd/system/reg2.service` (`systemctl enable --now reg2`, `journalctl -u reg2` for its log):
-
-```ini
-[Unit]
-Description=reG2 dedicated server
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=reg2
-ExecStart=/opt/reg2/reg2 --server --data /srv/reg2 --maps downtown-6p,mp1-6p,industrial-6p --players 6
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
 
 ## Playing
 
@@ -755,18 +735,18 @@ round trip rose) and a flush after every tick.
 
 ## Recordings
 
-Every client session is recorded (`session/recording.cpp`): the welcome, then per frame the packets, the round trip and
-the input, to `recordings/session-<n>.rec` (the newest 10, each stopped at 200 MB: one to a few hours;
-`GTA2_NET_RECORD=<file>` elsewhere, `off` none). A client does nothing but react to what arrives and to its own input,
+A client records its session when asked (`session/recording.cpp`; off by default): the welcome, then per frame the
+packets, the round trip and the input, with `GTA2_NET_RECORD=on` to `recordings/session-<n>.rec` (the newest 10, each
+stopped at 200 MB: one to a few hours), with `GTA2_NET_RECORD=<file>` elsewhere. A client does nothing but react to what arrives and to its own input,
 so `--replay <file>` plays the session again without a server, tick for tick, as fast as the game runs (no wait between
 the ticks, each of the server's length for the game's timers): a minute in
 about 2 s, the same every time. **F12, or the key under Esc, marks a moment** in play: the client and its replay print
 `net: mark <n> at frame <f>`, so a bug seen in play is "the last session, mark 2". A recording replays only on a build
 of the same protocol (its welcome's version): another one's is refused with both numbers.
 
-**A server records its session too** (`session/recording.cpp`, `ServerRecorder`), to `recordings/server-<n>.rec` next to
-its data (the newest 10, each stopped at 200 MB; `GTA2_NET_RECORD=<file>` elsewhere, `off` none; a server that only
-plays its own bots, `--arena`, records only with `GTA2_NET_RECORD`). Its world is a function of what it takes in, so the
+**A server records its session too** when asked (`session/recording.cpp`, `ServerRecorder`; off by default):
+`GTA2_NET_RECORD=on` to `recordings/server-<n>.rec` next to its data (the newest 10, each stopped at 200 MB),
+`GTA2_NET_RECORD=<file>` elsewhere. Its world is a function of what it takes in, so the
 recording is that: its command line, its `GTA2_NET_*` switches and the secret its session number and tokens are drawn
 from, then per frame the transport events it took (hellos, commands, chat and votes, connects and disconnects; the
 pings answered between frames are left out) and a checksum of its world after the frame (every entity's fields, as the
@@ -1151,7 +1131,7 @@ off by default:
 
 | Variable | Where | Effect |
 |---|---|---|
-| `GTA2_NET_RECORD=<file>\|off` | both | the recording's file (default `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`) |
+| `GTA2_NET_RECORD=<file>\|on\|off` | both | records the session (off by default): `on` to `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`, or to `<file>` |
 | `GTA2_NET_DUMPWORLD=<tick>[,<tick>...]` | server | every entity of the world at those ticks, with its fields (live or in a replay) |
 | `GTA2_NET_REPLAYON=<frames>` | replay | the game runs on that many frames after the recording ends, nothing arriving |
 | `GTA2_NET_STATS=1` | client | the connection beside the ping, over the last second: the snapshots lost (the server sends one a tick), received per second, the ticks the game runs ahead of the newest, and the ticks resimulated per rollback |
