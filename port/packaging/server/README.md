@@ -8,6 +8,7 @@ This package has:
 | File | What it is |
 |---|---|
 | `reg2-server` | the start script: the port, the maps and the player count are at its top |
+| `get-game-data` | gets the game's data files from GTA2's free release (below) |
 | `reg2-server.service` | a systemd unit, to run the server as a service that starts with the machine |
 | `bin/` | the program (`bin/reg2`) and its libraries |
 
@@ -25,26 +26,24 @@ The server needs only the files at the top of GTA2's `data/` folder, about 35 MB
 menus). Put them in a `data/` folder next to `reg2-server`.
 
 **From the free release.** Rockstar gave GTA2 away in 2004; its installer is kept on the Internet Archive
-([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). The installer is a Windows program,
-but its game files sit at fixed places inside it, as InstallShield cabinets that `unshield` reads. On the server, with
-the package extracted in your home folder:
+([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). `get-game-data` downloads it (346 MB),
+takes the data files out of it with `unshield` and puts them in `data/`. First install unshield, with the line for
+your system:
 
 ```bash
-sudo apt install -y unshield       # Fedora: sudo dnf install unshield, Arch: sudo pacman -S unshield
-mkdir ~/gta2 && cd ~/gta2
-wget https://archive.org/download/gta2_rockstar-classics/GTA2INSTALLER.exe
-sha256sum GTA2INSTALLER.exe        # must be 0cd380498dfbe62448d56aaddd3e36593cfda324aa8a3972b06a02d015b083a0
-dd if=GTA2INSTALLER.exe of=data1.cab iflag=skip_bytes,count_bytes skip=394410 count=582812
-dd if=GTA2INSTALLER.exe of=data1.hdr iflag=skip_bytes,count_bytes skip=977262 count=71292
-dd if=GTA2INSTALLER.exe of=data2.cab iflag=skip_bytes,count_bytes skip=1048598 count=359762427
-unshield -g "App Executables" -d out x data1.cab
-mkdir -p ~/reG2-server-linux-x86_64/data
-find out/App_Executables/data -maxdepth 1 -type f -exec cp {} ~/reG2-server-linux-x86_64/data/ \;
-cd ~ && rm -rf ~/gta2
+sudo apt install unshield          # Debian, Ubuntu
+sudo dnf install unshield          # Fedora
+sudo pacman -S unshield            # Arch
 ```
 
-It needs about 1.1 GB free while it runs. The free release has the English and Spanish texts only, which is all a
-server needs.
+Then, in the package's folder:
+
+```bash
+./get-game-data
+```
+
+With the installer already downloaded: `./get-game-data /path/to/GTA2INSTALLER.exe`. It needs up to 1.1 GB free
+while it runs. The free release has the English and Spanish texts only, which is all a server needs.
 
 **From a PC where reG2 is set up** (its setup put the files in `~/.local/share/reG2/data/` on Linux,
 `%APPDATA%\reG2\data\` on Windows). From Linux:

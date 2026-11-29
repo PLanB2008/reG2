@@ -1,0 +1,43 @@
+#!/bin/sh
+# get-game-data [GTA2INSTALLER.exe]: the data files a server needs, from GTA2's free 2004 release (the Internet
+# Archive's installer, downloaded unless given), into data/ next to this script (or $GTA2_DIR/data).
+set -eu
+HERE=$(dirname "$(readlink -f "$0")")
+URL=https://archive.org/download/gta2_rockstar-classics/GTA2INSTALLER.exe
+SHA256=0cd380498dfbe62448d56aaddd3e36593cfda324aa8a3972b06a02d015b083a0
+DATA=${GTA2_DIR:-$HERE}/data
+fail() { echo "get-game-data: $*" >&2; exit 1; }
+
+command -v unshield > /dev/null ||
+    fail "unshield is not installed: sudo apt install unshield (Fedora: sudo dnf install unshield, Arch: sudo pacman -S unshield)"
+T=$(mktemp -d "$HERE/.get-game-data.XXXXXX")
+trap 'rm -rf "$T"' EXIT
+if [ $# -gt 0 ]; then
+    EXE=$(readlink -f "$1")
+    [ -f "$EXE" ] || fail "no file $1"
+else
+    EXE=$T/GTA2INSTALLER.exe
+    if command -v curl > /dev/null; then
+        GET="curl -fL -o"
+    elif command -v wget > /dev/null; then
+        GET="wget -O"
+    else
+        fail "neither curl nor wget is installed: sudo apt install curl"
+    fi
+    echo "Downloading $URL (346 MB)"
+    $GET "$EXE" "$URL" || fail "the download failed"
+fi
+echo "Checking $EXE"
+[ "$(sha256sum "$EXE" | cut -d' ' -f1)" = "$SHA256" ] ||
+    fail "$EXE is not the GTA2 freeware installer (GTA2INSTALLER.exe, 362331961 bytes, sha256 $SHA256)"
+
+# Its InstallShield cabinets, at these places in this exact file.
+carve() { dd if="$EXE" of="$T/$1" iflag=skip_bytes,count_bytes skip="$2" count="$3" status=none; }
+carve data1.cab 394410 582812
+carve data1.hdr 977262 71292
+carve data2.cab 1048598 359762427
+echo "Extracting the game files"
+unshield -g "App Executables" -d "$T/out" x "$T/data1.cab" > /dev/null || fail "unshield could not extract the game files"
+mkdir -p "$DATA"
+find "$T/out/App_Executables/data" -maxdepth 1 -type f -exec cp {} "$DATA/" \;
+echo "Done: $(ls "$DATA" | wc -l) files in $DATA. Start the server with ./reg2-server"
