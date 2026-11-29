@@ -12,7 +12,7 @@ decompiled source, running natively on Windows, Linux, macOS, the Nintendo 3DS a
 [in your browser](https://reg2-project.github.io/reG2/).
 
 It plays like the original: the game logic is the same code, at its original 30 steps per second. Around
-it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, a real options menu,
+it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, widescreen up to 32:9, a real options menu,
 full gamepad support, saves that don't punish you, and extras like new lighting, day and night, twin stick
 controls and more, each one optional and tuned to feel like it was always part of the game.
 
@@ -68,9 +68,8 @@ can be turned on or off later in OPTIONS (start menu, or Escape in game), one by
 
 ![CHOOSE YOUR STYLE](docs/images/pc_welcome.png)
 
-Whatever you pick, reG2 runs at your screen's resolution and refresh rate, while the game keeps its original
-speed. Wide and ultrawide screens (21:9, 32:9) show more of the city on the sides, with the HUD kept in a
-centred 16:9 area. The settings are in the game: OPTIONS replaces GTA2
+Whatever you pick, reG2 runs at your screen's resolution and refresh rate (a wide screen shows a bit more
+on the sides), while the game keeps its original speed. The settings are in the game: OPTIONS replaces GTA2
 Manager, the original's separate settings program, and Escape pauses a game and opens the same menu.
 
 ![The options menu](docs/images/pc_options_menu.png)
