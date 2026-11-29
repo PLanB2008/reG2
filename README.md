@@ -45,17 +45,9 @@ can be turned on or off later in OPTIONS (start menu, or Escape in game), one by
 
 ![CHOOSE YOUR STYLE](docs/images/pc_welcome.png)
 
-A few things differ anyway, whatever you pick:
-
-- it runs at your screen's resolution, and a wide screen shows a bit more on the sides
-- it draws a frame each time your screen refreshes, while the game itself keeps its original speed
-- the settings are in the game: OPTIONS in the start menu replaces GTA2 Manager, the original's separate
-  settings program, in five pages (GAME, GRAPHICS, DISPLAY, SOUND, CONTROLS), and pressing Escape during
-  a game pauses it and opens the same menu, with the original pause screen's numbers under STATISTICS
-- every menu works with the mouse, the keyboard or a gamepad
-- a few crashes of the original are fixed, among them some the community found
-  ([Vike's GTA2 11.44](https://gtamp.com/gta2/) patch, gtamp.com); the game plays the same
-- no intro movie for now
+Whatever you pick, reG2 runs at your screen's resolution and refresh rate (a wide screen shows a bit more
+on the sides), while the game keeps its original speed. The settings are in the game: OPTIONS replaces GTA2
+Manager, the original's separate settings program, and Escape pauses a game and opens the same menu.
 
 ![The options menu](docs/images/pc_options_menu.png)
 
@@ -168,6 +160,7 @@ as before.
   credit for the game code goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in C++
   that compiles back to the original machine code.
 - [SDL3](https://libsdl.org), [OpenAL Soft](https://openal-soft.org).
+- Some of the crash fixes come from the community, among them [Vike's GTA2 11.44](https://gtamp.com/gta2/) patch.
 - The logo uses the [Michroma](https://github.com/googlefonts/Michroma-font) font (OFL).
 
 ## License
