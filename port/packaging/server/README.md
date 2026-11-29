@@ -68,7 +68,7 @@ On a LAN, nothing needs forwarding: players use the server's LAN address.
 ## How players join
 
 Players need **the same reG2 release** as the server (the same version and commit); any other build is refused.
-In the game: **Network game** in the start menu, type the server's address and a name, then **Join game**. From a
+In the game: **Multiplayer** in the start menu, type the server's address and a name, then **Join game**. From a
 terminal: `./reg2 --connect <address>`. For a server on another port, add it to the address: `<address>:27921`.
 
 ## Settings
