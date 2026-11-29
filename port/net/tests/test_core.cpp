@@ -7,6 +7,7 @@
 #include "../core/protocol.hpp"
 #include "../core/snapshot.hpp"
 #include "../core/spawn_spots.hpp"
+#include "../../src/cd_scripts.hpp"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -741,6 +742,81 @@ void TestCarOrder()
     printf("car order ok\n");
 }
 
+// <file>'s last 4 bytes set so that its CRC-32 is <crc>, by running the CRC backwards from <crc>
+void ForceCrc(std::vector<uint8_t>& file, uint32_t crc)
+{
+    uint32_t table[256];
+    for (uint32_t i = 0; i < 256; i++)
+    {
+        uint32_t c = i;
+        for (int k = 0; k < 8; k++)
+        {
+            c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+        }
+        table[i] = c;
+    }
+    const uint32_t before = ~net::Crc32(file.data(), file.size() - 4);
+    uint32_t t = ~crc;
+    for (int n = 0; n < 4; n++)
+    {
+        uint32_t k = 0;
+        while (table[k] >> 24 != t >> 24)
+        {
+            k++;
+        }
+        t = ((t ^ table[k]) << 8) | k;
+    }
+    t ^= before;
+    memcpy(&file[file.size() - 4], &t, 4);
+}
+
+uint32_t WriteAndFix(const std::vector<uint8_t>& file, uint8_t* data)
+{
+    const char* path = "test_cd_scripts.scr";
+    FILE* f = fopen(path, "wb");
+    CHECK(f && fwrite(file.data(), 1, file.size(), f) == file.size());
+    fclose(f);
+    const uint32_t crc = CdScripts::Fix(path, data);
+    remove(path);
+    return crc;
+}
+
+void TestCdScripts()
+{
+    struct Row
+    {
+        uint32_t cd, freeware, generator;
+    };
+    const Row rows[] = {{0x08EA64EB, 0x93AB6BC9, 0x2AD4}, {0xEEC14D32, 0xBDADCD12, 0x2AF0}, {0x5250B2E2, 0x221DB4C4, 0x2B0C},
+                        {0x1C8D0F49, 0xB69AC4CB, 0x2B28}, {0x5C8D77BB, 0x88F9DFB3, 0x2B44}};
+    std::vector<uint8_t> file(82656);
+    for (size_t i = 0; i < file.size(); i++)
+    {
+        file[i] = (uint8_t)Rand();
+    }
+    std::vector<uint8_t> data(65536, 0xAA);
+    const uint32_t plain = net::Crc32(file.data(), file.size());
+    CHECK(WriteAndFix(file, data.data()) == plain);
+    CHECK(data == std::vector<uint8_t>(65536, 0xAA));
+    CHECK(CdScripts::Fix("no such file", data.data()) == 0);
+    for (const Row& r : rows)
+    {
+        ForceCrc(file, r.cd);
+        CHECK(net::Crc32(file.data(), file.size()) == r.cd);
+        std::vector<uint8_t> fixed = data;
+        CHECK(WriteAndFix(file, NULL) == r.freeware);
+        CHECK(WriteAndFix(file, fixed.data()) == r.freeware);
+        const uint8_t* g = &fixed[r.generator];
+        CHECK(g[2] == 32 && g[0x1A] == 237 && g[0x20] == 0 && g[0x48 + 0x1A] == 235 && g[0x48 + 0x20] == 1);
+        size_t changed = 0;
+        for (size_t i = 0; i < fixed.size(); i++)
+        {
+            changed += fixed[i] != data[i];
+        }
+        CHECK(changed == 5);
+    }
+}
+
 int main()
 {
     TestBits();
@@ -761,6 +837,7 @@ int main()
     TestOneOfEachMap();
     TestSpawnSpots();
     TestCarOrder();
+    TestCdScripts();
     printf("messages ok\n");
     printf("net core tests passed\n");
     return 0;
