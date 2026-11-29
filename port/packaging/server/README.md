@@ -154,8 +154,18 @@ sudo systemctl start reg2-server
   from the same GTA2 copy.
 - **Nobody can join, the join times out**: the port is closed somewhere. Check the machine's firewall, the provider's
   firewall and, at home, the router's forwarding (UDP, not TCP). Check that players use the right address.
-- **The server stops at once with "Server: no data/fstyle.sty in ..."**: the data files are not in `data/` next to
-  `reg2-server` (or not all of them). The message gives the folder it looked in.
+- **The server stops at once** (exit code 1) with:
+
+  ```
+  Server: no data/fstyle.sty in /opt/reg2-server
+  Server: no data/nyc.gci in /opt/reg2-server
+  Server: no data/e.gxt, f.gxt, g.gxt, i.gxt or s.gxt in /opt/reg2-server
+  Server: that is the --data; --data <folder> or GTA2_DIR=<folder> for another (the one holding data/)
+  Server: copy the files at the top of your GTA2 data/ folder (about 35 MB) to /opt/reg2-server/data, see the server's README.md
+  ```
+
+  The data files are not in `data/` next to `reg2-server`, or not all of them. Copy them there ("The data files"
+  above). A server never starts the game's setup screens: it only says what is missing and where.
 - **The server stops at once with "net: no map data/<name>.mmp"**: a map name in `MAPS` is misspelled, or its files
   are missing from `data/`.
 
