@@ -141,7 +141,7 @@ s32 VidSystem::CheckMode(s32 width, s32 height, s32 bpp)
         }
     }
     // Any size the frame is scaled from: the port picks the game resolution from the screen's shape.
-    if (width < 320 || height < 240 || width > 4096 || height > 4096 || mModes.size() >= kMaxModes)
+    if (width < 320 || height < 240 || width > 8192 || height > 8192 || mModes.size() >= kMaxModes)
     {
         return 0;
     }

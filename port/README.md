@@ -258,9 +258,8 @@ DirectPlay game ([docs/netcode.md](docs/netcode.md)). MULTIPLAYER (BETA) in the 
 ./reg2 --connect 127.0.0.1 --name bot1 --bot hunter    # a bot
 ```
 
-To play over the internet the host runs the server, forwards UDP 27920 to its machine in its router, lets it through its
-firewall and gives the others its public address ([docs/netcode.md](docs/netcode.md#hosting-a-game), "Hosting a game"; on a
-LAN, its LAN address). Everyone needs the same reG2 build and game data.
+To host a server, see the [dedicated server's guide](packaging/server/README.md). Everyone needs the same reG2 build and
+game data.
 
 `ctest --test-dir <build folder> -L net` runs the netcode's unit tests (`-DGTA2_GAME=OFF` configures only those, without
 SDL3), and `BUILD=<build folder> GAME=<game folder> net/scripts/net_check.sh` servers and bot clients on this machine
@@ -305,8 +304,10 @@ Then add `-DGTA2_OPENAL_DIR=$PWD/openal_linux32` (or `openal_mingw32`) to the po
 
 ## License
 
-The port's own code in `port/` is under the MIT license (`port/LICENSE`), except the third-party code
-below, under its own license. The rest of the repository comes from gta2_re, which has no license.
+The port's own code in `port/` and the workflows in `.github/` are under the GNU Affero General Public
+License, version 3 or later (`port/LICENSE`), with an additional permission to combine them with the game
+code in `Source/`, and a required attribution in modified versions: see `port/NOTICE`. The third-party
+code below keeps its own license. The rest of the repository comes from gta2_re, which has no license.
 
 ## Third-party code
 
