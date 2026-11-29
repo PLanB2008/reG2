@@ -7,6 +7,7 @@
 // address and the name are kept in gta2_registry.ini, beside the game's own network settings. The page also links to
 // the GTA MP Discord, where players meet, and says network play is a work in progress.
 #include "net_main.hpp"
+#include "port/src/menu.hpp"
 #include "port/src/net_hooks.hpp"
 #include "port/src/options_menu.hpp"
 #include "port/src/prompts.hpp"
@@ -183,6 +184,33 @@ std::string& Field(int f)
     return f == kAddress ? gAddress : gName;
 }
 
+// The pad's typing, as the player name's (PortOptionsMenu::UpdateNameEntry): up and down change the last character,
+// right adds one, left (and X) removes one
+void PadKey(int k, std::string& text, size_t maxLength)
+{
+    const std::string set = gEditing == kAddress ? "0123456789.:ABCDEFGHIJKLMNOPQRSTUVWXYZ-" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+    if (k == DIK_LEFT || k == DIK_DELETE)
+    {
+        if (!text.empty())
+        {
+            text.erase(text.size() - 1);
+            snd1.mObjectType = 8;
+        }
+        return;
+    }
+    if (text.empty() || (k == DIK_RIGHT && text.size() < maxLength))
+    {
+        text += text.empty() ? set[0] : text.back();
+    }
+    else if (k == DIK_UP || k == DIK_DOWN)
+    {
+        const size_t at = set.find(text.back());
+        const size_t n = set.size();
+        text.back() = set[at == std::string::npos ? 0 : (at + (k == DIK_UP ? 1 : n - 1)) % n];
+    }
+    snd1.mObjectType = 7;
+}
+
 // A key pressed this frame into the field being typed into; Enter keeps it, Esc gives back what it was
 void Type(const bool* pressed)
 {
@@ -192,6 +220,11 @@ void Type(const bool* pressed)
     {
         if (!pressed[k])
         {
+            continue;
+        }
+        if (PortMenu::PadMode() && (k == DIK_UP || k == DIK_DOWN || k == DIK_LEFT || k == DIK_RIGHT || k == DIK_DELETE))
+        {
+            PadKey(k, text, maxLength);
             continue;
         }
         if (k == DIK_RETURN || k == DIK_NUMPADENTER)
@@ -243,7 +276,8 @@ void Refresh(Frontend* pFrontend)
     {
         c = c == '-' ? ' ' : c; // the small font has no '-' (as the start menu's version)
     }
-    const std::vector<std::string> lines = StatusLines(status, page.mElementsArray[0].mFontType);
+    const bool hints = gEditing >= 0 && PortMenu::PadMode(); // in the status's place (DrawPadHints)
+    const std::vector<std::string> lines = StatusLines(hints ? "" : status, page.mElementsArray[0].mFontType);
     for (int i = 0; i < kStatusLines; i++)
     {
         SetText(page.mElementsArray[i].mElementNameStr, i < (int)lines.size() ? lines[i] : "");
@@ -541,6 +575,41 @@ void DrawField(Frontend* pFrontend, int field)
     DrawStringDefaultPalette(wide, box.mTextX, box.mTextY, font, 1);
 }
 
+// The pad's typing keys, in the status's place while a field is typed into with it
+void DrawPadHints()
+{
+    if (gEditing < 0 || !PortMenu::PadMode())
+    {
+        return;
+    }
+    // The small font draws ':' as ';'
+    wchar_t wide[50];
+    SetText(wide, "Up and down  change the letter");
+    DrawStringDefaultPalette(wide, 300, kStatusY, gFrontendFont7, 1);
+    SetText(wide, "Right  next letter    left  erase");
+    DrawStringDefaultPalette(wide, 300, kStatusY + 15, gFrontendFont7, 1);
+    f32 x = 300;
+    const struct
+    {
+        PortPrompts::Glyph mGlyph;
+        const char* mText;
+        const char* mKey;
+    } kKeys[2] = {{PortPrompts::kPadSouth, "Keep", "A  keep"}, {PortPrompts::kPadEast, "Cancel", "B  cancel"}};
+    for (const auto& key : kKeys)
+    {
+        const bool glyphs = PortPrompts::Available();
+        if (glyphs)
+        {
+            const f32 size = PortPrompts::Size(16);
+            PortPrompts::Draw(key.mGlyph, x, kStatusY + 30 + 8.0f, size, 0xFFFFFF, false);
+            x += PortPrompts::Width(key.mGlyph, size) + 5;
+        }
+        SetText(wide, glyphs ? key.mText : key.mKey);
+        DrawStringDefaultPalette(wide, (s32)x, kStatusY + 30, gFrontendFont7, 1);
+        x += Frontend::GetMaxTextWidth(wide, gFrontendFont7) + 16;
+    }
+}
+
 // Over the page the game drew: the fields' values, and Discord's line, red when chosen as the selected options
 void DrawPage(Frontend* pFrontend)
 {
@@ -550,6 +619,7 @@ void DrawPage(Frontend* pFrontend)
     }
     DrawField(pFrontend, kAddress);
     DrawField(pFrontend, kName);
+    DrawPadHints();
     DiscordLine line = Discord();
     if (line.mKeySize > 0)
     {
