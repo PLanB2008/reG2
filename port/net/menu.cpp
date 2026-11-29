@@ -4,13 +4,16 @@
 // set up as the command line's --connect does, and the frontend boots it as it boots a level (Booting_Map_2), with
 // the game's own network start filling in the session (Start_NetworkGame). The page is one of the frontend's
 // unused ones (13); the game draws it, this file takes its input (gPortFrontendInput) and writes its labels. The
-// address and the name are kept in gta2_registry.ini, beside the game's own network settings.
+// address and the name are kept in gta2_registry.ini, beside the game's own network settings. The page also links to
+// the GTA MP Discord, where players meet, and says network play is a work in progress.
 #include "net_main.hpp"
 #include "port/src/net_hooks.hpp"
+#include "port/src/prompts.hpp"
 #include "Source/Draw.hpp"
 #include "Source/Frontend.hpp"
 #include "Source/SoundObject.hpp"
 #include "Source/winmain.hpp"
+#include <SDL3/SDL.h>
 #include <ctype.h>
 #include <dinput.h>
 #include <string>
@@ -27,11 +30,14 @@ const u16 kPage = MENUPAGE_13; // 12 is the options's (port/src/options_menu.cpp
 const u16 kNoTarget = 268; // an ENTERABLE option's target the game does nothing for (UpdatePageFromUserInput)
 const int kStatusLines = 6; // the status's lines, under the options down to the bottom (a refusal names two builds)
 const s16 kStatusY = 350;
+const int kWarning = kStatusLines; // the element after the status's lines
+const char* const kDiscordUrl = "https://discord.gg/BTdbHvQWsd";
 enum
 {
     kAddress,
     kName,
     kJoin,
+    kDiscord,
     kOptions
 };
 
@@ -202,6 +208,7 @@ void Refresh(Frontend* pFrontend)
     SetText(page.mOptionsArray[kAddress].mOptionNameStr, "Address   " + gAddress + (gEditing == kAddress && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kName].mOptionNameStr, "Name   " + gName + (gEditing == kName && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kJoin].mOptionNameStr, gJoining ? "Connecting..." : "Join game");
+    SetText(page.mOptionsArray[kDiscord].mOptionNameStr, "Join our Discord");
     const std::vector<std::string> lines = StatusLines(gStatus, page.mElementsArray[0].mFontType);
     for (int i = 0; i < kStatusLines; i++)
     {
@@ -239,7 +246,7 @@ void Setup(Frontend* pFrontend)
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     page.mNumberOfOptions = kOptions;
     // Where the main menu's and the play page's are: right of the picture, on the black
-    const s16 ys[kOptions] = {250, 270, 310};
+    const s16 ys[kOptions] = {250, 270, 300, 320};
     for (int i = 0; i < kOptions; i++)
     {
         page.mOptionsArray[i].mOptionType = ENTERABLE_1;
@@ -247,9 +254,11 @@ void Setup(Frontend* pFrontend)
         page.mOptionsArray[i].mYPos = ys[i];
         page.mOptionsArray[i].mMenuPageTarget = kNoTarget;
     }
+    // Discord's key before its text (DrawPage)
+    page.mOptionsArray[kDiscord].mXPos += (s16)(PortPrompts::Available() ? 24 : 0);
     page.mCurrentOptionIdx = kJoin;
     page.mDefaultOptionIdx = kJoin;
-    page.mNumberOfElements = kStatusLines;
+    page.mNumberOfElements = kStatusLines + 1;
     for (int i = 0; i < kStatusLines; i++)
     {
         MenuElement& status = page.mElementsArray[i];
@@ -259,6 +268,13 @@ void Setup(Frontend* pFrontend)
         status.mFontType = pFrontend->mNormalFont;
         status.mFontPalette = 0xFFFF;
     }
+    MenuElement& warning = page.mElementsArray[kWarning];
+    warning.mElementType = STRING_TEXT_1;
+    warning.mXpos = 300;
+    warning.mYpos = 225;
+    warning.mFontType = gFrontendFont7;
+    warning.mFontPalette = 15; // the small font's yellow
+    SetText(warning.mElementNameStr, "Network play is a work in progress");
     static bool loaded;
     if (!loaded)
     {
@@ -342,6 +358,11 @@ bool Input(Frontend* pFrontend)
             gEditing = option;
             gBefore = Field(option);
         }
+        else if (option == kDiscord)
+        {
+            SDL_Log("Network page: opening %s", kDiscordUrl);
+            gStatus = SDL_OpenURL(kDiscordUrl) ? "opening discord in your browser" : "couldn't open a browser";
+        }
         else if (gAddress.empty() || gName.empty())
         {
             gStatus = gAddress.empty() ? "type the server's address" : "type a name";
@@ -368,6 +389,16 @@ bool Input(Frontend* pFrontend)
     Refresh(pFrontend);
     return handled;
 }
+// Over the page the game drew: Discord's key before its option
+void DrawPage(Frontend* pFrontend)
+{
+    if (pFrontend->mCurrentPageIdx != kPage || !PortPrompts::Available())
+    {
+        return;
+    }
+    const MenuItem& discord = pFrontend->mMenuPagesArray[kPage].mOptionsArray[kDiscord];
+    PortPrompts::Draw(PortPrompts::kDiscord, 300, discord.mYPos + 12.0f, PortPrompts::Size(16), 0xFFFFFF, false);
+}
 } // namespace
 
 void NetMenu_SetStatus(const std::string& status)
@@ -384,4 +415,5 @@ void NetMenu_Install()
 {
     gPortFrontendSetup = Setup;
     gPortFrontendInput = Input;
+    gPortFrontendDraw = DrawPage;
 }

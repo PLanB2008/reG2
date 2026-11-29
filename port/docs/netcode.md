@@ -172,7 +172,8 @@ WantedBy=multi-user.target
 (`host[:port]`, empty until one is typed, then the last one), a name and **Join game**, kept in gta2_registry.ini
 (`Network`). The join runs in the background with "Connecting..." and any
 error on the page; welcomed, the frontend boots the network game as it boots a level. `--name` and the link
-conditioner's options apply to a join from the page too.
+conditioner's options apply to a join from the page too. **Join our Discord** under it opens the GTA MP Discord's invite
+in the browser, and a line above the address says network play is a work in progress.
 
 **The pause menu.** Escape (a pad's Start) in a network game is the client's: it opens single player's pause menu
 (`port/src/pause_menu.cpp`, not while a chat line is typed) over the game going on. Nothing is paused: the client keeps

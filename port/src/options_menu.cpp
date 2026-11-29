@@ -531,6 +531,10 @@ void Draw(Frontend* pFrontend)
     {
         PortMenu::Draw(1.0f, 0.0f, 0.0f, false);
     }
+    else if (gPortFrontendDraw)
+    {
+        gPortFrontendDraw(pFrontend);
+    }
 }
 
 void VersionText(wchar_t* pOut)
