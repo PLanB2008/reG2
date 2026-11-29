@@ -20,6 +20,10 @@ bool Update(Frontend* pFrontend);
 // After the frontend drew the page.
 void Draw(Frontend* pFrontend);
 
+// The pointer on an original page this frame, in the frame's coordinates, and whether it clicked; false when it neither
+// moved nor clicked.
+bool PagePointer(f32* pX, f32* pY, bool* pClicked);
+
 // The player name typed with the gamepad: up and down change the last letter, right adds one, left
 // removes one, A keeps the name, B cancels. False when the keyboard is in use.
 bool UpdateNameEntry(Frontend* pFrontend);

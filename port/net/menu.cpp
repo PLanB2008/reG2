@@ -8,6 +8,7 @@
 // the GTA MP Discord, where players meet, and says network play is a work in progress.
 #include "net_main.hpp"
 #include "port/src/net_hooks.hpp"
+#include "port/src/options_menu.hpp"
 #include "port/src/prompts.hpp"
 #include "Source/Draw.hpp"
 #include "Source/Frontend.hpp"
@@ -28,10 +29,14 @@ namespace
 {
 const u16 kPage = MENUPAGE_13; // 12 is the options's (port/src/options_menu.cpp)
 const u16 kNoTarget = 268; // an ENTERABLE option's target the game does nothing for (UpdatePageFromUserInput)
-const int kStatusLines = 6; // the status's lines, under the options down to the bottom (a refusal names two builds)
-const s16 kStatusY = 350;
+const int kStatusLines = 5; // the status's lines, under the options down to Discord's (a refusal names two builds)
+const s16 kStatusY = 335;
 const int kWarning = kStatusLines; // the element after the status's lines
 const char* const kDiscordUrl = "https://discord.gg/BTdbHvQWsd";
+const char* const kDiscordText = "Play with us on Discord";
+// Discord's line at the bottom, left of the Rockstar logo, in the small font: its key, then its text
+const f32 kDiscordX = 300;
+const s16 kDiscordY = 456;
 enum
 {
     kAddress,
@@ -208,7 +213,7 @@ void Refresh(Frontend* pFrontend)
     SetText(page.mOptionsArray[kAddress].mOptionNameStr, "Address   " + gAddress + (gEditing == kAddress && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kName].mOptionNameStr, "Name   " + gName + (gEditing == kName && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kJoin].mOptionNameStr, gJoining ? "Connecting..." : "Join game");
-    SetText(page.mOptionsArray[kDiscord].mOptionNameStr, "Join our Discord");
+    page.mOptionsArray[kDiscord].mOptionNameStr[0] = 0; // the selected font is the normal one's size: drawn by DrawPage
     const std::vector<std::string> lines = StatusLines(gStatus, page.mElementsArray[0].mFontType);
     for (int i = 0; i < kStatusLines; i++)
     {
@@ -246,7 +251,7 @@ void Setup(Frontend* pFrontend)
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     page.mNumberOfOptions = kOptions;
     // Where the main menu's and the play page's are: right of the picture, on the black
-    const s16 ys[kOptions] = {250, 270, 300, 320};
+    const s16 ys[kOptions] = {250, 270, 300, kDiscordY};
     for (int i = 0; i < kOptions; i++)
     {
         page.mOptionsArray[i].mOptionType = ENTERABLE_1;
@@ -254,8 +259,6 @@ void Setup(Frontend* pFrontend)
         page.mOptionsArray[i].mYPos = ys[i];
         page.mOptionsArray[i].mMenuPageTarget = kNoTarget;
     }
-    // Discord's key before its text (DrawPage)
-    page.mOptionsArray[kDiscord].mXPos += (s16)(PortPrompts::Available() ? 24 : 0);
     page.mCurrentOptionIdx = kJoin;
     page.mDefaultOptionIdx = kJoin;
     page.mNumberOfElements = kStatusLines + 1;
@@ -291,6 +294,47 @@ void Setup(Frontend* pFrontend)
     Refresh(pFrontend);
 }
 
+// Discord's line: its key's size, where its text starts and the box the pointer selects it in
+struct DiscordLine
+{
+    f32 mKeySize;
+    f32 mTextX;
+    f32 mRight;
+    f32 mMiddle;
+    wchar_t mText[50];
+};
+
+DiscordLine Discord()
+{
+    DiscordLine line;
+    SetText(line.mText, kDiscordText);
+    line.mKeySize = PortPrompts::Available() ? PortPrompts::Size(10) : 0;
+    line.mTextX = kDiscordX + (line.mKeySize > 0 ? PortPrompts::Width(PortPrompts::kDiscord, line.mKeySize) + 5 : 0);
+    line.mRight = line.mTextX + Frontend::GetMaxTextWidth(line.mText, gFrontendFont7);
+    line.mMiddle = kDiscordY + 8.0f; // the small font's letters: from 4 to 12 under its y
+    return line;
+}
+
+// Pointing at Discord's line selects it, a click enters it, as the other options (OriginalPageMouse)
+void DiscordPointer(Frontend* pFrontend, MenuPage& page)
+{
+    f32 x;
+    f32 y;
+    bool clicked;
+    const DiscordLine line = Discord();
+    if (!PortOptionsMenu::PagePointer(&x, &y, &clicked) || x < kDiscordX - 4 || x >= line.mRight + 4 || y < line.mMiddle - 10 ||
+        y >= line.mMiddle + 10)
+    {
+        return;
+    }
+    if (page.mCurrentOptionIdx != kDiscord)
+    {
+        page.mCurrentOptionIdx = kDiscord;
+        snd1.mObjectType = 2;
+    }
+    pFrontend->mReturnPressed = pFrontend->mReturnPressed || clicked;
+}
+
 bool Input(Frontend* pFrontend)
 {
     if (pFrontend->mCurrentPageIdx == MENUPAGE_START_MENU)
@@ -322,6 +366,10 @@ bool Input(Frontend* pFrontend)
         gPrevKeys[k] = pFrontend->mKeys[k];
     }
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
+    if (!gJoining && gEditing < 0)
+    {
+        DiscordPointer(pFrontend, page);
+    }
     bool handled = true;
     if (gJoining)
     {
@@ -389,15 +437,26 @@ bool Input(Frontend* pFrontend)
     Refresh(pFrontend);
     return handled;
 }
-// Over the page the game drew: Discord's key before its option
+// Over the page the game drew: Discord's line, red when chosen as the selected options
 void DrawPage(Frontend* pFrontend)
 {
-    if (pFrontend->mCurrentPageIdx != kPage || !PortPrompts::Available())
+    if (pFrontend->mCurrentPageIdx != kPage)
     {
         return;
     }
-    const MenuItem& discord = pFrontend->mMenuPagesArray[kPage].mOptionsArray[kDiscord];
-    PortPrompts::Draw(PortPrompts::kDiscord, 300, discord.mYPos + 12.0f, PortPrompts::Size(16), 0xFFFFFF, false);
+    DiscordLine line = Discord();
+    if (line.mKeySize > 0)
+    {
+        PortPrompts::Draw(PortPrompts::kDiscord, kDiscordX, line.mMiddle, line.mKeySize, 0xFFFFFF, false);
+    }
+    if (pFrontend->mMenuPagesArray[kPage].mCurrentOptionIdx == kDiscord)
+    {
+        DrawString(line.mText, (s32)line.mTextX, kDiscordY, gFrontendFont7, 1, palette_types_enum::font_remaps_8, 10, 0, 0);
+    }
+    else
+    {
+        DrawStringDefaultPalette(line.mText, (s32)line.mTextX, kDiscordY, gFrontendFont7, 1);
+    }
 }
 } // namespace
 
