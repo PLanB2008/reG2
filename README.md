@@ -32,7 +32,7 @@ You need your own copy of GTA2 for PC. The free 2004 release works.
 - **Faithful first.** CLASSIC is the 1999 game, and every extra is optional: the game plays the same.
 - **Extras that feel original.** New lighting, effects and controls that match the game's own look.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
-- **Polished everywhere.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
+- **Any controller, any language.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
 
 ## Classic or enhanced
