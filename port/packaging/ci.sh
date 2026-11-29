@@ -2,6 +2,8 @@
 # ci.sh <linux32|linux64|mingw32|mingw64> <work dir>: one packaging job, run as root in a Debian 13 container
 # (i386/debian:trixie for linux32, debian:trixie for the others), from the repository's root.
 # <work dir>/dl holds the downloads and <work dir>/deps-<target> the libraries: both can be cached.
+# The container has no git: pass the commit in $GTA2_COMMIT (docker run -e GTA2_COMMIT=$(git rev-parse HEAD)), or the
+# package's network game takes any commit's.
 set -eu
 T=$1; W=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -15,17 +17,17 @@ case $T in
     linux64) PKGS="clang lld llvm g++ mmdebstrap gpg debian-archive-keyring squashfs-tools" ;;
     # GCC for OpenAL Soft (deps.sh); the rest builds with llvm-mingw.
     mingw32) PKGS="zip g++-mingw-w64-i686-posix" ;;
-    mingw64) PKGS="zip g++-mingw-w64-x86-64-posix" ;;
+    mingw64) PKGS="zip unzip g++-mingw-w64-x86-64-posix" ;;
     *) echo "ci.sh: unknown target $T" >&2; exit 1 ;;
 esac
 apt-get install -y -qq --no-install-recommends $COMMON $PKGS > /dev/null
 
-SRC="openal-soft-1.25.2.tar.gz unshield-1.6.2.tar.gz libarchive-3.8.11.tar.xz zlib-1.3.2.tar.gz xz-5.8.4.tar.gz"
+SRC="SDL3-3.4.18.tar.gz openal-soft-1.25.2.tar.gz unshield-1.6.2.tar.gz libarchive-3.8.11.tar.xz zlib-1.3.2.tar.gz xz-5.8.4.tar.gz"
 case $T in
-    linux32) sh "$HERE/fetch.sh" "$W/dl" $SRC SDL3-3.4.18.tar.gz ;;
-    linux64) sh "$HERE/fetch.sh" "$W/dl" $SRC SDL3-3.4.18.tar.gz appimage-runtime-x86_64 ;;
+    linux32) sh "$HERE/fetch.sh" "$W/dl" $SRC ;;
+    linux64) sh "$HERE/fetch.sh" "$W/dl" $SRC appimage-runtime-x86_64 ;;
     mingw*)
-        sh "$HERE/fetch.sh" "$W/dl" $SRC SDL3-devel-3.4.18-mingw.tar.gz llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz
+        sh "$HERE/fetch.sh" "$W/dl" $SRC llvm-mingw-20261020-ucrt-ubuntu-22.04-x86_64.tar.xz
         # llvm-mingw: clang with MinGW-w64 on UCRT, as the toolchain file expects it in PATH.
         rm -rf "$W/llvm-mingw"
         mkdir -p "$W/llvm-mingw"
@@ -45,6 +47,11 @@ case $T in
     linux64)
         sh "$HERE/linux_packages.sh" "$W/build-$T" "$W/deps-$T" "$W/out"
         sh "$HERE/appimage.sh" "$W/build-$T" "$W/deps-$T" "$W/dl/appimage-runtime-x86_64" "$W/out"
+        sh "$HERE/server_package.sh" "$W/out/reG2-linux-x86_64.tar.gz" "$W/out"
         ;;
-    mingw*) sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols" ;;
+    mingw32) sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols" ;;
+    mingw64)
+        sh "$HERE/windows_zip.sh" "$W/build-$T" "$W/deps-$T" "$W/out" "$W/symbols"
+        sh "$HERE/server_package.sh" "$W/out/reG2-windows-x64.zip" "$W/out"
+        ;;
 esac

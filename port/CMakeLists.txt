@@ -43,6 +43,32 @@ set(warning_flags -w)
 if(GTA2_WARN_SHORTEN)
     set(warning_flags -Wno-everything -Wshorten-64-to-32)
 endif()
+
+# Windows can also build with DMA's DLLs (DirectX renderer and video, Miles, Bink) next to the exe.
+option(GTA2_PORT_DIRECTX "Windows: use the original DirectX, Miles and Bink DLLs instead of SDL3" OFF)
+
+# Stack canaries wherever the toolchain links them (Linux, MinGW's libmingwex, macOS): a network game feeds the game's
+# code what a server sends
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "${arch_flags} -fstack-protector-strong")
+check_cxx_source_compiles("#include <string.h>
+int f(const char* s) { char b[64]; strcpy(b, s); return b[1]; }
+int main(int argc, char** argv) { return f(argv[0]); }" GTA2_STACK_PROTECTOR)
+unset(CMAKE_REQUIRED_FLAGS)
+if(GTA2_STACK_PROTECTOR)
+    add_compile_options(-fstack-protector-strong)
+endif()
+
+# The network game's ENet and the netcode's tests (ctest -L net); GTA2_GAME=OFF builds only those, without SDL3
+option(GTA2_GAME "the game; OFF: only the netcode's tests" ON)
+if(NOT (WIN32 AND GTA2_PORT_DIRECTX))
+    enable_testing()
+    include(net/net.cmake)
+endif()
+if(NOT GTA2_GAME)
+    return()
+endif()
+
 # The game relies on what VC6 did with undefined behaviour (uninitialised locals returned on unused
 # paths, null checks after use): clang must not optimise on it.
 add_compile_options(
@@ -50,9 +76,6 @@ add_compile_options(
     -fno-strict-aliasing -fwrapv -ftrivial-auto-var-init=zero -fno-delete-null-pointer-checks -fno-autolink ${warning_flags}
     -Wno-address-of-temporary -Wno-c++11-narrowing)
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS _CRT_NON_CONFORMING_SWPRINTFS GTA2_PORT)
-
-# Windows can also build with DMA's DLLs (DirectX renderer and video, Miles, Bink) next to the exe.
-option(GTA2_PORT_DIRECTX "Windows: use the original DirectX, Miles and Bink DLLs instead of SDL3" OFF)
 
 if(WIN32 AND GTA2_PORT_DIRECTX)
     include_directories(${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
@@ -64,13 +87,14 @@ if(WIN32 AND GTA2_PORT_DIRECTX)
     target_compile_definitions(binkw32 PRIVATE BUILD_BINK)
 
     add_executable(gta2 WIN32 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
-        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/autosave.cpp src/retry.cpp src/welcome.cpp src/prompts.cpp src/layout_checks.cpp ${CMAKE_CURRENT_LIST_DIR}/resources.rc)
+        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/autosave.cpp src/retry.cpp src/welcome.cpp src/prompts.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp net/core/crc32.cpp ${CMAKE_CURRENT_LIST_DIR}/resources.rc)
     target_link_libraries(gta2 PRIVATE mss32 binkw32
         ddraw dinput dxguid dplayx winmm ole32 oleaut32 user32 gdi32 advapi32 version shell32 comdlg32)
     target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
     set_target_properties(mss32 binkw32 PROPERTIES PREFIX "")
 else()
-    # Windows: SDL3-devel-<version>-mingw, -DSDL3_DIR=<it>/i686-w64-mingw32/lib/cmake/SDL3.
+    # Windows: SDL3-devel-<version>-mingw, -DSDL3_DIR=<it>/i686-w64-mingw32/lib/cmake/SDL3, or a static SDL3
+    # (packaging/deps.sh).
     find_package(SDL3 REQUIRED CONFIG)
 
     # The OpenGL ES renderer: portable, no Windows headers.
@@ -162,9 +186,17 @@ else()
     endif()
     set_source_files_properties(${compat}/src/bink.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_BINK)
 
-    add_executable(gta2 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
-        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/autosave.cpp src/retry.cpp src/welcome.cpp src/prompts.cpp src/layout_checks.cpp ${compat_src})
-    target_compile_definitions(gta2 PRIVATE GTA2_PORT_SDL)
+    list(FILTER lib_src EXCLUDE REGEX "/Source/(NetPlay|NetUi)\\.cpp$")
+    add_executable(gta2 ${lib_src} ${net_game_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
+        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/autosave.cpp src/retry.cpp src/welcome.cpp src/prompts.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp src/build_id.cpp ${compat_src})
+    target_compile_definitions(gta2 PRIVATE GTA2_PORT_SDL GTA2_NET_PLAY)
+    # The git commit, looked up at every build (the network game's join compares it); GTA2_COMMIT where git can't see the
+    # source tree (the packages' containers)
+    set(GTA2_COMMIT "$ENV{GTA2_COMMIT}" CACHE STRING "The git commit when git can't find it")
+    add_custom_target(reg2_commit BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/reg2_commit.h
+        COMMAND ${CMAKE_COMMAND} -DSRC=${ROOT} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/reg2_commit.h -DFALLBACK=${GTA2_COMMIT}
+            -P ${CMAKE_CURRENT_LIST_DIR}/git_commit.cmake)
+    add_dependencies(gta2 reg2_commit)
     # Off in the Flatpak, which has no network access and updates itself, and on the web.
     if(EMSCRIPTEN)
         set(GTA2_UPDATE_CHECK OFF CACHE BOOL "" FORCE)
@@ -177,8 +209,12 @@ else()
     set_target_properties(gta2 PROPERTIES OUTPUT_NAME reg2)
     if(EMSCRIPTEN)
         include(${CMAKE_CURRENT_LIST_DIR}/web/web.cmake)
+        target_link_libraries(gta2 PRIVATE enet)
     else()
-        target_link_libraries(gta2 PRIVATE gta2gl gta2setup bink SDL3::SDL3)
+        # dladdr: the network game's random draw log (net/engine/dev/compare.cpp); in libdl before glibc 2.34.
+        # pthread_sigmask (the crash report, compat/src/main.cpp): in libpthread before glibc 2.34.
+        find_package(Threads REQUIRED)
+        target_link_libraries(gta2 PRIVATE gta2gl gta2setup bink SDL3::SDL3 enet ${CMAKE_DL_LIBS} Threads::Threads)
     endif()
     if(openal_runtime AND NOT APPLE)
         add_custom_command(TARGET gta2 POST_BUILD
@@ -193,8 +229,10 @@ else()
         target_include_directories(gta2 PRIVATE ${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
         target_link_libraries(gta2 PRIVATE user32 advapi32 version)
         target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
+        # SDL3.dll with a shared SDL3; none with the packages' static one.
+        set(dlls $<TARGET_RUNTIME_DLLS:gta2>)
         add_custom_command(TARGET gta2 POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:gta2> $<TARGET_FILE_DIR:gta2>
+            COMMAND "$<$<BOOL:${dlls}>:${CMAKE_COMMAND};-E;copy_if_different;${dlls};$<TARGET_FILE_DIR:gta2>>"
             COMMAND_EXPAND_LISTS)
     else()
         # compat/include declares the Win32 and DirectX subset the game uses; compat/src implements it.

@@ -15,6 +15,7 @@
 #if defined(GTA2_PORT)
 // Port: TWIN STICK shot leads.
 #include "../port/src/twin_stick.hpp"
+#include "../port/src/rand/particle.hpp" // particles on a stream of their own in a network game (port/docs/netcode.md)
 #endif
 
 // Forward declarations: the functions below are in address order

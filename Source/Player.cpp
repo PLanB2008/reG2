@@ -1,8 +1,13 @@
 #include "Player.hpp"
 #if defined(GTA2_PORT)
-// Port: the autosave's restore and TWIN STICK.
+// Port: the autosave's restore, TWIN STICK, the network players' HUD colours, the network game's kill cam and corpses.
+#include "../port/src/net_hooks.hpp"
+#include "char.hpp"
+#include "char_anim_state_more.hpp"
+#include "char_b4_state_more.hpp"
 #include "../port/src/saves.hpp"
 #include "../port/src/twin_stick.hpp"
+#include "../port/src/player_looks.hpp"
 #endif
 #include "car_shop_type.hpp"
 #include "hud_message_priority.hpp"
@@ -258,6 +263,12 @@ void Player::SetKFCarWeapon(Car* pCar, s32 weapon_kind)
     {
         this->mPreKfAmmo = 0;
         pWeapon = gWeapon_8->allocate_car_weapon(weapon_kind, pCar, 0);
+#if defined(GTA2_PORT)
+        if (!pWeapon)
+        {
+            return; // a full weapon pool: no kill frenzy car weapon
+        }
+#endif
     }
 
     this->mKfWeaponKind = weapon_kind;
@@ -532,6 +543,14 @@ void Player::CleanupEmptyAmmoWeapons()
     {
         if (mWeapons[i])
         {
+#if defined(GTA2_PORT)
+            // Port: the ped's current weapon stays this one until its next ManageWeapon (never, while dead): freed
+            // here or with its car, peds read it (Weapon::CountsAsArmedAttack on its NULL mpPed) or it is allocated again
+            if (mPlayerPed && mPlayerPed->mSelectedWeapon == mWeapons[i])
+            {
+                mPlayerPed->mSelectedWeapon = NULL;
+            }
+#endif
             if (!mWeapons[i]->mAmmo)
             {
                 gWeapon_30_Pool->DeAllocate(mWeapons[i]);
@@ -890,6 +909,12 @@ void Player::InitPlayerPed(Ped* pPed)
     mSavedPedWeaponIdx = -1;
     mSavedCarWeaponIdx = 27;
     Player::ClearPowerUps();
+#if defined(GTA2_PORT)
+    if (gPortSpawnKit)
+    {
+        gPortSpawnKit(this);
+    }
+#endif
 }
 
 MATCH_FUNC(0x565740)
@@ -1720,6 +1745,52 @@ static bool LastLifeKept()
 {
     return gDo_infinite_lives && gGameSession.IsBonusStage() != 1;
 }
+
+// Port: in a network game a wasted player's corpse (Player::Wasted's clone) stays at the respawn as a dead pedestrian,
+// freed off screen as theirs (Ped::StateMachineTick); one in a car (no char) goes as in the original
+static void FreeOrKeepCorpse(Ped* pCorpse)
+{
+    if (!gPortCorpseKept || !pCorpse->isDead() || !pCorpse->mGameObject || pCorpse->mCar)
+    {
+        pCorpse->Deallocate();
+        return;
+    }
+    // Nothing of the player's left: its group, weapons (an id makes Deallocate free them), wanted level and voice
+    pCorpse->mPlayer = NULL;
+    pCorpse->mPedType = ped_type::dummy_3;
+    pCorpse->mOccupation = ped_ocupation_enum::dummy;
+    pCorpse->mPedGroup = NULL;
+    pCorpse->mSelectedWeapon = NULL;
+    pCorpse->mpWeapon = NULL;
+    pCorpse->mCarWeapon = NULL;
+    pCorpse->mWantedPoints = cop_level_ped_enum::cop_0_stars;
+    pCorpse->mVoiceEvent = 0;
+    pCorpse->mOffscreenCounter = 0;
+    pCorpse->mId = gPedId++;
+    gPortCorpseKept(pCorpse);
+}
+
+// Port: in a network game the corpse (a new char) falls as a ped shot dead does (Char::UpdateDead): from the side the
+// player on its feet was hit, or on with the fall it is in; one knocked down otherwise keeps the original's pose
+static void CorpseFallsAsHit(Ped* pCorpse, Ped* pPlayerPed)
+{
+    Char* pFrom = pPlayerPed->mGameObject;
+    Char* pTo = pCorpse->mGameObject;
+    if (!pFrom || !pTo || (pFrom->mCharState != Char_B4_state::Hit_From_Front_33 && pFrom->mCharState != Char_B4_state::Hit_From_Behind_34))
+    {
+        return;
+    }
+    if (pFrom->mAnimationState == Char_Anim_state::Knocked_Down_Hit_Front_15 || pFrom->mAnimationState == Char_Anim_state::Knocked_Down_Hit_Behind_16)
+    {
+        pTo->mCharState = pFrom->mCharState;
+        pTo->mAnimationState = pFrom->mAnimationState;
+        pTo->mAnimationFrame = pFrom->mAnimationFrame;
+    }
+    else if (pFrom->mPedState1 != ped_state_1::immobilized_8)
+    {
+        pTo->mCharState = pFrom->mCharState;
+    }
+}
 #endif
 
 MATCH_FUNC(0x567130)
@@ -1785,12 +1856,25 @@ void Player::Wasted()
         mWastedOrBusted = true;
         mDeathCountdown = 70;
 #if defined(GTA2_PORT)
+        if (gPortKillCamTicks)
+        {
+            mDeathCountdown += (s16)gPortKillCamTicks(this, bStartNetworkGame ? player_killer : NULL);
+        }
         if (mLives.get_value() > 1 || LastLifeKept())
 #else
         if (mLives.get_value() > 1)
 #endif
         {
             mAuxPed = gPedManager->ClonePed(mPlayerPed);
+#if defined(GTA2_PORT)
+            // A full ped pool (ClonePed): no corpse, the camera goes with the respawn
+            if (mAuxPed)
+            {
+            if (bStartNetworkGame)
+            {
+                CorpseFallsAsHit(mAuxPed, mPlayerPed);
+            }
+#endif
             mAuxPed->mSelectedWeapon = NULL;
             mAuxPed->mId = 0;
             mAuxPed->ClearAttacking_403A40();
@@ -1798,7 +1882,18 @@ void Player::Wasted()
             mCameraMode = 2;
             memcpy(&mAuxGameCamera, &mGameCamera, sizeof(mAuxGameCamera));
             mAuxCamActive = true;
+#if defined(GTA2_PORT)
+            }
+#endif
         }
+#if defined(GTA2_PORT)
+        // Port: the death's cry is the corpse's (the clone above), not the player's at its respawn place; in a car,
+        // the player has no char to cry before it respawns
+        if (gPortPlayersDeathCry)
+        {
+            mPlayerPed->mVoiceEvent = 0;
+        }
+#endif
         Player::RespawnPlayer();
     }
     else
@@ -1825,12 +1920,22 @@ void Player::Wasted()
 
                 if (mAuxPed != NULL)
                 {
+#if defined(GTA2_PORT)
+                    FreeOrKeepCorpse(mAuxPed);
+#else
                     mAuxPed->Deallocate();
+#endif
                     mAuxPed = NULL;
                     mAuxCamActive = false;
                 }
                 mPlayerPed->ResetForPlayerRespawn();
                 mWastedOrBusted = false;
+#if defined(GTA2_PORT)
+                if (gPortSpawnKit)
+                {
+                    gPortSpawnKit(this);
+                }
+#endif
             }
             else
             {
@@ -1886,6 +1991,11 @@ void Player::Busted()
             mPlayerPed->mPedGroup->DestroyGroup();
         }
         mAuxPed = gPedManager->ClonePed(mPlayerPed);
+#if defined(GTA2_PORT)
+        // A full ped pool (ClonePed): no stand-in, the camera goes with the respawn
+        if (mAuxPed)
+        {
+#endif
         mAuxPed->mSelectedWeapon = NULL;
         mAuxPed->mId = 0;
         mAuxPed->ClearAttacking_403A40();
@@ -1894,6 +2004,9 @@ void Player::Busted()
         mCameraMode = 2;
         memcpy(&mAuxGameCamera, &mGameCamera, sizeof(Camera));
         mAuxCamActive = true;
+#if defined(GTA2_PORT)
+        }
+#endif
         Player::RespawnPlayer();
         mPlayerPed->mShockCounter = 0;
         mPlayerPed->ClearWantedPoints();
@@ -1902,6 +2015,9 @@ void Player::Busted()
     else
     {
         --mDeathCountdown;
+#if defined(GTA2_PORT)
+        if (mAuxPed) // NULL: a full ped pool when busted
+#endif
         mAuxPed->ClearAttacking_403A40();
 
         if (!mDeathCountdown)
@@ -1939,10 +2055,17 @@ void Player::Busted()
                 mCameraMode = 0;
                 mGameCamera.ResetCameraSmoothing();
                 mGameCamera.SetSmoothFollow();
+#if defined(GTA2_PORT)
+                if (mAuxPed)
+                {
+#endif
                 mAuxPed->mShockCounter = 0;
                 mAuxPed->mShockCounter = 0;
                 mAuxPed->mWantedPoints = cop_level_ped_enum::cop_0_stars;
                 mAuxPed->Deallocate();
+#if defined(GTA2_PORT)
+                }
+#endif
                 mAuxPed = NULL;
                 mAuxCamActive = false;
                 mBusted = false;
@@ -2143,7 +2266,11 @@ void Player::Service()
                 {
                     Player::HandleControls(this->mAuxPed);
                 }
+#if defined(GTA2_PORT)
+                mAuxGameCamera.UpdateFollowPedCamera(gPortDeathViewPed ? gPortDeathViewPed(this, this->mAuxPed) : this->mAuxPed);
+#else
                 mAuxGameCamera.UpdateFollowPedCamera(this->mAuxPed);
+#endif
             }
             mGameCamera.UpdateFollowPedCamera(this->mPlayerPed);
             mGameCamera.Update();
@@ -2331,6 +2458,12 @@ MATCH_FUNC(0x569600)
 void Player::StartRemoteControl(Car* pCar)
 {
     mAuxPed = gPedManager->SpawnDriver(pCar);
+#if defined(GTA2_PORT)
+    if (!mAuxPed)
+    {
+        return; // a full ped pool (SpawnDriver): no remote control
+    }
+#endif
     mAuxPed->SetPedType(ped_type::player_2);
     mAuxPed->set_occupation(ped_ocupation_enum::empty);
     mAuxPed->SetPlayer(this, true);
@@ -2462,6 +2595,17 @@ void Player::ChangeLifeCountByAmount(s32 amount)
 MATCH_FUNC(0x569A10)
 void Player::ColorScoreFromRemap()
 {
+#if defined(GTA2_PORT)
+    // Port: each look's colour from one table (port/src/player_looks.hpp), the original's and more for more players
+    const PortPlayerLook* pLook = PortLookOf(mPlayerPed->mRemap);
+    if (pLook && pLook->mHudPalette)
+    {
+        mScores.GetScoreDigits()->ColorDigits(palette_types_enum::user_remaps_7, pLook->mHudPalette);
+        mScores.GetMultiplayerFragDigits()->ColorDigits(palette_types_enum::user_remaps_7, pLook->mHudPalette);
+        mHudPalette = pLook->mHudPalette;
+        mHudPaletteType = palette_types_enum::user_remaps_7;
+    }
+#else
     switch (mPlayerPed->mRemap)
     {
         case ped_remap_enum::ped_remap_yakuza:
@@ -2517,6 +2661,7 @@ void Player::ColorScoreFromRemap()
         default:
             return;
     }
+#endif
 }
 
 MATCH_FUNC(0x569C20)

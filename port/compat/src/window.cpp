@@ -11,6 +11,7 @@
 #include <string>
 #include "port_platform.hpp"
 #include "../../setup/setup.hpp"
+#include "../../src/net_hooks.hpp" // gPortIdleHook, gPortServer
 
 namespace
 {
@@ -167,7 +168,9 @@ HWND WINAPI CreateWindowExA(DWORD exStyle, LPCSTR className, LPCSTR title, DWORD
 #else
     const SDL_WindowFlags density = 0;
 #endif
-    SDL_Window* pSdl = SDL_CreateWindow(title, windowW, windowH, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | density);
+    const SDL_WindowFlags flags =
+        port_Headless() ? SDL_WINDOW_HIDDEN : SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | density;
+    SDL_Window* pSdl = SDL_CreateWindow(title, windowW, windowH, flags);
     if (!pSdl)
     {
         SDL_Log("Window %dx%d: %s", windowW, windowH, SDL_GetError());
@@ -245,10 +248,19 @@ BOOL WINAPI PeekMessageA(MSG* pMsg, HWND, UINT, UINT, UINT flags)
             port_OnInputEvent(e);
             Translate(e);
         }
-        port_UpdatePad();
+        if (!gPortServer) // nobody plays on a dedicated server: its players' input comes from the network
+        {
+            port_UpdatePad();
+        }
     }
     if (Queue().empty())
     {
+        // The netcode polls the network here (a ping answered at once): reG2's frame loop waits a millisecond at
+        // most in a network game, and a server, paced as the original, sleeps while its next step is far enough away
+        if (gPortIdleHook)
+        {
+            gPortIdleHook();
+        }
         return FALSE;
     }
     *pMsg = Queue().front();
@@ -514,7 +526,7 @@ INT WINAPI MessageBoxA(HWND, LPCSTR text, LPCSTR caption, UINT type)
     SDL_Log("%s: %s", caption ? caption : "", text ? text : "");
     // The game's boxes are all errors, most of them fatal.
     const std::string shown = port_WithLogPath(text ? text : "");
-    if (!getenv("GTA2_NO_MESSAGEBOX"))
+    if (!port_NoMessageBox())
     {
         SDL_ShowSimpleMessageBox(flags, caption ? caption : "GTA2", shown.c_str(), NULL);
     }

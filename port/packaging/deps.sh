@@ -1,6 +1,7 @@
 #!/bin/sh
 # deps.sh <linux32|linux64|mingw32|mingw64|macos> <downloads> <prefix> <build dir>: SDL3, OpenAL Soft, unshield,
-# libarchive, zlib and xz from the sources of versions.sh, installed into <prefix>. linux32 and linux64 build them
+# libarchive, zlib and xz from the sources of versions.sh, installed into <prefix>. SDL3 is static on Linux and
+# Windows (it still loads X11, Wayland and the sound libraries at run time). linux32 and linux64 build them
 # against the Debian 11 system root of sysroot.sh, made in <prefix>/sysroot; macos as universal libraries (arm64
 # and x86_64) for MACOSX_DEPLOYMENT_TARGET.
 set -eu
@@ -33,9 +34,8 @@ if [ "${MULTIARCH:-}" ]; then
         "$GTA2_SYSROOT/usr/bin/wayland-scanner" > "$B/wayland-scanner"
     chmod +x "$B/wayland-scanner"
     unpack SDL3-3.4.18.tar.gz
-    cmake -S "$B/SDL3-3.4.18" -B "$B/b_sdl3" $C -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
-          -DSDL_INSTALL_DOCS=OFF -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DWAYLAND_SCANNER="$B/wayland-scanner" \
-          -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,now
+    cmake -S "$B/SDL3-3.4.18" -B "$B/b_sdl3" $C -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+          -DSDL_INSTALL_DOCS=OFF -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DWAYLAND_SCANNER="$B/wayland-scanner"
     ninja -C "$B/b_sdl3" -j"$J" install
 elif [ "$T" = macos ]; then
     C="-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=$P
@@ -47,10 +47,10 @@ elif [ "$T" = macos ]; then
 else
     C="-G Ninja -DCMAKE_TOOLCHAIN_FILE=$PORT/toolchain-$T-clang.cmake -DCMAKE_BUILD_TYPE=Release
        -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_PREFIX_PATH=$P"
-    unpack SDL3-devel-3.4.18-mingw.tar.gz
-    mkdir -p "$P/sdl3"
-    cp -r "$B/SDL3-3.4.18/$MINGW/." "$P/sdl3/"
-    cp "$B/SDL3-3.4.18/LICENSE.txt" "$P/sdl3/"
+    unpack SDL3-3.4.18.tar.gz
+    cmake -S "$B/SDL3-3.4.18" -B "$B/b_sdl3" $C -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+          -DSDL_INSTALL_DOCS=OFF
+    ninja -C "$B/b_sdl3" -j"$J" install
 fi
 unpack zlib-1.3.2.tar.gz
 cmake -S "$B/zlib-1.3.2" -B "$B/b_zlib" $C -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_TESTING=OFF
@@ -139,11 +139,7 @@ cat "$B/xz-5.8.4/COPYING" "$B/xz-5.8.4/COPYING.0BSD" > "$P/licenses/xz.txt"
 cp "$PORT/3rdParty/libbink/LICENSE" "$P/licenses/libbink.txt"
 cp "$PORT/LICENSE" "$P/licenses/reG2.txt"
 cp "$PORT/NOTICE" "$P/licenses/reG2-NOTICE.txt"
-if [ "${MINGW:-}" = "" ]; then
-    cp "$B/SDL3-3.4.18/LICENSE.txt" "$P/licenses/SDL3.txt"
-else
-    cp "$P/sdl3/LICENSE.txt" "$P/licenses/SDL3.txt"
-fi
+cp "$B/SDL3-3.4.18/LICENSE.txt" "$P/licenses/SDL3.txt"
 if [ "$T" = macos ]; then
     for f in "$P"/lib/*.a "$P"/lib/*.dylib; do
         [ -L "$f" ] && continue

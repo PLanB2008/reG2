@@ -35,6 +35,15 @@
 #include "root_sound.hpp"
 #include "TextTable.hpp"
 #include "winmain.hpp"
+#if defined(GTA2_PORT)
+#include "../port/src/net_hooks.hpp" // the network game's hooks (port/docs/netcode.md)
+#include "../port/src/player_looks.hpp"
+#include "../port/src/player_names.hpp"
+#endif
+
+#if defined(GTA2_PORT_SDL)
+u16 port_TypedChar(s32 dik); // the character a key's last press typed, with shift (compat/src/dinput.cpp)
+#endif
 
 DEFINE_GLOBAL(Hud*, gHud_2B00, 0x706620);
 DEFINE_GLOBAL(s16, gDebugFont, 0x706600);
@@ -444,6 +453,13 @@ void Hud_GangRespectBars::InitGangRespectBars()
 MATCH_FUNC(0x5cfe40)
 void Hud_PlayerNames::DrawPlayerNames()
 {
+#if defined(GTA2_PORT)
+    // Port: over each ped where the frame draws it, in screen pixels (port/src/player_names.cpp)
+    if (bStartNetworkGame && bShow_player_names)
+    {
+        PortDrawPlayerNames(sPlayerNameFont);
+    }
+#else
     if (bStartNetworkGame && bShow_player_names)
     {
         Camera* pCam = gGame_0x40->mLocalPlayer->get_camera();
@@ -478,6 +494,7 @@ void Hud_PlayerNames::DrawPlayerNames()
             }
         }
     }
+#endif
 }
 
 // ----------------------------------------------------
@@ -899,6 +916,15 @@ void Hud_Arrow::UpdateScreenPos()
 MATCH_FUNC(0x5d0c60)
 void Hud_Arrow::Service()
 {
+#if defined(GTA2_PORT)
+    // Port: no arrow to a player during the death countdown, when its ped waits hidden at the restart zone
+    const ArrowTrace& t = mTargets.mPrimaryTarget;
+    if (t.mTargetType == ArrowTargetType::Player_6 && t.mPlayer->GetInUse() && t.mPlayer->IsWaitingToRespawn(t.mPlayer->mPlayerPed))
+    {
+        mTargets.mGangInfo.mIsVisible = false;
+        return;
+    }
+#endif
     if (!UpdateTargets())
     {
         char_type bVisible = CheckVisibility();
@@ -932,6 +958,26 @@ void Hud_Arrow::DrawArrow()
             pPlayer = gGame_0x40->mLocalPlayer;
             pCam = pPlayer->get_camera();
 
+#if defined(GTA2_PORT)
+            // Port: a look's arrow may have a palette of its own (PortArrowIndex, SetPlayerArrowColour)
+            s32 arrow_sprite, arrow_type, arrow_remap;
+            PortArrowDecode(mTargets.mArrowSprtIdx, &arrow_sprite, &arrow_type, &arrow_remap);
+            if (arrow_type)
+            {
+                arrow_palette_type = arrow_type;
+            }
+            DrawFigure(sprite_types_enum::user_6,
+                       (s16)arrow_sprite,
+                       mScreenPosX,
+                       mScreenPosY,
+                       mRotation,
+                       pCam->mUiScale,
+                       arrow_palette_type,
+                       (s16)arrow_remap,
+                       1,
+                       14u,
+                       true);
+#else
             DrawFigure(sprite_types_enum::user_6,
                        mTargets.mArrowSprtIdx,
                        mScreenPosX,
@@ -943,6 +989,7 @@ void Hud_Arrow::DrawArrow()
                        1,
                        14u,
                        true);
+#endif
 
             s16 colour_related;
             switch (this->mTargets.mArrowColour)
@@ -995,6 +1042,14 @@ inline s32 TagGame::GetPlayerTime(Player* pPlayer)
 MATCH_FUNC(0x5d0dc0)
 void Hud_Arrow::SetPlayerArrowColour(Ped* pPed)
 {
+#if defined(GTA2_PORT)
+    // Port: each look's arrow from one table (port/src/player_looks.hpp), its palette with it (DrawArrow)
+    const PortPlayerLook* pLook = PortLookOf(pPed->mRemap);
+    if (pLook && pLook->mArrowSprite)
+    {
+        mTargets.mArrowSprtIdx = PortArrowIndex(*pLook);
+    }
+#else
     switch (pPed->mRemap)
     {
         case 11:
@@ -1023,6 +1078,7 @@ void Hud_Arrow::SetPlayerArrowColour(Ped* pPed)
         default:
             return;
     }
+#endif
 }
 
 MATCH_FUNC(0x5d0e40)
@@ -1471,7 +1527,15 @@ bool Hud_ChatInput::HandleChatInputKey(s32 action, Player* pPlayer)
         }
         else
         {
+#if defined(GTA2_PORT_SDL)
+            // the game's table where no keyboard typed it: a network server's copy of a client's line (the key events),
+            // unless the client said what it typed
+            const u16 sent = gPortChatChar ? gPortChatChar(pPlayer, action) : 0;
+            const u16 typed = sent ? sent : port_TypedChar(action);
+            const u16 char_value = gText_0x14->RemapExtendedChar(typed ? typed : gKeybrd_0x204->GetKey(action));
+#else
             const u16 char_value = gText_0x14->RemapExtendedChar(gKeybrd_0x204->GetKey(action));
+#endif
             if (char_value)
             {
                 if (pPlayer->mChatTextIdx < 79)
@@ -2706,6 +2770,12 @@ void Hud_MpMessage::DecrementTimer()
 MATCH_FUNC(0x5d5770)
 void Hud_MpMessage::AnnounceKill(Player* killer, Player* victim)
 {
+#if defined(GTA2_PORT)
+    if (gPortServerKillNotices)
+    {
+        return;
+    }
+#endif
     if (killer->IsUser())
     {
         if (victim->IsUser())
@@ -2981,6 +3051,12 @@ void Hud_PlayerStats::DrawPlayerStats()
 
     if (bStartNetworkGame)
     {
+#if defined(GTA2_PORT)
+        // Port: a network client's line shows its standing in place of the game's frags or tag time counter
+        const bool standings = gPortDrawNetStandings && gPortDrawNetStandings();
+        if (!standings)
+        {
+#endif
         if (IsTagGame())
         {
             swprintf(buffer,
@@ -2988,8 +3064,16 @@ void Hud_PlayerStats::DrawPlayerStats()
                      gTagGame.GetPlayerTime(pPlayer) / 60,
                      gTagGame.GetPlayerTime(pPlayer) % 60);
 
+#if defined(GTA2_PORT)
+            // Port: the port's looks' colours have other font remaps (player_looks.hpp)
+            s32 text_palette_type;
+            u16 text_palette;
+            PortHudTextPalette(pPlayer->mHudPaletteType, pPlayer->mHudPalette, &text_palette_type, &text_palette);
+            DrawStringScaledPalette(buffer, 420, 4, gStyleTextFont, text_palette_type, text_palette, 0, 0);
+#else
             const s32 text_palette_type = (pPlayer->mHudPaletteType != palette_types_enum::user_remaps_7) ? palette_types_enum::sprites_2 : palette_types_enum::font_remaps_8;
             DrawStringScaledPalette(buffer, 420, 4, gStyleTextFont, text_palette_type, pPlayer->mHudPalette - 1, 0, 0);
+#endif
         }
         else
         {
@@ -2997,6 +3081,14 @@ void Hud_PlayerStats::DrawPlayerStats()
             pFragDigits->DrawDigitsRightAligned(490, 4);
         }
 
+#if defined(GTA2_PORT)
+        }
+        // Port: a network client's rank and score (net/engine/scoreboard.cpp) instead of a row per player
+        if (standings)
+        {
+            return;
+        }
+#endif
         s32 ypos = 8;
         for (Player* pMultiPlayer = gGame_0x40->IterateFirstPlayer(); pMultiPlayer != NULL;
              pMultiPlayer = gGame_0x40->IterateNextPlayer())
@@ -3023,8 +3115,16 @@ void Hud_PlayerStats::DrawPlayerStats()
                              gTagGame.GetPlayerTime(pMultiPlayer) / 60,
                              gTagGame.GetPlayerTime(pMultiPlayer) % 60);
 
+#if defined(GTA2_PORT)
+                    // Port: the port's looks' colours have other font remaps (player_looks.hpp)
+                    s32 text_palette_type;
+                    u16 text_palette;
+                    PortHudTextPalette(pMultiPlayer->mHudPaletteType, pMultiPlayer->mHudPalette, &text_palette_type, &text_palette);
+                    DrawStringScaledPalette(buffer, score_end_xpos + 20, static_cast<u32>(ypos), gStyleTextFont, text_palette_type, text_palette, 0, 0);
+#else
                     const s32 text_palette_type = (pMultiPlayer->mHudPaletteType != palette_types_enum::user_remaps_7) ? palette_types_enum::sprites_2 : palette_types_enum::font_remaps_8;
                     DrawStringScaledPalette(buffer, score_end_xpos + 20, static_cast<u32>(ypos), gStyleTextFont, text_palette_type, pMultiPlayer->mHudPalette - 1, 0, 0);
+#endif
                 }
                 else
                 {

@@ -29,6 +29,7 @@ bool port_GameRunning();
 #if defined(GTA2_PORT_SDL)
 void port_SetRenderOptions(bool trueColour, int bloomTenths, bool perPixelLighting, int textureFilter, int msaa, bool softShadows);
 int port_MaxMsaaSamples();
+unsigned port_RegistryGeneration();
 void port_ApplyVsync();
 int port_FullscreenModeCount();
 int port_FullscreenModeIndex();
@@ -360,6 +361,20 @@ const Translation kTranslations[] = {
     {L"MISSION TRANSCRIPT", NULL, {L"MESSAGES DE MISSION", L"AUFTRAGSNACHRICHTEN", L"MESSAGGI DI MISSIONE", L"MENSAJES DE MISIÓN"}},
     {L"NO MESSAGES YET", NULL, {L"AUCUN MESSAGE", L"NOCH KEINE NACHRICHTEN", L"NESSUN MESSAGGIO", L"AÚN NO HAY MENSAJES"}},
     {L"NEEDS", NULL, {L"NECESSITE", L"BENÖTIGT", L"RICHIEDE", L"REQUIERE"}},
+    {L"PLAYERS", NULL, {L"JOUEURS", L"SPIELER", L"GIOCATORI", L"JUGADORES"}},
+    {L"PLAYER", NULL, {L"JOUEUR", L"SPIELER", L"GIOCATORE", L"JUGADOR"}},
+    {L"FRAGS", NULL, {L"FRAGS", L"FRAGS", L"FRAG", L"FRAGS"}},
+    {L"POINTS", NULL, {L"POINTS", L"PUNKTE", L"PUNTI", L"PUNTOS"}},
+    {L"IT", NULL, {L"CHAT", L"FANGER", L"CE L'HAI", L"LA LLEVAS"}},
+    {L"DEATHS", NULL, {L"MORTS", L"TODE", L"MORTI", L"MUERTES"}},
+    {L"PING", NULL, {L"PING", L"PING", L"PING", L"PING"}},
+    {L"READY", NULL, {L"PRET", L"BEREIT", L"PRONTO", L"LISTO"}},
+    {L"NOT READY", NULL, {L"PAS PRET", L"NICHT BEREIT", L"NON PRONTO", L"NO LISTO"}},
+    {L"VOTE YES", NULL, {L"VOTER OUI", L"MIT JA STIMMEN", L"VOTA SÌ", L"VOTAR SÍ"}},
+    {L"VOTE NO", NULL, {L"VOTER NON", L"MIT NEIN STIMMEN", L"VOTA NO", L"VOTAR NO"}},
+    {L"LEAVE GAME", NULL, {L"QUITTER LA PARTIE", L"SPIEL VERLASSEN", L"ESCI DALLA PARTITA", L"SALIR DE LA PARTIDA"}},
+    {L"LEAVE", NULL, {L"QUITTER", L"VERLASSEN", L"ESCI", L"SALIR"}},
+    {L"NOT IN NETWORK GAMES", NULL, {L"PAS EN PARTIE RESEAU", L"NICHT IM NETZWERKSPIEL", L"NON NELLE PARTITE IN RETE", L"NO EN PARTIDAS EN RED"}},
     {L"CONTROLS", NULL, {L"COMMANDES", L"STEUERUNG", L"COMANDI", L"CONTROLES"}},
     {L"AIM CAMERA", NULL, {L"CAMERA DE VISEE", L"ZIELKAMERA", L"CAMERA DI MIRA", L"CÁMARA DE MIRA"}},
     {L"STRAFE ANIMATION", NULL, {L"ANIMATION DE STRAFE", L"STRAFE-ANIMATION", L"ANIMAZIONE STRAFE", L"ANIMACIÓN DE STRAFE"}},
@@ -384,6 +399,7 @@ const Translation kTranslations[] = {
     {L"NEXT WEAPON", NULL, {L"ARME SUIVANTE", L"NÄCHSTE WAFFE", L"ARMA SUCCESSIVA", L"ARMA SIGUIENTE"}},
     {L"HORN OR TAUNT", NULL, {L"KLAXON/NARGUER", L"HUPE/SPOTT", L"CLACSON/PROVOCA", L"CLÁXON/BURLA"}},
     {L"LOOK AROUND", NULL, {L"REGARDER AUTOUR", L"UMSCHAUEN", L"GUARDARSI INTORNO", L"MIRAR ALREDEDOR"}},
+    {L"SCORES", NULL, {L"SCORES", L"PUNKTE", L"PUNTEGGI", L"PUNTOS"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -568,26 +584,54 @@ s32 Screen(Id id)
         return 0;
     }
 #endif
+#if defined(GTA2_PORT_SDL)
+    // Read many times a frame: from the registry again only once it changed (a value read without one writes it).
+    static s32 sValue[kCount];
+    static unsigned sReadAt[kCount]; // the registry's generation + 1 when read, 0 not yet
+    if (id >= 0 && id < kCount)
+    {
+        if (sReadAt[id] != port_RegistryGeneration() + 1)
+        {
+            sValue[id] = gRegistry.Get_Screen_Setting(ScreenName(id), ScreenDefault(id));
+            sReadAt[id] = port_RegistryGeneration() + 1;
+        }
+        return sValue[id];
+    }
+#endif
     return gRegistry.Get_Screen_Setting(ScreenName(id), ScreenDefault(id));
 }
 
 const s32 kMaxBloom = 5;
 
-// Steps of the camera zoom: 0 is the original's, each step closer magnifies by kZoomStep.
+// Steps of the camera zoom: 0 is the original's, each step closer magnifies by 9/8.
 const s32 kMinZoom = -5;
 const s32 kMaxZoom = 5;
-const f32 kZoomStep = 1.125f;
 // Cached: the camera and the map renderer read it several times a frame.
 bool sZoomRead;
 s32 sZoom;
 Fix16 sZoomFactor;
 
+// 9/8 to the power of <step>, rounded, in integers: a network game's ends must agree on its view
+Fix16 ZoomFactor(s32 step)
+{
+    step = Clamp(step, kMinZoom, kMaxZoom);
+    int64_t num = 16384, den = 1;
+    for (s32 i = 0; i < (step < 0 ? -step : step); i++)
+    {
+        num *= step < 0 ? 8 : 9;
+        den *= step < 0 ? 9 : 8;
+    }
+    return Fix16(static_cast<s32>((2 * num + den) / (2 * den)), 0);
+}
+
 void SetZoom(s32 zoom)
 {
     sZoom = Clamp(zoom, kMinZoom, kMaxZoom);
-    sZoomFactor = Fix16(static_cast<s32>(powf(kZoomStep, static_cast<f32>(sZoom)) * 16384.0f + 0.5f), 0);
+    sZoomFactor = ZoomFactor(sZoom);
     sZoomRead = true;
 }
+
+Fix16 sNetworkZoomFactor = ZoomFactor(0);
 
 s32 Zoom()
 {
@@ -1503,6 +1547,15 @@ void Change(Id id, s32 delta)
 
 Fix16 PortCameraZoom(Fix16 zoom)
 {
+    if (bStartNetworkGame)
+    {
+        return zoom * PortSettings::sNetworkZoomFactor; // the server's, for every player (port/docs/netcode.md)
+    }
     PortSettings::Zoom();
     return zoom * PortSettings::sZoomFactor;
+}
+
+void PortSetNetworkCameraZoom(s32 step)
+{
+    PortSettings::sNetworkZoomFactor = PortSettings::ZoomFactor(step);
 }

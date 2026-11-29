@@ -1,5 +1,9 @@
 #include "Game.hpp"
 #include "ped_group_type.hpp"
+#if defined(GTA2_PORT)
+#include "../port/src/net_hooks.hpp" // the network game's hooks (port/docs/netcode.md)
+#include "../port/src/rand/owner.hpp" // PortRand::Scope
+#endif
 #include "ped_class.hpp"
 #include "AmbulanceService.hpp"
 #include "InputRecorder_67F8B0.hpp"
@@ -73,6 +77,17 @@
 #include "../port/src/rumble.hpp"
 // Port: HEAT HAZE over fires (Draw).
 #include "../port/src/heat_haze.hpp"
+#endif
+
+// A service only the server runs draws its own random numbers in a network game (port/src/rand/owner.hpp)
+#if defined(GTA2_PORT)
+    #define PORT_RAND_SERVICE(key, call) \
+        { \
+            PortRand::Scope portRandScope(key); \
+            call; \
+        }
+#else
+    #define PORT_RAND_SERVICE(key, call) call
 #endif
 
 DEFINE_GLOBAL_INIT(Fix16, kFpFive_67DECC, Fix16(5), 0x67DECC);
@@ -328,6 +343,13 @@ void Game::BootGame()
     }
     gPublicTransport_181C->SpawnTrainsFromStations(); // trains?
 
+#if defined(GTA2_PORT)
+    // Port: a network game's players past the script's PLAYER_PEDs get a ped too (InitializePlayerState needs one).
+    if (gPortExtraPlayerPeds)
+    {
+        gPortExtraPlayerPeds();
+    }
+#endif
     for (s32 i = 0; i < mNumPlayers; i++)
     {
         mPlayers[i]->InitializePlayerState();
@@ -427,6 +449,12 @@ void Game::Draw()
         gMike_A80->DebugDrawProfiling();
     }
 
+#if defined(GTA2_PORT)
+    if (gPortDrawOverlay)
+    {
+        gPortDrawOverlay(); // what the network game draws over the frame
+    }
+#endif
     pgbh_EndScene();
     FreeSurface();
 }
@@ -470,9 +498,39 @@ void Game::UpdatePaused()
     }
 }
 
+#if defined(GTA2_PORT)
+Ped* Game::PortNearestPlayerPed(Fix16 x, Fix16 y, bool bWantedFirst) const
+{
+    Ped* pBest = NULL;
+    Fix16 best_dist;
+    bool bBestWanted = false;
+    for (u32 i = 0; i < mNumPlayers; i++)
+    {
+        const Player* pPlayer = mPlayers[i];
+        Ped* pPed = pPlayer && pPlayer->mInUse ? pPlayer->mPlayerPed : NULL;
+        if (!pPed)
+        {
+            continue;
+        }
+        const bool bWanted = bWantedFirst && pPed->mWantedPoints > 0;
+        const Fix16 dist = Fix16::MaxAbsDistance(pPed->get_cam_x(), pPed->get_cam_y(), x, y);
+        if (!pBest || (bWanted && !bBestWanted) || (bWanted == bBestWanted && dist < best_dist))
+        {
+            pBest = pPed;
+            best_dist = dist;
+            bBestWanted = bWanted;
+        }
+    }
+    return pBest ? pBest : mLocalPlayer->mPlayerPed;
+}
+#endif
+
 MATCH_FUNC(0x4B9410)
 void Game::UpdateGame()
 {
+#if defined(GTA2_PORT)
+    PortRand::TickStart(gpRng->get_cur_rng()); // the owners' draws are numbered per tick
+#endif
     Player** ppPlayerIter = mPlayers;
     u32 i = 0;
     while (i < mNumPlayers)
@@ -484,6 +542,17 @@ void Game::UpdateGame()
         i++;
         ppPlayerIter++;
     }
+#if defined(GTA2_PORT)
+    if (gPortAfterPlayersHook)
+    {
+        gPortAfterPlayersHook();
+    }
+    if (gPortWorldStill && gPortWorldStill())
+    {
+        gHud_2B00->UpdateHUD(); // the players' controls (the chat) and the HUD only
+        return;
+    }
+#endif
 
     gCollisionSoundQueue->Reset();
     gCollisionCounters->ResetCount();
@@ -495,10 +564,10 @@ void Game::UpdateGame()
 
     gCranePool_D9C->CranesService();
     gCrusherPool_94->CrushersService();
-    gGeneratorPool_14AC->GeneratorsService();
+    PORT_RAND_SERVICE(PortRand::kGenerators, gGeneratorPool_14AC->GeneratorsService());
     gPedManager->PedsService();
     gPublicTransport_181C->PublicTransportService(); // trains & buses
-    gGarage_48->GaragesService();
+    PORT_RAND_SERVICE(PortRand::kGarages, gGarage_48->GaragesService());
     gCarManager_6C->CarsService();
 
     if (bDo_mike)
@@ -515,19 +584,19 @@ void Game::UpdateGame()
 
     if (!bSkip_mission)
     {
-        gScriptManager->ExecuteScriptThreads(); // missions
+        PORT_RAND_SERVICE(PortRand::kScripts, gScriptManager->ExecuteScriptThreads()); // missions
     }
 
-    gEmergencyCrewPool->ServiceAll();
+    PORT_RAND_SERVICE(PortRand::kEmergency, gEmergencyCrewPool->ServiceAll());
 
     if (!bSkip_ambulance)
     {
-        gAmbulance_110->AmbulancesService(); // ambulance
+        PORT_RAND_SERVICE(PortRand::kAmbulance, gAmbulance_110->AmbulancesService()); // ambulance
     }
 
     if (!bSkip_police)
     {
-        gPolice_7B8->Service();
+        PORT_RAND_SERVICE(PortRand::kPolice, gPolice_7B8->Service());
     }
 
     if (!bSkip_particles)
@@ -545,7 +614,7 @@ void Game::UpdateGame()
     gHud_2B00->UpdateHUD();
     gpRng->AdvanceCycle(); // rng
     gDoor_4D4->DoorsService();
-    gFirefighterPool_54->FireEnginesService(); // fire engines
+    PORT_RAND_SERVICE(PortRand::kFireEngines, gFirefighterPool_54->FireEnginesService()); // fire engines
 
     if (!bExplodingScoresOff)
     {

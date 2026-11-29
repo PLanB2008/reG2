@@ -4,6 +4,8 @@
 #include <objbase.h>
 #include <shellapi.h>
 #include <SDL3/SDL.h>
+#include "port_platform.hpp"
+#include "../../src/net_hooks.hpp" // gPortServer
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -20,6 +22,31 @@ struct Handle
     HandleKind mKind;
 };
 } // namespace
+
+// GTA2_SPEED=<k>: the game's clock k times faster; a large k runs a network game's steps back to back (a test, the
+// bots' training)
+double port_ClockSpeed()
+{
+    static const double sSpeed = [] {
+        const char* speed = SDL_getenv("GTA2_SPEED");
+        const double k = speed ? atof(speed) : 1.0;
+        return k > 0 ? k : 1.0;
+    }();
+    return sSpeed;
+}
+
+// GTA2_HEADLESS: no window content, no sound, no gamepads (a dedicated server, the tests). Both read once, after main.cpp
+// gave the network game's command line its say
+bool port_Headless()
+{
+    static const bool sHeadless = SDL_getenv("GTA2_HEADLESS") != NULL; // SDL's: a server sets it (port/net/net_main.cpp)
+    return sHeadless;
+}
+
+bool port_NoMessageBox()
+{
+    return gPortServer || getenv("GTA2_NO_MESSAGEBOX");
+}
 
 extern "C" {
 
@@ -59,18 +86,19 @@ void WINAPI Sleep(DWORD ms)
 #if defined(__EMSCRIPTEN__)
     port_WebMarkIdle();
 #else
-    SDL_Delay(ms);
+    SDL_Delay((Uint32)(ms / port_ClockSpeed()));
 #endif
 }
 
 DWORD WINAPI GetTickCount()
 {
-    return (DWORD)SDL_GetTicks();
+    return timeGetTime();
 }
 
+// In ns: at a large GTA2_SPEED a millisecond holds many steps. Wraps after 49 days / k (71 minutes at k = 1000).
 DWORD WINAPI timeGetTime()
 {
-    return (DWORD)SDL_GetTicks();
+    return (DWORD)(Uint64)(SDL_GetTicksNS() / 1e6 * port_ClockSpeed());
 }
 
 void WINAPI OutputDebugStringA(LPCSTR s)

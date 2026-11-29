@@ -26,6 +26,7 @@ int port_DefaultPadBinding(int control);
 int port_GetAltBinding(int control);
 void port_SetAltBinding(int control, int code);
 int port_DefaultAltBinding(int control);
+int port_DefaultKey(int control);
 int port_KeyLetter(int dik);
 void port_CaptureStart();
 int port_CapturedKey();
@@ -55,6 +56,7 @@ enum Page
     kSavesPage,
     kLoadPage,
     kQuitPage,
+    kPlayersPage,
     kNumPages,
 };
 
@@ -72,6 +74,9 @@ enum Kind
     kContinue,
     kSaveAndQuit,
     kRadio,
+    kReady,
+    kVoteYes,
+    kVoteNo,
 };
 
 struct Item
@@ -84,16 +89,24 @@ struct Item
 
 const s32 kMaxItems = 20;
 const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CONTROLS", L"STATISTICS",
-                                           L"MISSION TRANSCRIPT", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME"};
+                                           L"MISSION TRANSCRIPT", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS"};
 
+// The game's 12 controls, then SCORES: held, a network game's scoreboard (compat/src/pad.cpp); its pad input is Back.
+// The DirectX build has no network game.
+#if defined(GTA2_PORT_SDL)
+const s32 kScoresControl = 12;
+const s32 kNumControls = 13;
+#else
 const s32 kNumControls = 12;
-// SPECIAL 3, the last control, does nothing in the game: it keeps its bindings but is not shown.
-const s32 kShownControls = 11;
-const s32 kDefaultControls[kNumControls] = {DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_LCONTROL, DIK_RETURN,
-                                            DIK_SPACE, DIK_Z, DIK_X, DIK_C, DIK_LMENU, DIK_RSHIFT};
-const wchar_t* const kControlNames[kShownControls] = {L"FORWARD", L"BACKWARD", L"LEFT", L"RIGHT", L"ATTACK",
-                                                      L"ENTER OR EXIT", L"JUMP OR BRAKE", L"PREVIOUS WEAPON",
-                                                      L"NEXT WEAPON", L"HORN OR TAUNT", L"LOOK AROUND"};
+#endif
+// SPECIAL 3 does nothing in the game: it keeps its bindings but is not shown.
+const s32 kSpecial3Control = 11;
+const s32 kShownControls = kNumControls - 1;
+const s32 kDefaultControls[12] = {DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_LCONTROL, DIK_RETURN,
+                                  DIK_SPACE, DIK_Z, DIK_X, DIK_C, DIK_LMENU, DIK_RSHIFT};
+const wchar_t* const kControlNames[13] = {L"FORWARD", L"BACKWARD", L"LEFT", L"RIGHT", L"ATTACK",
+                                          L"ENTER OR EXIT", L"JUMP OR BRAKE", L"PREVIOUS WEAPON",
+                                          L"NEXT WEAPON", L"HORN OR TAUNT", L"LOOK AROUND", L"SPECIAL 3", L"SCORES"};
 // Pad binding codes (compat/src/pad.cpp): buttons 0 to 11, then the stick and d-pad directions.
 const wchar_t* const kPadButtonNames[12] = {L"A", L"B", L"X", L"Y", L"LB", L"RB", L"BACK", L"START", L"L3", L"R3", L"LT", L"RT"};
 const s32 kPadB = 1;
@@ -154,6 +167,10 @@ const wchar_t* sRadio;
 // QUIT GAME's choices offered, and why SAVE AND QUIT is greyed, NULL if it is not.
 bool sQuitChoices;
 const wchar_t* sQuitBlocked;
+// A network game's menu (OfferNetwork): READY (1) or NOT READY (2), the open vote.
+bool sNetwork;
+s32 sReady;
+wchar_t sVote[kTextLength];
 s32 sColumn; // a Column
 s32 sCapturing = -1; // control waiting for a key or pad input
 bool sDragging; // a slider's knob, with the left button held
@@ -203,6 +220,19 @@ s32 Items(Page page, Item* pItems)
             {
                 pItems[n++] = Item{kResume, 0, sRetry != PortSaves::kNoCheckpoint};
             }
+            if (inGame && sNetwork && sReady)
+            {
+                pItems[n++] = Item{kReady, 0, false};
+            }
+            if (inGame && sNetwork && sVote[0])
+            {
+                pItems[n++] = Item{kVoteYes, 0, false, sVote};
+                pItems[n++] = Item{kVoteNo, 0, false};
+            }
+            if (inGame && sNetwork)
+            {
+                pItems[n++] = Item{kGoTo, kPlayersPage, !!sVote[0]};
+            }
             if (inGame && sRadio)
             {
                 pItems[n++] = Item{kRadio, 0, false};
@@ -219,9 +249,9 @@ s32 Items(Page page, Item* pItems)
             {
                 pItems[n++] = Item{kGoTo, kLoadPage, false};
             }
-            for (s32 page = kGamePage; page <= kControlsPage; page++)
+            for (s32 page = sNetwork ? kGraphicsPage : kGamePage; page <= kControlsPage; page++)
             {
-                pItems[n++] = Item{kGoTo, page, inGame && page == kGamePage};
+                pItems[n++] = Item{kGoTo, page, inGame && (page == kGamePage || (sNetwork && page == kGraphicsPage))};
             }
             pItems[n++] = Item{inGame ? kQuit : kBack, 0, true};
             break;
@@ -235,6 +265,7 @@ s32 Items(Page page, Item* pItems)
             return SettingsPage(pItems, PortSettings::kSoundSettings, PortSettings::kNumSoundSettings);
         case kStatsPage:
         case kTranscriptPage:
+        case kPlayersPage:
             pItems[n++] = Item{kBack, 0, false};
             break;
         case kSavesPage:
@@ -252,14 +283,17 @@ s32 Items(Page page, Item* pItems)
             pItems[n++] = Item{kBack, 1, false};
             break;
         case kQuitPage:
-            pItems[n++] = Item{kSaveAndQuit, 0, false};
+            if (!sNetwork)
+            {
+                pItems[n++] = Item{kSaveAndQuit, 0, false};
+            }
             pItems[n++] = Item{kQuit, 1, false};
             pItems[n++] = Item{kBack, 1, false};
             break;
         default:
             for (s32 i = 0; i < kShownControls; i++)
             {
-                pItems[n++] = Item{kBinding, i, false};
+                pItems[n++] = Item{kBinding, i < kSpecial3Control ? i : i + 1, false};
             }
 #if defined(GTA2_PORT_SDL)
             pItems[n++] = Item{kSetting, PortSettings::kControls, true};
@@ -292,6 +326,10 @@ const wchar_t* EnglishName(const Item& item)
         case kResume:
             return L"RESUME";
         case kQuit:
+            if (sNetwork)
+            {
+                return item.mArg ? L"LEAVE" : L"LEAVE GAME";
+            }
             return item.mArg ? L"QUIT" : L"QUIT GAME";
         case kSaveAndQuit:
             return L"SAVE AND QUIT";
@@ -315,6 +353,12 @@ const wchar_t* EnglishName(const Item& item)
             return L"CONTINUE";
         case kRadio:
             return L"RADIO";
+        case kReady:
+            return sReady == 2 ? L"NOT READY" : L"READY";
+        case kVoteYes:
+            return L"VOTE YES";
+        case kVoteNo:
+            return L"VOTE NO";
         default:
             return item.mArg ? L"CANCEL" : L"BACK";
     }
@@ -428,9 +472,21 @@ void AltName(s32 code, wchar_t* pOut)
     }
 }
 
+// SCORES' is compat/src/pad.cpp's
+s32 DefaultKey(s32 control)
+{
+#if defined(GTA2_PORT_SDL)
+    if (control >= 12)
+    {
+        return port_DefaultKey(control);
+    }
+#endif
+    return kDefaultControls[control];
+}
+
 s32 GetKey(s32 control)
 {
-    return gRegistry.Get_Control_Setting(control, kDefaultControls[control]) & 0xFF;
+    return gRegistry.Get_Control_Setting(control, DefaultKey(control)) & 0xFF;
 }
 
 void SetKey(s32 control, s32 key)
@@ -505,7 +561,7 @@ void DefaultKeys()
 {
     for (s32 i = 0; i < kNumControls; i++)
     {
-        SetKey(i, kDefaultControls[i]);
+        SetKey(i, DefaultKey(i));
 #if defined(GTA2_PORT_SDL)
         port_SetAltBinding(i, port_DefaultAltBinding(i));
         port_SetPadBinding(i, port_DefaultPadBinding(i));
@@ -683,8 +739,20 @@ void DrawSlider(const Slider& slider, f32 x, f32 y, bool selected, bool dim)
     Rect(knob - 3, middle - 7, knob + 3, middle + 7, colour);
 }
 
+// What a network game turns off (port/docs/netcode.md): TWIN STICK with its settings, and ZOOM.
+bool OffInNetworkGame(const Item& item)
+{
+    const PortSettings::Id id = static_cast<PortSettings::Id>(item.mArg);
+    return sNetwork && item.mKind == kSetting &&
+        (id == PortSettings::kControls || id == PortSettings::kZoom || PortSettings::Requirement(id) == PortSettings::kControls);
+}
+
 bool IsEnabled(const Item& item)
 {
+    if (OffInNetworkGame(item))
+    {
+        return false;
+    }
     if (item.mKind == kSaveAndQuit)
     {
         return !sQuitBlocked;
@@ -695,6 +763,11 @@ bool IsEnabled(const Item& item)
 // Under the page, for a greyed setting: the one it needs.
 void DrawRequirement(const Item& item, f32 x, f32 y)
 {
+    if (OffInNetworkGame(item))
+    {
+        Text(Translate(L"NOT IN NETWORK GAMES"), x, y, MenuFont());
+        return;
+    }
     const PortSettings::Id requirement = PortSettings::Requirement(static_cast<PortSettings::Id>(item.mArg));
     wchar_t text[64];
     const wchar_t* pName = requirement == PortSettings::kLighting ? L"DAY-NIGHT CYCLE"
@@ -1097,7 +1170,7 @@ void GetLayout(Layout* pLayout)
         }
     }
     // The statistics' and the transcript's BACK centred as their rows.
-    const bool centred = sPage == kStatsPage || sPage == kTranscriptPage;
+    const bool centred = sPage == kStatsPage || sPage == kTranscriptPage || sPage == kPlayersPage;
     const f32 x = controls ? 80.0f : (saves ? 40.0f : (centred ? 320 - Width(ItemName(pItems[0]), normal) / 2 : 140.0f));
     f32 columnX[kNumColumns];
     f32 right;
@@ -1131,7 +1204,7 @@ void GetLayout(Layout* pLayout)
     pLayout->mPanelRight = Max(600, right - shift + (controls || saves ? 20 : kArrowGap + 16));
     // In game the hints go under the page, on a panel that ends with them, and two lines are kept under the page for
     // a setting's help or requirement.
-    bool help = sPage == kQuitPage;
+    bool help = sPage == kQuitPage && !sNetwork;
     for (s32 i = 0; i < count; i++)
     {
         const PortSettings::Id id = static_cast<PortSettings::Id>(pItems[i].mArg);
@@ -1433,6 +1506,9 @@ void Open()
     sQuitChoices = false;
     sQuitBlocked = NULL;
     sRadio = NULL;
+    sNetwork = false;
+    sReady = 0;
+    sVote[0] = 0;
     sCapturing = -1;
     sDragging = false;
     DiscardMouse();
@@ -1508,6 +1584,36 @@ void OpenSaves(const PortSaves::Entry* pEntries, s32 count, const bool* pCities)
     Open();
     OfferSaves(pEntries, count, pCities);
     GoTo(kSavesPage);
+}
+
+void OfferNetwork(s32 ready, const wchar_t* pVote)
+{
+    Item items[kMaxItems];
+    s32 n = Items(kMainPage, items);
+    s32& selected = sSelected[kMainPage];
+    const Item was = items[selected < n ? selected : n - 1];
+    sNetwork = true;
+    sReady = ready;
+    wcsncpy(sVote, pVote ? pVote : L"", kTextLength - 1);
+    sVote[kTextLength - 1] = 0;
+    n = Items(kMainPage, items);
+    s32 i = 0;
+    while (i < n && !(items[i].mKind == was.mKind && items[i].mArg == was.mArg))
+    {
+        i++;
+    }
+    // A line gone (a vote ended): the one in its place.
+    selected = i < n ? i : (selected < n ? selected : n - 1);
+}
+
+bool OnPlayers()
+{
+    return sPage == kPlayersPage;
+}
+
+bool OnLeaveQuestion()
+{
+    return sNetwork && sPage == kQuitPage;
 }
 
 bool OnSaves()
@@ -1591,6 +1697,10 @@ Result HandleInput(Input input)
                     return kRaised;
                 case kBinding:
 #if defined(GTA2_PORT_SDL)
+                    if (item.mArg == kScoresControl && sColumn == kPadColumn)
+                    {
+                        return kNothing; // Back, whose short press is the network game's ready and yes
+                    }
                     port_CaptureStart();
 #else
                     if (!gFrontend)
@@ -1610,6 +1720,12 @@ Result HandleInput(Input input)
                     return kClosed;
                 case kRadio:
                     return kNextStation;
+                case kReady:
+                    return kReadyChosen;
+                case kVoteYes:
+                    return kVotedYes;
+                case kVoteNo:
+                    return kVotedNo;
                 case kSave:
                     return kLoadSave;
                 case kRetry:
@@ -1621,7 +1737,7 @@ Result HandleInput(Input input)
                 case kSaveAndQuit:
                     return IsEnabled(item) ? kSaveAndQuitGame : kNothing;
                 default:
-                    if (sQuitChoices && !item.mArg)
+                    if ((sQuitChoices || sNetwork) && !item.mArg)
                     {
                         GoTo(kQuitPage);
                         return kEntered;
@@ -1778,7 +1894,7 @@ Result HandleMouse(f32 scale, f32 left, f32 top)
 
 const wchar_t* Title()
 {
-    return Translate(kTitles[sPage]);
+    return Translate(sNetwork && sPage == kQuitPage ? L"LEAVE GAME" : kTitles[sPage]);
 }
 
 void Draw(f32 scale, f32 left, f32 top, bool panel)
@@ -1858,7 +1974,7 @@ void Draw(f32 scale, f32 left, f32 top, bool panel)
         const wchar_t* pHelp = item.mKind == kSetting ? PortSettings::Help(static_cast<PortSettings::Id>(item.mArg)) : NULL;
         // QUIT GAME's choices: why SAVE AND QUIT is greyed, what QUIT loses.
         const wchar_t* pLost = L"PROGRESS SINCE YOUR LAST SAVE WILL BE LOST";
-        pHelp = item.mKind == kSaveAndQuit ? sQuitBlocked : (item.mKind == kQuit && item.mArg ? pLost : pHelp);
+        pHelp = item.mKind == kSaveAndQuit ? sQuitBlocked : (item.mKind == kQuit && item.mArg && !sNetwork ? pLost : pHelp);
         if (selected && (!dim || item.mKind != kSetting) && pHelp)
         {
             DrawHelp(Translate(pHelp), Max(layout.mX, helpLeft), underPage, helpLeft, helpRight);

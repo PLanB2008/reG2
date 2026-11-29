@@ -1,8 +1,8 @@
 #!/bin/sh
 # linux_packages.sh <build dir> <deps prefix> <out dir>: the portable Linux package, reG2-linux-<arch>.tar.gz
-# (i686 or x86_64, after the build's binary): the launcher reg2, bin/ (the game with the libraries distributions
-# may lack, SDL3 and OpenAL Soft, which it finds next to itself), its README and the reG2 icon. glibc, OpenGL,
-# X11, Wayland and sound come from the system's libraries.
+# (i686 or x86_64, after the build's binary): the launcher reg2, bin/ (the game, SDL3 linked in, with OpenAL Soft,
+# which it finds next to itself), its README and the reG2 icon. glibc, OpenGL, X11, Wayland and sound come from the
+# system's libraries.
 set -eu
 B=$1; P=$2; OUT=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -20,7 +20,6 @@ fi
 S=$T/bin
 mkdir -p "$S"
 llvm-strip --strip-all -R .comment -o "$S/reg2" "$B/reg2"
-llvm-strip --strip-unneeded -R .comment -o "$S/libSDL3.so.0" "$P/lib/libSDL3.so.0"
 llvm-strip --strip-unneeded -R .comment -o "$S/libopenal.so.1" "$B/libopenal.so.1"
 chmod 755 "$S/reg2"
 chmod 644 "$S"/*.so.*

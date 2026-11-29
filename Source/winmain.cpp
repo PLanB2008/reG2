@@ -68,6 +68,7 @@
 // Port: AUTOSAVE, the frame loop, the settings menu, RETRY JOBS and INFINITE LIVES.
 #include "../port/src/autosave.hpp"
 #include "../port/src/frame_loop.hpp"
+#include "../port/src/net_hooks.hpp" // the network game's hooks (port/docs/netcode.md)
 #include "../port/src/options_menu.hpp"
 #include "../port/src/retry.hpp"
 #include "../port/src/settings.hpp"
@@ -638,6 +639,15 @@ EXPORT s32 ReadScreenSettings()
         window_height = gRegistry.Get_Screen_Setting("window_height", 480);
         sFullWidth = gRegistry.Get_Screen_Setting("full_width", 640);
         sFullHeight = gRegistry.Get_Screen_Setting("full_height", 480);
+#if defined(GTA2_PORT)
+        // Port: a network game's view is 16:9 at most for every player, the server spawning out of it: a wider
+        // screen shows bars at its sides (the renderer keeps the frame's aspect), not more of the map
+        if (bStartNetworkGame)
+        {
+            window_width = window_width * 9 > window_height * 16 ? (window_height * 16 / 9) & ~1 : window_width;
+            sFullWidth = sFullWidth * 9 > sFullHeight * 16 ? (sFullHeight * 16 / 9) & ~1 : sFullWidth;
+        }
+#endif
     }
 
     sStartMode = gRegistry.Get_Screen_Setting("start_mode", 1);
@@ -1449,6 +1459,15 @@ EXPORT void __stdcall do_network_and_local_inputs()
 
             sCurrentNetInputs.mInputs[sNetworkPlayerIdx].mInputs = gInputRecorder.get_input_bits();
             Net_Send_Our_Inputs();
+#if defined(GTA2_PORT)
+            // Port: in reG2's frame loop the frames are drawn between the steps (PortRunGameFrame). A headless
+            // server draws nothing, its flip only counts the frame (port_FrameCount, the simulation bench).
+            if (gPortNoDraw)
+            {
+                pVid_FlipBuffers(gVidSys);
+            }
+            else if (!gPortNetFrameLoop)
+#endif
             DrawAndFlip();
             Net_Receive_Players_Inputs();
             memcpy(&sPrevNetInputs, &sCurrentNetInputs, sizeof(sPrevNetInputs));
@@ -1481,6 +1500,27 @@ EXPORT void __stdcall do_network_and_local_inputs()
 }
 
 #if defined(GTA2_PORT)
+// Port: a network step. A client reads its inputs right before the tick, as a local game does (the netcode's frame hook,
+// the tick, its after-tick work); a server keeps the original's order, the tick then the hook (snapshots of that tick).
+static bool PortNetStep()
+{
+    if (!gPortNetAfterTickHook)
+    {
+        const bool exit_requested = ExecuteGameTimed();
+        do_network_and_local_inputs();
+        return exit_requested;
+    }
+    // sbInputsPending: a game's first step, whose tick (the level's start) runs before any hook, as on the server
+    if (!sbInputsPending)
+    {
+        do_network_and_local_inputs();
+    }
+    sbInputsPending = false;
+    const bool exit_requested = ExecuteGameTimed();
+    gPortNetAfterTickHook();
+    return exit_requested;
+}
+
 // Port: logic steps of the original's length on a monotonic clock, frames drawn between them, in the original's
 // order (inputs, step, draw), one action per call so that the message loop runs between them.
 static bool PortRunGameFrame()
@@ -1488,9 +1528,19 @@ static bool PortRunGameFrame()
     bool exit_requested = false;
     bool drew_frame = false;
     bool updated_logic = false;
-    switch (PortFrameLoop::Next(gGame_0x40->GetFrameDurationMs(), sbForceGameUpdate, bSkip_draw))
+    const s32 step_us = bStartNetworkGame && gPortNetPaceUs >= 0 ? gPortNetPaceUs : gGame_0x40->GetFrameDurationMs() * 1000;
+    switch (PortFrameLoop::Next(step_us, sbForceGameUpdate, bSkip_draw))
     {
         case PortFrameLoop::kStep:
+            if (bStartNetworkGame)
+            {
+                PortFrameLoop::BeforeStep();
+                exit_requested = PortNetStep();
+                PortFrameLoop::AfterStep();
+                sbForceGameUpdate = false;
+                updated_logic = true;
+                break;
+            }
             if (sbInputsPending)
             {
                 do_network_and_local_inputs();
@@ -1529,8 +1579,8 @@ MATCH_FUNC(0x4DA850)
 EXPORT bool RunGameFrame()
 {
 #if defined(GTA2_PORT)
-    // Port: the port's frame loop for local games; a network game keeps the original's.
-    if (!bStartNetworkGame)
+    // Port: the port's frame loop for local games and network clients; a server and a replay keep the original's.
+    if (!bStartNetworkGame || gPortNetFrameLoop)
     {
         return PortRunGameFrame();
     }
@@ -1544,9 +1594,16 @@ EXPORT bool RunGameFrame()
     {
         if (Time >= sMatchStartTime)
         {
+#if defined(GTA2_PORT)
+            // Port: a replayed client steps as the live one (PortNetStep); the netcode's pacing apart from the step's
+            // game length (net_hooks.hpp)
+            exit_requested = PortNetStep();
+            sMatchStartTime = Time + (gPortNetPaceUs >= 0 ? gPortNetPaceUs / 1000 : gGame_0x40->GetFrameDurationMs());
+#else
             exit_requested = ExecuteGameTimed();
             do_network_and_local_inputs();
             sMatchStartTime = Time + gGame_0x40->GetFrameDurationMs();
+#endif
         }
     }
     else
@@ -2466,7 +2523,14 @@ s32 __stdcall GameWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lp
             }
             else
             {
-                if (!bQuit && sMinimizedState != 2 && !sbVideoModeResetPending)
+#if defined(GTA2_PORT)
+                // Port: a network game runs on minimised (gPortIdleHook: the netcode polls), else a minimised server
+                // stops everyone's game and a minimised client holds its keys there
+                const bool bMinimisedStop = sMinimizedState == 2 && !gPortIdleHook;
+#else
+                const bool bMinimisedStop = sMinimizedState == 2;
+#endif
+                if (!bQuit && !bMinimisedStop && !sbVideoModeResetPending)
                 {
                     if (bDoFrontEnd)
                     {
@@ -2509,6 +2573,22 @@ s32 __stdcall GameWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lp
                         {
                             if (bStartNetworkGame)
                             {
+#if defined(GTA2_PORT)
+                                if (gPortNextNetworkGame && gPortNextNetworkGame())
+                                {
+                                    CleanUpInputAndOthers();
+                                    break; // go to the beginning: InitializeGame, with the next map
+                                }
+                                const s32 page = gPortLeaveNetworkGame ? gPortLeaveNetworkGame() : -1;
+                                if (page >= 0)
+                                {
+                                    bStartNetworkGame = 0; // a client that left: back to the frontend, as a single player
+                                    state = page;
+                                    CleanUpInputAndOthers();
+                                    bDoFrontEnd = 1;
+                                    break; // go to the beginning: the frontend
+                                }
+#endif
                                 switch (gGame_0x40->GetExitType())
                                 {
                                     case GameExitType::CloseGameImmediately_1:
@@ -2685,12 +2765,22 @@ EXPORT bool __stdcall Start_NetworkGame(HINSTANCE hInstance)
         networkUi.CopyGameSettings(&gNetworkGameSettings);
 
         char_type path[MAX_PATH];
+#if defined(GTA2_PORT)
+        // Port: bounded, as the names come from the network.
+        snprintf(path, sizeof(path), "data\\%s", networkUi.GetMapName());
+        gGameSession.SetMapName(path);
+        snprintf(path, sizeof(path), "data\\%s", networkUi.GetMapStyName());
+        gGameSession.SetStyleName(path);
+        snprintf(path, sizeof(path), "data\\%s", networkUi.GetMapScrName());
+        gGameSession.SetScriptName(path);
+#else
         wsprintfA(path, "data\\%s", networkUi.GetMapName());
         gGameSession.SetMapName(path);
         wsprintfA(path, "data\\%s", networkUi.GetMapStyName());
         gGameSession.SetStyleName(path);
         wsprintfA(path, "data\\%s", networkUi.GetMapScrName());
         gGameSession.SetScriptName(path);
+#endif
 
         gGameSession.SetMultiplayerParams(gNetworkGameSettings.mGameType,
                                                            gNetworkGameSettings.mFragLimit,

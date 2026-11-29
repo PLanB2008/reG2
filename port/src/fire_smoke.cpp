@@ -10,6 +10,7 @@
 #include "frame_loop.hpp"
 #include "lights.hpp"
 #include "settings.hpp"
+#include "shot_flash.hpp"
 #include "sprite.hpp"
 #include "view.hpp"
 #include <math.h>
@@ -657,7 +658,8 @@ void DrawLayer(s32 layer)
 {
     static bool sEmberTexture;
     static bool sSmoke;
-    if (!PortSettings::FireEffects() || !gGame_0x40 || gGame_0x40->mNumPlayers != 1 || layer < 1 || layer > 7)
+    PortShotFlash::DrawLayer(layer); // with the same layers, whatever FIRE EFFECTS is set to
+    if (!PortSettings::FireEffects() || !gGame_0x40 || !gGame_0x40->mDrawPlayer || layer < 1 || layer > 7)
     {
         Clear();
 #if defined(GTA2_PORT_SDL)

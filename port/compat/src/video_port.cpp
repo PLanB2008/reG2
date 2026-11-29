@@ -1,6 +1,7 @@
 // The video DLL's Vid_* API on top of VidSystem, with an OpenGL ES context on the game's SDL window,
 // and the registration of the built-in render and video DLLs.
 #include "port_platform.hpp"
+#include "../../net/eval/sim_bench.hpp"
 #include "../../renderer/gl_context.hpp"
 #include "../../renderer/vid_system.hpp"
 #include <stdlib.h>
@@ -118,7 +119,7 @@ void port_SetGameFlip(bool gameFlip)
 
 unsigned long long port_NowNs()
 {
-    return SDL_GetTicksNS();
+    return (unsigned long long)(SDL_GetTicksNS() * port_ClockSpeed());
 }
 
 void port_DelayNs(unsigned long long ns)
@@ -126,7 +127,7 @@ void port_DelayNs(unsigned long long ns)
 #if defined(__EMSCRIPTEN__)
     port_WebMarkIdle();
 #else
-    SDL_DelayPrecise(ns);
+    SDL_DelayPrecise((Uint64)(ns / port_ClockSpeed()));
 #endif
 }
 
@@ -436,6 +437,10 @@ VID_EXPORT SVideo* GTA2_CC Vid_Init_SYS(void* hInstance, u16 flags)
 {
     VidSystem* pSys = new VidSystem();
     pSys->Init(hInstance, flags, sVidFuncs, "gta2gl.ini");
+    if (port_Headless())
+    {
+        pSys->DrawNothing();
+    }
     sVidSystem = pSys;
     if (sHasGameOptions)
     {
@@ -524,7 +529,7 @@ VID_EXPORT s32 GTA2_CC Vid_SetMode(SVideo* pVideo, HWND hWnd, s32 modeId)
         return 1;
     }
     pVideo->field_4C0_hwnd = hWnd;
-    if (!pSys->HasContext())
+    if (!pSys->HasContext() && !port_Headless())
     {
         const char* pError = "";
         IGLContext* pCtx = CreateGLContext(pWindow, &pError);
@@ -532,7 +537,7 @@ VID_EXPORT s32 GTA2_CC Vid_SetMode(SVideo* pVideo, HWND hWnd, s32 modeId)
         {
             SDL_Log("OpenGL ES 3.0 initialisation failed: %s", pError);
             const std::string shown = port_WithLogPath(pError);
-            if (!getenv("GTA2_NO_MESSAGEBOX"))
+            if (!port_NoMessageBox())
             {
                 SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenGL ES 3.0 initialisation failed", shown.c_str(), pWindow);
             }
@@ -562,6 +567,8 @@ VID_EXPORT void GTA2_CC Vid_FlipBuffers(SVideo* pVideo)
         LogFirstFrames();
     }
     port_MouseEndFrame();
+    static unsigned sFlips;
+    SimBench_Frame(++sFlips); // the network game's simulation bench (GTA2_SIMBENCH, port/docs/netcode.md)
 }
 
 VID_EXPORT void GTA2_CC Vid_ReleaseSurface(SVideo*)

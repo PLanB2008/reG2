@@ -71,6 +71,8 @@ and the wheel to change weapons; Delete clears it) and a gamepad input. F1 to F1
 own uses (F7 the brief, F9 the zone name, F10 the network chat).
 The original's SPECIAL 1 is HORN OR TAUNT (C by default), SPECIAL 2 is LOOK AROUND, and SPECIAL 3,
 which the game never reads, is not listed but keeps its bindings. Saved bindings keep their keys.
+SCORES, after LOOK AROUND, shows a network game's scoreboard while held (Tab by default; on a gamepad, Back held).
+When another control has SCORES' key too (an older profile's HORN OR TAUNT on Tab), a network game only shows the board.
 CONTROLS on the controls page chooses how the player walks on foot: CLASSIC, the original's tank
 controls, or TWIN STICK, which moves and aims apart, both relative to the screen.
 The left stick, the d-pad or the movement keys walk; the right stick aims (its reticle
@@ -125,7 +127,7 @@ data (`data/fstyle.sty`), and writes its settings and saves there:
 It holds `data/` (the game's data, the music in `data/GTAudio/`), `gta2_registry.ini` (settings),
 `gta2gl.ini` (renderer options), `player/` (saves and high scores) and `test/` (replays, logs).
 
-After an error message or, on Windows, a crash, `reG2.log` (the start-up steps, the OpenGL driver,
+After an error message or, on Windows, a crash, `reG2.log` (a network server's: `reG2-server.log`; the start-up steps, the OpenGL driver,
 errors, message boxes and the crash report) is written next to the executable when that folder is
 writable, else in the per-user folder, and the message gives its path. A run without an error
 writes no log.
@@ -244,6 +246,25 @@ machine) is not read. The DISPLAY settings page chooses how often frames are dra
 
 After a stall the game catches up at most 4 steps before the next frame, then drops the rest.
 
+## Network game
+
+Client/server multiplayer for up to 10 players on the game's multiplayer maps (made for 6) and others, in place of the original's
+DirectPlay game ([docs/netcode.md](docs/netcode.md)). MULTIPLAYER (BETA) in the start menu joins a server; from a game folder (macOS:
+`reg2.app/Contents/MacOS/reg2`):
+
+```bash
+./reg2 --server --map downtown-6p --players 4         # a dedicated server, headless
+./reg2 --connect 127.0.0.1 --name me                   # play
+./reg2 --connect 127.0.0.1 --name bot1 --bot hunter    # a bot
+```
+
+To host a server, see the [dedicated server's guide](packaging/server/README.md). Everyone needs the same reG2 build and
+game data.
+
+`ctest --test-dir <build folder> -L net` runs the netcode's unit tests (`-DGTA2_GAME=OFF` configures only those, without
+SDL3), and `BUILD=<build folder> GAME=<game folder> net/scripts/net_check.sh` servers and bot clients on this machine
+(about 6 minutes).
+
 ## 3D sound (OpenAL Soft)
 
 The game's 3D sound option (`do_3d_sound` under `Sound` in `gta2_registry.ini`) uses
@@ -292,18 +313,21 @@ code below keeps its own license. The rest of the repository comes from gta2_re,
 
 | Code | Version | License | Use |
 |---|---|---|---|
-| [SDL 3](https://libsdl.org) | 3.4 | zlib | platform layer (linked) |
+| [SDL 3](https://libsdl.org) | 3.4 | zlib | platform layer (linked, static in the Windows and Linux packages) |
 | [libbink](https://github.com/raynorpat/libbink) | 73d884f4 | LGPL 2.1 | the movies' Bink 1 decoder (`3rdParty/libbink`, built in, static) |
 | [OpenAL Soft](https://github.com/kcat/openal-soft) | 1.25.2 | LGPL | 3D sound (loaded at run time, optional) |
 | [libarchive](https://github.com/libarchive/libarchive/releases/tag/v3.8.11) | 3.8.11 | BSD | setup: disc images and archives (linked) |
 | [unshield](https://github.com/twogood/unshield/releases/tag/1.6.2) | 1.6.2 | MIT | setup: InstallShield cabinets (linked) |
+| [ENet](http://enet.bespin.org) | 1.3.18 | MIT | the network game (vendored in `net/enet`) |
 | [zlib](https://github.com/madler/zlib/releases/tag/v1.3.2), [xz](https://github.com/tukaani-project/xz/releases/tag/v5.8.4) | 1.3.2, 5.8.4 | zlib, 0BSD | their compression, where the system has none (MinGW) |
 
 libbink is linked statically, so the LGPL asks that its users can rebuild the game with a changed copy:
 the port's source, which holds it, is public, and the packages carry its licence.
 
 The key and button pictures (`resources/prompts_*.png`, made by `resources/prompts_atlas.py`) are from
-[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0).
+[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0), but for the
+Discord key: [Social Media Icon - Pixel Art](https://megacrash.itch.io/social-media-icon-pixel-art) by megacrash (CC0),
+in Discord's colours.
 
 ### Setup libraries
 
@@ -360,13 +384,13 @@ docker run --rm $BWRAP -v $PWD/../fpwork/out:/out:ro -v $PWD/port/packaging:/p:r
 
 The releases are 64-bit:
 
-- Windows: `reG2-windows-x64.zip`, with `reg2.exe`, `SDL3.dll`, `OpenAL32.dll`, this README and
-  the libraries' licences. Built with llvm-mingw on UCRT, part of Windows 10 and later. The exe with
+- Windows: `reG2-windows-x64.zip`, with `reg2.exe` (SDL 3 linked in), `OpenAL32.dll`, this README
+  and the libraries' licences. Built with llvm-mingw on UCRT, part of Windows 10 and later. The exe with
   its debug information is `work/symbols/reg2-x64.exe` (the `symbols-*` artifact): the frames of a
   crash report in `reG2.log` are module+offset, and the exe's are found with
   `llvm-symbolizer --obj=reg2-x64.exe -f -C 0x<0x140000000 + offset>`.
 - Linux, portable: `reG2-linux-x86_64.tar.gz`. Extract it anywhere and start `./reg2`. It brings
-  SDL 3 and OpenAL Soft, and takes glibc (2.29 or later), OpenGL, X11, Wayland and sound from the system,
+  SDL 3 (linked in) and OpenAL Soft, and takes glibc (2.29 or later), OpenGL, X11, Wayland and sound from the system,
   so it uses the system's GPU driver. `packaging/linux/README-x86_64.md` is its README; `./reg2` says which
   libraries are missing.
 - Linux, AppImage: `reG2-x86_64.AppImage`, the same build and libraries in an AppImage
@@ -376,6 +400,9 @@ The releases are 64-bit:
   (`flatpak install --user reG2-x86_64.flatpak` fetches the runtime from Flathub). It needs no
   access to the files: the setup's choosers go through the desktop portal, and the game's data goes to
   `~/.var/app/<app id>/data/reG2/`.
+- Dedicated server: `reG2-server-linux-x86_64.tar.gz`, the portable package's `bin/` with a start script and
+  its manual, `packaging/server/README.md`; `reG2-server-windows-x64.zip`, the Windows exe with
+  the console subsystem as `reg2-server.exe`, a `.bat` and the same manual (`packaging/server_package.sh`).
 - macOS: `reG2-macos.dmg`, with a universal `reG2.app` (arm64 and x86_64; SDL 3 and OpenAL Soft in
   `Contents/Frameworks`) for macOS 11 and later, built on GitHub's Intel macOS runner (`packaging/macos_app.sh`).
   The app is signed ad hoc, not notarized: the first start needs a right click, Open (or
@@ -423,12 +450,14 @@ the AppImage in a clean Debian, Ubuntu or Arch Linux container with the librarie
 - `renderer/`: the OpenGL ES renderer behind the game's `gbh_*` and `Vid_*` tables.
 - `include/`: copies of headers whose originals don't build outside MSVC.
 - `setup/`: the game folder and the first-start setup (copy, message boxes).
+- `net/`: the network game ([docs/netcode.md](docs/netcode.md)); `src/net_hooks.hpp`, `src/rand/` and
+  `src/port_globals.hpp` are what it needs from the game.
 
 ## Unattended runs
 
 | Variable | Effect |
 |---|---|
-| `GTA2_INPUT=<frame>:<key>[:<frames held>],...` | key presses at given frames (SDL key names: `Return`, `Up`, `Left Ctrl`, `Alt+Return`), a virtual gamepad (`pad.a`, `pad.dpup`, `pad.lefty-`, `pad.rightx=0.5` for part of an axis; `pad2.` a second one, the first then idle; it logs the rumble it gets), or the mouse (`mouse.<x>x<y>` moves it to that window position, `mouse.left`, `mouse.right`, `mouse.wheelup`, `mouse.wheeldown`) |
+| `GTA2_INPUT=<frame>:<key>[:<frames held>],...` | key presses at given frames (SDL key names: `Return`, `Up`, `Left Ctrl`, `Alt+Return`, `Shift+1`, `Comma`), a virtual gamepad (`pad.a`, `pad.dpup`, `pad.lefty-`, `pad.rightx=0.5` for part of an axis; `pad2.` a second one, the first then idle; it logs the rumble it gets), or the mouse (`mouse.<x>x<y>` moves it to that window position, `mouse.left`, `mouse.right`, `mouse.wheelup`, `mouse.wheeldown`) |
 | `GTA2_EXIT_AT=<frame>` | quit at that frame |
 | `GTA2_WELCOME=1` | the first start's CHOOSE YOUR STYLE screen shown again |
 | `GTA2_CURSOR_BMP=<file>` | the mouse cursor's image written to that BMP |
@@ -436,9 +465,12 @@ the AppImage in a clean Debian, Ubuntu or Arch Linux container with the librarie
 | `GTA2_HAZE_DEBUG=1` | FIRE EFFECTS' heat haze: its heat shown as a colour ramp |
 | `GTA2GL_CAPTURE=<dir>,<frame>,<a>-<b>,...` | write those frames as BMP (the first frame drawn at each); `GTA2GL_CAPTURE_FLIPS=1` counts presented frames instead |
 | `GTA2_LOOP_STATS=1` | logic steps and frames per second on stderr, every 5 seconds |
-| `GTA2_LOOP_TRACE=<file>` | the player's and the camera's position after each step (`S`) and as drawn (`D`) |
+| `GTA2_LOOP_TRACE=<file>` | the player's and the camera's position after each step (`S`) and as drawn (`D`), in a network game the other players' too (`p<slot>`); then the player's place its markers are drawn at against its sprite (`pedcam`), each exploding score's size (`score`) and how far objects on cars are drawn off their car (`attached`, blocks), and each burning car's flames (`flames <car sprite> <flame sprite>@<x>,<y>`); last the time (`ns`) and the game's tick (`tick`) |
+| `GTA2_TEST_SCORE=<step>,...` | an exploding score over the player at those steps (for the trace) |
 | `GTA2_PRESENT_LOG=<file>` | every presented frame with the time it reached the screen (Wayland's presentation-time protocol; elsewhere when the swap returned), and every 10 seconds and at exit a summary: frame to frame times, how many refreshes each frame was shown, the shown time against the game time it depicts, on Wayland how many frames the compositor showed on vblank and scanned out directly, and the GPU time of each frame and how long before its presentation the GPU finished it |
 | `GTA2_NO_SOUND=1` | no audio device |
+| `GTA2_HEADLESS=1` | no window content, sound or gamepads (a network server is headless without `--window`) |
+| `GTA2_SPEED=<k>` | the game's clock k times faster |
 | `GTA2_NO_OPENAL=1`, `GTA2_HRTF=1` | no 3D sound; binaural 3D sound |
 | `GTA2_LOG_FILE=<file>` | the log written to that file as the game runs, instead of `reG2.log` |
 | `GTA2_NO_MESSAGEBOX=1` | message boxes only logged, never shown |

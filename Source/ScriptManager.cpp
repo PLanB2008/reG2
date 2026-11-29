@@ -23,6 +23,7 @@
 #if defined(GTA2_PORT)
 // Port: the saves, written whole and checked, and none while a replay plays.
 #include "../port/src/saves.hpp"
+#include "../port/src/cd_scripts.hpp"
 #endif
 
 DEFINE_GLOBAL(ScriptManager*, gScriptManager, 0x6F8060);
@@ -586,7 +587,15 @@ void ScriptManager::GetScrFileName()
         {
             if (pSlashPos[lenAfterSlash] == '.')
             {
+#if defined(GTA2_PORT)
+                // Port: bounded by mBasePointers (the name comes from the network); the original's longest names
+                // ("Industrial-6P") already reach the unused bytes before it.
+                const u32 room = reinterpret_cast<char_type*>(mBasePointers) - mScrFileName;
+                memset(mScrFileName, 0, room);
+                memcpy(mScrFileName, pSlashPos, lenAfterSlash < room - 1 ? lenAfterSlash : room - 1);
+#else
                 strncpy(mScrFileName, pSlashPos, lenAfterSlash);
+#endif
                 return;
             }
             lenAfterSlash--;
@@ -612,6 +621,10 @@ void ScriptManager::Load(const char_type* pScrName)
         len = 5118;
         File::Global_ReadRemainder(mStrings, &len);
         File::Global_Close();
+#if defined(GTA2_PORT)
+        // Port: the 1999 CD's Residential scripts play as the freeware's, so a CD player can join a freeware server
+        CdScripts::Fix(mFullScrFileName, mScriptData);
+#endif
         LoadStringTbl(tableSize);
         GetScrFileName();
         LoadSubScripts();

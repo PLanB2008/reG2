@@ -2,6 +2,9 @@
 #include "Function.hpp"
 #include "Globals.hpp"
 #include <stdio.h>
+#if defined(GTA2_PORT)
+#include "../port/src/net_hooks.hpp" // gPortServer
+#endif
 
 DEFINE_GLOBAL(cSampleManager, gSampManager, 0x6FFF00);
 
@@ -163,6 +166,13 @@ cSampleManager::cSampleManager()
     mbMusicFound = false;
 
     u32 driveLetter = 'C';
+#if defined(GTA2_PORT)
+    // Port: no music on a dedicated server, nor a look for it
+    if (gPortServer)
+    {
+        driveLetter = 'Z' + 1;
+    }
+#endif
     while (driveLetter <= 'Z')
     {
         char_type driveStr[2];
@@ -1130,12 +1140,21 @@ bool cSampleManager::LoadWavSdtData(const char_type* pRawOrSdtName)
     char_type sdtName[80];
 
     mbLoaded = false;
+#if defined(GTA2_PORT)
+    // Port: bounded, as the style's name comes from the network; one too long opens nothing.
+    if (snprintf(rawName, sizeof(rawName), "data\\audio\\%s.RAW", pRawOrSdtName) >= (s32)sizeof(rawName))
+    {
+        return false;
+    }
+    snprintf(sdtName, sizeof(sdtName), "data\\audio\\%s.SDT", pRawOrSdtName);
+#else
     strcpy(rawName, "data\\audio\\");
     strcat(rawName, pRawOrSdtName);
     strcat(rawName, ".RAW");
     strcpy(sdtName, "data\\audio\\");
     strcat(sdtName, pRawOrSdtName);
     strcat(sdtName, ".SDT");
+#endif
     FILE* hRawFile = fopen(rawName, "rb");
     if (!hRawFile)
     {

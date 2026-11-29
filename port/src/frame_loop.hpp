@@ -14,7 +14,7 @@ enum Action
 };
 
 // The step duration and whether the game asks for a step now (screen size change, no-draw debug mode).
-Action Next(s32 stepMs, bool forceStep, bool noDraw);
+Action Next(s32 stepUs, bool forceStep, bool noDraw);
 
 // Around ExecuteGame and around DrawAndFlip.
 void BeforeStep();
@@ -28,6 +28,9 @@ u32 StepsBeforeDraw();
 // Logic steps run so far, and where the current draw sits between the last two (1: on the last).
 u32 StepCount();
 f32 DrawAlpha();
+// The part of a step the current draw is behind the last one (0 outside a draw or without interpolation): what a value
+// stepped once per logic step is drawn less of, as a fraction of its step.
+f32 StepNotElapsed();
 
 // The world's time as drawn, in seconds of logic steps: it stands still while the game is paused (its PAUSE, or the
 // port's pause menu), at the last step's moment as the game's sprites do, and goes on from there.

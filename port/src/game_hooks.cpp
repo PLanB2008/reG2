@@ -6,6 +6,7 @@
 #include "debug.hpp"
 #include "pause_menu.hpp"
 #include "settings.hpp"
+#include "net_hooks.hpp"
 
 bool port_GameRunning()
 {
@@ -21,6 +22,16 @@ bool port_FrontendTyping()
 {
     return gFrontend && (gFrontend->mState == FrontendState::User_Typing_New_Player_Name_3 ||
                          gFrontend->mState == FrontendState::User_Typing_Password_5);
+}
+
+bool port_ChatTyping()
+{
+    return port_GameRunning() && gGame_0x40->mLocalPlayer && gGame_0x40->mLocalPlayer->mIsChatting;
+}
+
+int port_NetRoundPad()
+{
+    return port_GameRunning() && !port_ChatTyping() ? gPortNetRoundPad : 0;
 }
 
 bool port_MenuUsesMouse()

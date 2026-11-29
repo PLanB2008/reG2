@@ -11,6 +11,9 @@ class Object;
 class gmp_map_zone;
 class CollisionEvent;
 class SoundObject;
+#if defined(GTA2_PORT)
+class Ped;
+#endif
 
 class SoundPos
 {
@@ -28,6 +31,12 @@ struct SoundPosEntry
     SoundPosEntry()
     {
     }
+
+#if defined(GTA2_PORT_SDL)
+    // From a pool in the network game's rollback set (port/net/engine/sound_pool.cpp)
+    static void* operator new(size_t size);
+    static void operator delete(void* p);
+#endif
 
     Fix16 mLastSpeed; // 0x0
     Car* mCar; // 0x4
@@ -138,7 +147,11 @@ GTA2_ASSERT_SIZEOF_ALWAYS(Sound_Params, 0x8);
 
 class sound_obj
 {
+#if defined(GTA2_PORT)
+  public: // the network game saves and restores the sound state (port/net/engine/rollback.cpp)
+#else
   private:
+#endif
     bool mbSoundInitialized; // 0x0
     bool mIsPaused; // 0x1
     bool mServiceEnabled; // 0x2
@@ -363,6 +376,9 @@ class sound_obj
 
     EXPORT void ProcessPed(Sound_Params* pParams);
     EXPORT void HandlePedVoiceEvent(Sound_Params* pParams);
+#if defined(GTA2_PORT)
+    void PortPlayerDeathCry(Sound_Params* pParams, const Ped* pPed);
+#endif
 
     EXPORT void ResetRadioMessageState();
     EXPORT void PoliceRadioMessageGeneration_426790();

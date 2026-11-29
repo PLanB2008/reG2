@@ -21,6 +21,7 @@ EXTERN_GLOBAL(Fix16, kFP16Zero_6FD49C);
 #if defined(GTA2_PORT)
 // Port: TWIN STICK shot leads.
 #include "../port/src/twin_stick.hpp"
+#include "../port/src/rand/particle.hpp" // particles on a stream of their own in a network game (port/docs/netcode.md)
 #endif
 
 EXTERN_GLOBAL(Fix16, kFpPoint2_6FD2F0);

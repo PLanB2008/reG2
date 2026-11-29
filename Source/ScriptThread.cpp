@@ -60,6 +60,7 @@
 #include "../port/src/autosave.hpp"
 #include "../port/src/retry.hpp"
 #include "../port/src/saves.hpp"
+#include "../port/src/net_hooks.hpp" // a network client's level start (gPortScriptCommandRuns)
 #endif
 // Back to force inline
 #define INLINE_MODE __forceinline
@@ -1544,6 +1545,9 @@ void ScriptThread::RegisterBasicKf(u16* pKfValue)
 MATCH_FUNC(0x5061c0)
 void ScriptThread::ExecOpCode()
 {
+#if defined(GTA2_PORT)
+    PortPool::Essential essential; // the scripts' creations may use the pools' reserves
+#endif
     for (u16 i = 1; i < 6000u; ++i)
     {
         SCR_CMD_HEADER* pBasePtr = gScriptManager->GetBasePointer(i);
@@ -6918,10 +6922,21 @@ void ScriptThread::SCRCMD_SAVE_RESTORE_RESPECT()
 MATCH_FUNC(0x5108d0)
 void ScriptThread::PreExecOpCode()
 {
+#if defined(GTA2_PORT)
+    PortPool::Essential essential;
+#endif
     if (mStopped != 1)
     {
         SCR_CMD_HEADER* pCmd = gScriptManager->GetBasePointer(mNextCmd);
         gBasePtr = static_cast<SCR_POINTER*>(pCmd);
+#if defined(GTA2_PORT)
+        // Port: a network client steps over what the server's script makes or changes for everyone (port/net)
+        if (gPortScriptCommandRuns && !gPortScriptCommandRuns(pCmd->mType))
+        {
+            ScriptThread::Next(gBasePtr);
+            return;
+        }
+#endif
         switch (pCmd->mType)
         {
             case SCRCMD_LEVELSTART:

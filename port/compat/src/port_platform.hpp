@@ -47,6 +47,15 @@ unsigned port_FrameCount();
 // The full screen mode chosen in the settings, NULL for the desktop's.
 const SDL_DisplayMode* port_FullscreenMode();
 
+// GTA2_SPEED (the game's clock that many times faster) and GTA2_HEADLESS (no window content, sound or gamepads).
+double port_ClockSpeed();
+bool port_Headless();
+// Message boxes only logged (GTA2_NO_MESSAGEBOX, and always on a dedicated server).
+bool port_NoMessageBox();
+
+// The registry (registry.cpp): a count that changes with every value written or deleted, for readers that cache values.
+unsigned port_RegistryGeneration();
+
 // Scripted key presses and exit (GTA2_INPUT, GTA2_EXIT_AT), checked as the message loop pumps.
 void port_InitTestInput();
 void port_InjectTestInput(unsigned frame);
@@ -78,6 +87,7 @@ bool port_RumbleAllowed();
 bool port_MouseMode(); // the mouse gave the last input
 int port_GetPadBinding(int control);
 void port_SetPadBinding(int control, int code);
+int port_DefaultKey(int control); // a control's default keyboard key (DIK), SCORES' included
 int port_DefaultPadBinding(int control);
 int port_GetAltBinding(int control);
 void port_SetAltBinding(int control, int code);
@@ -87,6 +97,9 @@ int port_DefaultAltBinding(int control);
 bool port_AltKeyInGame(DWORD dik);
 // The layout's letter on the key at that DIK code's position (dinput.cpp), 0 if not a letter.
 int port_KeyLetter(int dik);
+// The character a key's last press typed, in the system's keyboard layout with shift (Latin-1, 0 none), for the
+// chat line (Hud.cpp): the game's tables (data/keyboard) are per key without shift, so a '/' behind shift never came
+unsigned short port_TypedChar(int dik);
 void port_CaptureStart(); // then the next key (DIK or mouse code) or pad code pressed, -1 until then
 int port_CapturedKey();
 int port_CapturedPad();
@@ -132,6 +145,14 @@ bool port_GameRunning();
 bool port_QuitMessageShown(); // or the pause menu
 bool port_FrontendActive();
 bool port_FrontendTyping(); // a player name or password: the letters type it
+bool port_ChatTyping(); // a network game's chat line: every key types, no second key binding acts
+// A network game's round keys: 1 Back shows the scoreboard, 2 the results: the d-pad and A are the arrows and Enter too
+// (a map); 0 neither
+int port_NetRoundPad();
+// SCORES held (its key or second key) in game, or Back held in a network game's round: the scoreboard shows
+bool port_ScoresHeld();
+// In a network game's round (not while a chat line is typed), SCORES' key or second key: the game doesn't get its presses
+bool port_ScoresKeyInGame(DWORD dik);
 bool port_MenuUsesMouse(); // the frontend or the pause menu
 bool port_DebugKeys(); // the game's do_debug_keys debug setting
 // TWIN STICK and the local player with the controls on: 1 on foot, 2 in a vehicle, else 0.

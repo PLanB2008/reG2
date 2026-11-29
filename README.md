@@ -13,11 +13,11 @@ decompiled source, running natively on Windows, Linux, macOS, the Nintendo 3DS a
 
 It plays like the original: the game logic is the same code, at its original 30 steps per second. Around
 it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, widescreen up to 32:9, a real options menu,
-full gamepad support, saves that don't punish you, and extras like new lighting, day and night, twin stick
+full gamepad support, saves that don't punish you, modern online multiplayer, and extras like new lighting, day and night, twin stick
 controls and more, each one optional and tuned to feel like it was always part of the game.
 
 > [!WARNING]
-> **reG2 is a beta.** Expect bugs, and please report them. No multiplayer for now.
+> **reG2 is a beta.** Expect bugs, and please report them. Multiplayer is new and still rough around the edges.
 
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
@@ -35,6 +35,8 @@ stays optional, so you choose your own balance between 1999 and today.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
+- **Modern multiplayer.** A new netcode replaces the original's outdated DirectPlay game: players just join,
+  with no ports to open, and the game stays responsive even with lag.
 
 ## Download
 
@@ -105,6 +107,16 @@ the gamepad.
 
 **And also** 3D sound, camera zoom, HUD scale, a frame rate counter. The new menus follow the game's language, as far as your
 copy of the game has it.
+
+## Multiplayer
+
+The original's network game was peer to peer over DirectPlay, which today's Windows barely supports: every player
+had to open ports, and the whole game slowed down as soon as one player's connection did. reG2 replaces it with its
+own netcode, built the modern way: a server runs the game, players join it from the menu, and it plays well even with
+a high ping. Up to 10 players, with bots to fill in.
+
+Choose MULTIPLAYER in the start menu to join a server. To host one, see the
+[dedicated server's guide](port/packaging/server/README.md).
 
 ## Saves
 

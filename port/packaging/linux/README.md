@@ -50,6 +50,6 @@ The setup's file chooser is the desktop's (xdg-desktop-portal), or zenity.
 ## Contents
 
 - `reg2`: checks the 32-bit libraries, then starts `bin/reg2`.
-- `bin/reg2`: the game, which finds `libSDL3.so.0` and `libopenal.so.1` (3D sound) next to itself.
+- `bin/reg2`: the game, SDL 3 built in, which finds `libopenal.so.1` (3D sound) next to itself.
 - `licenses/`: the licences of reG2 (AGPL 3.0 or later, with its NOTICE), SDL 3, OpenAL Soft (LGPL), libbink (LGPL, the movies), and libarchive, unshield, zlib and xz, which
   the game links for its setup.
