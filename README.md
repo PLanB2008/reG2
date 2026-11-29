@@ -19,21 +19,18 @@ controls and more, each one optional and tuned to feel like it was always part o
 > [!WARNING]
 > **reG2 is a beta.** Expect bugs, and please report them. No multiplayer for now.
 
-reG2 is built on [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and the credit
-for the game code goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in C++ that
-compiles back to the original machine code. reG2 builds the modern game around it.
-
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
 ![Downtown at night](docs/images/pc_night_street.png)
 
-## Attention to detail
+## Why reG2
 
-Every change in reG2 is weighed against the original game, then tuned until it feels like part of it.
-What changes how GTA2 plays stays optional, so you choose your own balance between 1999 and today.
+reG2 keeps the original game and adds what makes it better to play today. What changes how GTA2 plays
+stays optional, so you choose your own balance between 1999 and today.
 
-- **Faithful first.** CLASSIC is the 1999 game, and every extra is optional: the game plays the same.
-- **Extras that feel original.** New lighting, effects and controls that match the game's own look.
+- **Faithful first.** CLASSIC is the 1999 game, exactly as it played.
+- **Attention to detail.** New lighting, effects and controls, weighed against the original and tuned until
+  they feel like part of it.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
@@ -166,7 +163,9 @@ as before.
 
 ## Credits
 
-- [gta2_re](https://github.com/CriminalRETeam/gta2_re) and everyone who worked on it.
+- reG2 is built on [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and the
+  credit for the game code goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in C++
+  that compiles back to the original machine code.
 - [SDL3](https://libsdl.org), [OpenAL Soft](https://openal-soft.org).
 - The logo uses the [Michroma](https://github.com/googlefonts/Michroma-font) font (OFL).
 
