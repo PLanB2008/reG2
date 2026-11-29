@@ -1,5 +1,7 @@
 @echo off
 rem Starts the dedicated server with the settings below. Options given to this file go after them, and win.
+rem The folder that holds the game's data folder. Empty: this one. For example: set DATA=%APPDATA%\reG2
+set DATA=
 set PORT=27920
 rem Empty: every map in data. Or some, by their .mmp file names (dir data\*.mmp), for example: set MAPS=res-6p,mp1-6p
 set MAPS=
@@ -12,8 +14,9 @@ set OPTIONS=
 rem This folder, without the backslash at its end
 set HERE=%~dp0
 set HERE=%HERE:~0,-1%
+if not defined DATA set DATA=%HERE%
 set MAPSOPT=
 if defined MAPS set MAPSOPT=--maps %MAPS%
-"%HERE%\reg2-server.exe" --server --data "%HERE%" --port %PORT% %MAPSOPT% --players %PLAYERS% --bots %BOTS% %OPTIONS% %*
+"%HERE%\reg2-server.exe" --server --data "%DATA%" --port %PORT% %MAPSOPT% --players %PLAYERS% --bots %BOTS% %OPTIONS% %*
 rem Keeps the window open after an error, to read it
 if errorlevel 1 pause
