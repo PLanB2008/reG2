@@ -7,20 +7,39 @@
 
 # reG2
 
-Play GTA2 natively on Windows, Linux and macOS: the original game, rebuilt from its decompiled source,
-with optional extras like smoother frame rates, better lighting and twin-stick controls.
+**reG2 is the definitive edition of GTA2 (Grand Theft Auto 2)**: the original 1999 game, rebuilt from its
+decompiled source, running natively on Windows, Linux, macOS, the Nintendo 3DS and
+[in your browser](https://reg2-project.github.io/reG2/).
+
+It plays like the original: the game logic is the same code, at its original 30 steps per second. Around
+it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, a real options menu,
+full gamepad support, saves that don't punish you, and extras like new lighting, day and night, twin stick
+controls and more, each one optional and tuned to feel like it was always part of the game.
 
 > [!WARNING]
 > **reG2 is a beta.** Expect bugs, and please report them. No multiplayer for now.
 
-reG2 is a fork of [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and all the
-credit for the game itself goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in
-C++ that compiles back to the original machine code. reG2 just adds what you need to run it today (SDL3,
-OpenGL, sound, gamepads) and some extras on top.
+reG2 is built on [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and the credit
+for the game code goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in C++ that
+compiles back to the original machine code. reG2 builds the modern game around it.
 
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
 ![Downtown at night](docs/images/pc_night_street.png)
+
+## Attention to detail
+
+- **Faithful first.** CLASSIC is the 1999 game, and FRAME LIMIT keeps a 30 ORIGINAL setting. The smooth
+  frames are drawn between the game's own steps, so nothing about how it plays changes.
+- **Extras that feel original.** Light comes from gunfire, explosions and fires; the smoke and embers over
+  fires are drawn from the game's own smoke frames; the turrets of the tank, fire truck and gun jeep follow
+  the twin stick aim too.
+- **Comfort without cheating.** Autosave shows a small SAVING sign. A retried job starts with the money you
+  had then. A failed vehicle frenzy brings its vehicle back once its spot is clear and out of view.
+- **Finish everywhere.** Every menu works with the mouse, the keyboard and a gamepad, with your pad's own
+  button pictures, and the new menus follow the language of your copy of the game.
+- **Sturdier than the original.** Crashes of the original are fixed, among them some the community found
+  ([Vike's GTA2 11.44](https://gtamp.com/gta2/) patch).
 
 ## Classic or enhanced
 
@@ -114,6 +133,7 @@ with CLASSIC, only churches save, as in the original.
 | <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
 | <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
 | <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
+| Web browser | [Play in your browser](https://reg2-project.github.io/reG2/play/), with your own GTA2 folder (nothing is uploaded) |
 | <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
 
 All releases are on the [releases page](https://github.com/reG2-project/reG2/releases).
