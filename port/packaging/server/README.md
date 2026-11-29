@@ -51,7 +51,7 @@ rm -r gta2-tmp GTA2INSTALLER.exe
 ## Windows
 
 The package (`reG2-server-windows-x64.zip`, for Windows 10 or later) holds `reg2-server.bat`, the start script with
-the settings at its top, and `reg2-server.exe` with `SDL3.dll` and `OpenAL32.dll`, the program.
+the settings at its top, and `reg2-server.exe` with `SDL3.dll`, the program.
 
 **The data files.** Install the game (the free release's installer, or the reG2 game's own setup), then copy the files
 at the top of its `data` folder, not its subfolders, into a `data` folder next to `reg2-server.bat`. reG2's setup puts
@@ -61,7 +61,7 @@ them in `%APPDATA%\reG2\data`.
 
 **The firewall:** allow the server when Windows asks, on public networks too.
 
-**Updating:** replace `reg2-server.exe`, `SDL3.dll` and `OpenAL32.dll` with the new package's. Your `data` folder and the settings in
+**Updating:** replace `reg2-server.exe` and `SDL3.dll` with the new package's. Your `data` folder and the settings in
 `reg2-server.bat` stay.
 
 ## Open the port
