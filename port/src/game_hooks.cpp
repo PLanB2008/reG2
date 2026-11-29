@@ -62,6 +62,13 @@ Fix16 FromF(f32 v)
     return Fix16(static_cast<s32>(v * 16384.0f), 0);
 }
 
+// Wider than 16:9, the HUD keeps to a centred 16:9 area: an ultrawide screen's edges are out of the eye's way.
+s32 HudWidth(s32 width, s32 height)
+{
+    const s32 max = height * 16 / 9;
+    return width < max ? width : max;
+}
+
 // The 640 (or 480) wide layout scaled by the HUD scale, and what the safe area has beyond it: what lies
 // in the outer sixths of the layout stays at that edge of the safe area, the rest is centred with it.
 f32 Offset(f32 pos, f32 layoutSize, s32 screenSize)
@@ -77,13 +84,14 @@ bool sCentred;
 // the group draws exactly as when anchored left.
 f32 OffsetX(f32 anchor)
 {
-    const s32 width = gViewCamera->mScreenPxWidth;
+    const s32 width = HudWidth(gViewCamera->mScreenPxWidth, gViewCamera->mScreenPxHeight);
+    const s32 inset = (gViewCamera->mScreenPxWidth - width) / 2;
     if (!sCentred)
     {
-        return Offset(anchor, 640.0f, width);
+        return inset + Offset(anchor, 640.0f, width);
     }
-    const f32 left = Offset(0.0f, 640.0f, width);
-    return left + static_cast<s32>(Offset(320.0f, 640.0f, width) - left);
+    const f32 left = inset + Offset(0.0f, 640.0f, width);
+    return left + static_cast<s32>(Offset(320.0f, 640.0f, width) - left + inset);
 }
 } // namespace
 
@@ -140,7 +148,7 @@ Fix16 PortUiStringX(const wchar_t* pStr, Fix16 x, u16 font)
 Fix16 PortHudUiScale(u32 width, u32 height)
 {
     const Fix16 safe = FromF(1 - 2 * PortSettings::SafeArea());
-    const Fix16 byWidth = Fix16(width) / 640 * safe;
+    const Fix16 byWidth = Fix16(HudWidth(width, height)) / 640 * safe;
     const Fix16 byHeight = Fix16(height) / 480 * safe;
     const Fix16 scale = (byHeight < byWidth ? byHeight : byWidth) * FromF(PortSettings::HudScale());
     return scale < byWidth ? scale : byWidth;

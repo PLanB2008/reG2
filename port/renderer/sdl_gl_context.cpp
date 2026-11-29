@@ -56,7 +56,7 @@ class SDLGLContext : public IGLContext
 };
 } // namespace
 
-// OpenGL ES 3.0 first; else OpenGL 3.3 core, for Windows drivers and wine without ES contexts.
+// OpenGL ES 3.0, else 3.3 core (the reverse on Windows), for drivers and wine that lack one of them.
 IGLContext* CreateGLContext(SDL_Window* pWindow, const char** ppError)
 {
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
@@ -66,24 +66,39 @@ IGLContext* CreateGLContext(SDL_Window* pWindow, const char** ppError)
     // An opaque canvas: the browser need not blend it with the page behind.
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 #endif
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    SDL_GLContext ctx = SDL_GL_CreateContext(pWindow);
-    if (!ctx)
+    struct Attempt
     {
-        SDL_Log("OpenGL ES 3.0: %s; trying OpenGL 3.3 core", SDL_GetError());
-        SDL_GL_UnloadLibrary();
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-        if (SDL_GL_LoadLibrary(NULL))
+        const char* name;
+        int profile, major, minor;
+    };
+    static const Attempt kAttempts[2] = {
+#if defined(_WIN32)
+        // The Steam overlay draws with desktop GL and shows nothing in an ES context.
+        {"OpenGL 3.3 core", SDL_GL_CONTEXT_PROFILE_CORE, 3, 3},
+        {"OpenGL ES 3.0", SDL_GL_CONTEXT_PROFILE_ES, 3, 0},
+#else
+        {"OpenGL ES 3.0", SDL_GL_CONTEXT_PROFILE_ES, 3, 0},
+        {"OpenGL 3.3 core", SDL_GL_CONTEXT_PROFILE_CORE, 3, 3},
+#endif
+    };
+    SDL_GLContext ctx = NULL;
+    for (int i = 0; i < 2 && !ctx; ++i)
+    {
+        const Attempt& a = kAttempts[i];
+        if (i > 0)
+        {
+            SDL_GL_UnloadLibrary();
+        }
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, a.profile);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, a.major);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, a.minor);
+        if (i == 0 || SDL_GL_LoadLibrary(NULL))
         {
             ctx = SDL_GL_CreateContext(pWindow);
         }
         if (!ctx)
         {
-            SDL_Log("OpenGL 3.3 core: %s", SDL_GetError());
+            SDL_Log("%s: %s", a.name, SDL_GetError());
         }
     }
     if (!ctx)
