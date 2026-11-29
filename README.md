@@ -17,7 +17,7 @@ full gamepad support, saves that don't punish you, and extras like new lighting,
 controls and more, each one optional and tuned to feel like it was always part of the game.
 
 > [!WARNING]
-> **reG2 is a beta.** Expect bugs, and please report them. Multiplayer is newer still: a beta within the beta.
+> **reG2 is a beta.** Expect bugs, and please report them. Multiplayer is new and still rough around the edges.
 
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
@@ -35,8 +35,8 @@ stays optional, so you choose your own balance between 1999 and today.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
-- **Modern multiplayer.** A new netcode replaces the original's outdated DirectPlay game: players join a
-  server, and the game stays responsive even with lag.
+- **Modern multiplayer.** A new netcode replaces the original's outdated DirectPlay game: players just join,
+  with no ports to open, and the game stays responsive even with lag.
 
 ## Download
 
@@ -110,8 +110,8 @@ copy of the game has it.
 
 ## Multiplayer
 
-MULTIPLAYER in the start menu joins a server: type its address and a name, then JOIN GAME. Everyone needs the same
-reG2 release. To host one, see the [dedicated server's guide](port/packaging/server/README.md).
+Choose MULTIPLAYER in the start menu to join a server. To host one, see the
+[dedicated server's guide](port/packaging/server/README.md).
 
 ## Saves
 
