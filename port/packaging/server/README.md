@@ -130,9 +130,6 @@ sudo systemctl enable --now reg2-server
 | after editing `reg2-server` | `sudo systemctl restart reg2-server` |
 | stop it | `sudo systemctl stop reg2-server` |
 
-The server keeps a recording of its last 10 games in `recordings/` (at most 200 MB each), which replays a game to
-find a bug. To turn that off, add `Environment=GTA2_NET_RECORD=off` under `[Service]` in the unit.
-
 ### Updating
 
 Players and server must move to a new release together. Replace only `bin/`, which keeps your `data/` and your

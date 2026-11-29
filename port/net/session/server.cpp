@@ -186,9 +186,9 @@ bool net::Server::Start(const ServerConfig& config, std::string* error)
     }
     std::seed_seq seed(start.secret, start.secret + 8);
     mRandom.seed(seed);
-    // GTA2_NET_RECORD=<file>, or off; recorded anyway unless the server only plays its own bots (tests, training)
+    // GTA2_NET_RECORD=on (recordings/server-<n>.rec) or <file>; off by default
     const char* record = Env().record;
-    const std::string path = mReplay ? "" : record ? (strcmp(record, "off") ? record : "") : config.arena.empty() ? NextRecordingPath("server") : "";
+    const std::string path = mReplay || !record || !strcmp(record, "off") ? "" : !strcmp(record, "on") ? NextRecordingPath("server") : record;
     if (!path.empty())
     {
         mRecorder.reset(new ServerRecorder());

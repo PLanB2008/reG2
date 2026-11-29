@@ -740,9 +740,9 @@ about 2 s, the same every time. **F12, or the key under Esc, marks a moment** in
 `net: mark <n> at frame <f>`, so a bug seen in play is "the last session, mark 2". A recording replays only on a build
 of the same protocol (its welcome's version): another one's is refused with both numbers.
 
-**A server records its session too** (`session/recording.cpp`, `ServerRecorder`), to `recordings/server-<n>.rec` next to
-its data (the newest 10, each stopped at 200 MB; `GTA2_NET_RECORD=<file>` elsewhere, `off` none; a server that only
-plays its own bots, `--arena`, records only with `GTA2_NET_RECORD`). Its world is a function of what it takes in, so the
+**A server records its session too** when asked (`session/recording.cpp`, `ServerRecorder`; off by default):
+`GTA2_NET_RECORD=on` to `recordings/server-<n>.rec` next to its data (the newest 10, each stopped at 200 MB),
+`GTA2_NET_RECORD=<file>` elsewhere. Its world is a function of what it takes in, so the
 recording is that: its command line, its `GTA2_NET_*` switches and the secret its session number and tokens are drawn
 from, then per frame the transport events it took (hellos, commands, chat and votes, connects and disconnects; the
 pings answered between frames are left out) and a checksum of its world after the frame (every entity's fields, as the
@@ -1127,7 +1127,7 @@ off by default:
 
 | Variable | Where | Effect |
 |---|---|---|
-| `GTA2_NET_RECORD=<file>\|off` | both | the recording's file (default `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`) |
+| `GTA2_NET_RECORD=<file>\|on\|off` | both | the recording's file; `on`: `recordings/session-<n>.rec`, a person's default, or a server's `recordings/server-<n>.rec` (a server records only when set) |
 | `GTA2_NET_DUMPWORLD=<tick>[,<tick>...]` | server | every entity of the world at those ticks, with its fields (live or in a replay) |
 | `GTA2_NET_REPLAYON=<frames>` | replay | the game runs on that many frames after the recording ends, nothing arriving |
 | `GTA2_NET_STATS=1` | client | the connection beside the ping, over the last second: the snapshots lost (the server sends one a tick), received per second, the ticks the game runs ahead of the newest, and the ticks resimulated per rollback |
