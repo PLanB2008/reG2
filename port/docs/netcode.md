@@ -104,6 +104,19 @@ of its 10 restart zones in 10 looks, a few weapon generators. Its script is ours
 `port/net/scripts/mis2scr.py` (only what it needs: `PLAYER_PED`, `GENERATOR`, `SWITCH_GENERATOR`, `LEVELSTART`,
 `LEVELEND`). To play it, copy `tiny-10p.mmp` and `tiny-10p.scr` into `data/`: `--map tiny-10p`.
 
+### The 1999 CD's Residential
+
+A client joins only with the server's map files: their CRC-32s must be the same (`SameMap`, `session/client.cpp`).
+The unpatched 1999 CD and the 2004 freeware have the same data but for the Residential scripts, `res-2p.SCR` to
+`res-6p.SCR`: of their ~2250 different bytes, all but 5 are the compiler's junk the game never reads (the string table
+past its size, the declarations' pointer slots, which the game sets before reading, and the unused fields of plain
+`SOUND` and `SET_SHADING_LEV` commands). The 5 are two weapon generators near (192, 110): the CD's two rocket
+launchers of 5 shots are powerups 237 and 235 (of 1 ammo) in the freeware.
+
+So the port makes the CD's scripts the freeware's, in single player too: `ScriptManager::Load` fixes the two
+generators of a script file whose CRC-32 is a CD one, and `DataFileCrc` (`engine/rounds.cpp`) counts it as the
+freeware's (`port/src/cd_scripts.cpp`, one table of the five files).
+
 ## Hosting a game
 
 Hosting is running a server; the host plays as a client of it like everyone else. Both ends need the same reG2 build
