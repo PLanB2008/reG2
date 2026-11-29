@@ -9,6 +9,10 @@
 #define PSAPI_VERSION 2
 #include <psapi.h>
 
+// Kernel32's: win32_redirect.hpp's CloseHandle deletes the game's emulated handles, not real ones
+#undef CloseHandle
+extern "C" WINBASEAPI BOOL WINAPI CloseHandle(HANDLE);
+
 namespace
 {
 LONG sCrashing;
