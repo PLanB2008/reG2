@@ -68,8 +68,9 @@ can be turned on or off later in OPTIONS (start menu, or Escape in game), one by
 
 ![CHOOSE YOUR STYLE](docs/images/pc_welcome.png)
 
-Whatever you pick, reG2 runs at your screen's resolution and refresh rate (a wide screen shows a bit more
-on the sides), while the game keeps its original speed. The settings are in the game: OPTIONS replaces GTA2
+Whatever you pick, reG2 runs at your screen's resolution and refresh rate, while the game keeps its original
+speed. Wide and ultrawide screens (21:9, 32:9) show more of the city on the sides, with the HUD kept in a
+centred 16:9 area. The settings are in the game: OPTIONS replaces GTA2
 Manager, the original's separate settings program, and Escape pauses a game and opens the same menu.
 
 ![The options menu](docs/images/pc_options_menu.png)
