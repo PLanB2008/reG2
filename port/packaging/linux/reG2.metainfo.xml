@@ -4,7 +4,7 @@
   <name>reG2</name>
   <summary>GTA2 built from source, played with your own game files</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>AGPL-3.0-or-later AND LicenseRef-proprietary</project_license>
   <developer id="@DEVELOPER_ID@">
     <name>reG2 and gta2_re contributors</name>
   </developer>

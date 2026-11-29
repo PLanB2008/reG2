@@ -368,7 +368,13 @@ MATCH_FUNC(0x435A70)
 s32 Camera::IsCoordsPosVisible(Fix16 x, Fix16 y, Fix16 z)
 {
     Fix16_Point_POD pos = WorldToScreen(x, y, z);
+#if defined(GTA2_PORT)
+    // Port: widescreen, a screen wider than 4:3 spans 240 * width / height on each side of WorldToScreen's centre.
+    const s32 half_width = mScreenPxWidth * 3 > mScreenPxHeight * 4 ? mScreenPxWidth * 240 / mScreenPxHeight : 320;
+    if (pos.x >= Fix16(320 - half_width) && pos.x < Fix16(320 + half_width) && pos.y >= kZero_676818 && pos.y < Fix16(480))
+#else
     if (pos.x >= kZero_676818 && pos.x < Fix16(640) && pos.y >= kZero_676818 && pos.y < Fix16(480))
+#endif
     {
         return 1;
     }

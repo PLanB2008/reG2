@@ -7,20 +7,57 @@
 
 # reG2
 
-Play GTA2 natively on Windows, Linux and macOS: the original game, rebuilt from its decompiled source,
-with optional extras like smoother frame rates, better lighting and twin-stick controls.
+**reG2 is the definitive edition of GTA2 (Grand Theft Auto 2)**: the original 1999 game, rebuilt from its
+decompiled source, running natively on Windows, Linux, macOS, the Nintendo 3DS and
+[in your browser](https://reg2-project.github.io/reG2/).
+
+It plays like the original: the game logic is the same code, at its original 30 steps per second. Around
+it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, widescreen up to 32:9, a real options menu,
+full gamepad support, saves that don't punish you, and extras like new lighting, day and night, twin stick
+controls and more, each one optional and tuned to feel like it was always part of the game.
 
 > [!WARNING]
 > **reG2 is a beta.** Expect bugs, and please report them. No multiplayer for now.
 
-reG2 is a fork of [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and all the
-credit for the game itself goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in
-C++ that compiles back to the original machine code. reG2 just adds what you need to run it today (SDL3,
-OpenGL, sound, gamepads) and some extras on top.
-
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
 ![Downtown at night](docs/images/pc_night_street.png)
+
+## Why reG2
+
+reG2 approaches GTA2 the way a game designer would remaster it: keep what makes it fun, smooth out what
+has aged, and make every addition fit. It respects DMA Design's original work and art style: new lighting,
+effects and menus follow the game's own graphics, colours and rules, so they blend in. Each change, from the lighting to the saves, is played, compared
+with the original and fine-tuned until it feels like it was always there. What changes how GTA2 plays
+stays optional, so you choose your own balance between 1999 and today.
+
+- **Faithful first.** CLASSIC is the 1999 game, exactly as it played.
+- **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
+- **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
+- **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
+
+## Download
+
+| System | Download |
+|---|---|
+| <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
+| <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
+| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
+| Web browser | [Play in your browser](https://reg2-project.github.io/reG2/play/), with your own GTA2 folder (nothing is uploaded) |
+| <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
+
+All releases are on the [releases page](https://github.com/reG2-project/reG2/releases).
+
+- **Windows:** unzip anywhere and run `reg2.exe`.
+- **Linux:** the AppImage is the simplest: make it executable and run it. For the Flatpak,
+  `flatpak install --user reG2-x86_64.flatpak` (needs Flathub set up). The tarball runs with `./reg2`.
+  Nothing else to install: reG2 brings its own libraries and only uses the graphics, display and sound
+  libraries every Linux desktop already has.
+- **macOS:** untested, as I don't have a Mac: the builds come straight from GitHub's CI, so please tell
+  me if it works. The app isn't signed by Apple, so the first time, right-click it and choose Open.
+
+On first start reG2 asks for the game files: it can copy an existing GTA2 install, or install from the
+free Rockstar Classics installer or the CD. Saves and settings go in your user folder: see [Where files go](#where-files-go).
 
 ## Classic or enhanced
 
@@ -31,17 +68,9 @@ can be turned on or off later in OPTIONS (start menu, or Escape in game), one by
 
 ![CHOOSE YOUR STYLE](docs/images/pc_welcome.png)
 
-A few things differ anyway, whatever you pick:
-
-- it runs at your screen's resolution, and a wide screen shows a bit more on the sides
-- it draws a frame each time your screen refreshes, while the game itself keeps its original speed
-- the settings are in the game: OPTIONS in the start menu replaces GTA2 Manager, the original's separate
-  settings program, in five pages (GAME, GRAPHICS, DISPLAY, SOUND, CONTROLS), and pressing Escape during
-  a game pauses it and opens the same menu, with the original pause screen's numbers under STATISTICS
-- every menu works with the mouse, the keyboard or a gamepad
-- a few crashes of the original are fixed, among them some the community found
-  ([Vike's GTA2 11.44](https://gtamp.com/gta2/) patch, gtamp.com); the game plays the same
-- no intro movie for now
+Whatever you pick, reG2 runs at your screen's resolution and refresh rate (a wide screen shows a bit more
+on the sides), while the game keeps its original speed. The settings are in the game: OPTIONS replaces GTA2
+Manager, the original's separate settings program, and Escape pauses a game and opens the same menu.
 
 ![The options menu](docs/images/pc_options_menu.png)
 
@@ -107,28 +136,6 @@ each with its money, jobs passed and date.
 AUTOSAVE, RETRY JOBS and FRENZY RESPAWN are off unless you turn them on, or pick ENHANCED. Purists can ignore all of it:
 with CLASSIC, only churches save, as in the original.
 
-## Download
-
-| System | Download |
-|---|---|
-| <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
-| <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
-| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
-| <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
-
-All releases are on the [releases page](https://github.com/reG2-project/reG2/releases).
-
-- **Windows:** unzip anywhere and run `reg2.exe`.
-- **Linux:** the AppImage is the simplest: make it executable and run it. For the Flatpak,
-  `flatpak install --user reG2-x86_64.flatpak` (needs Flathub set up). The tarball runs with `./reg2`.
-  Nothing else to install: reG2 brings its own libraries and only uses the graphics, display and sound
-  libraries every Linux desktop already has.
-- **macOS:** untested, as I don't have a Mac: the builds come straight from GitHub's CI, so please tell
-  me if it works. The app isn't signed by Apple, so the first time, right-click it and choose Open.
-
-On first start reG2 asks for the game files: it can copy an existing GTA2 install, or install from the
-free Rockstar Classics installer or the CD. Saves and settings go in your user folder: see [Where files go](#where-files-go).
-
 ## Where files go
 
 reG2 looks for the game in `GTA2_DIR`, the current folder and its own folder, else in the per-user folder
@@ -149,9 +156,19 @@ as before.
 
 ## Credits
 
-- [gta2_re](https://github.com/CriminalRETeam/gta2_re) and everyone who worked on it.
+- reG2 is built on [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam, and the
+  credit for the game code goes to them: they rebuilt GTA2 (PC, version 10.5) function by function, in C++
+  that compiles back to the original machine code.
 - [SDL3](https://libsdl.org), [OpenAL Soft](https://openal-soft.org).
+- Some of the crash fixes come from the community, among them [Vike's GTA2 11.44](https://gtamp.com/gta2/) patch.
 - The logo uses the [Michroma](https://github.com/googlefonts/Michroma-font) font (OFL).
+
+## License
+
+The port's own code (`port/`) and the workflows (`.github/`) are under the
+[GNU AGPL 3.0 or later](port/LICENSE): if you share or host a modified version, share its source too, and
+keep the "Based on reG2" attribution ([`port/NOTICE`](port/NOTICE)). The game code in `Source/` comes from
+gta2_re, which has no license, and is not ours to license.
 
 Grand Theft Auto and GTA2 are trademarks of Take-Two Interactive. Not affiliated with Rockstar Games or
 Take-Two. No game data included.

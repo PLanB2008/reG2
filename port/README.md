@@ -305,8 +305,10 @@ Then add `-DGTA2_OPENAL_DIR=$PWD/openal_linux32` (or `openal_mingw32`) to the po
 
 ## License
 
-The port's own code in `port/` is under the MIT license (`port/LICENSE`), except the third-party code
-below, under its own license. The rest of the repository comes from gta2_re, which has no license.
+The port's own code in `port/` and the workflows in `.github/` are under the GNU Affero General Public
+License, version 3 or later (`port/LICENSE`), with an additional permission to combine them with the game
+code in `Source/`, and a required attribution in modified versions: see `port/NOTICE`. The third-party
+code below keeps its own license. The rest of the repository comes from gta2_re, which has no license.
 
 ## Third-party code
 
