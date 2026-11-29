@@ -14,7 +14,7 @@ struct NetOptions
     bool window = false; // --window: a server shown in a window (else headless)
     std::string connect; // --connect host[:port]
     std::string replay; // --replay <file>
-    std::string map = "downtown-6p"; // --map
+    std::string map; // --map
     std::string maps; // --maps <mmp>,<mmp>,...
     std::string rounds; // --rounds on|off (default: on, off with --arena)
     int traffic = 16; // --traffic

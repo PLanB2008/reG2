@@ -5,6 +5,8 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <string>
+#include <vector>
 
 namespace net
 {
@@ -15,4 +17,13 @@ int MapPlayers(int scriptPlayerPeds, int mmpPlayerCount);
 // The restart zones of a map (data/<name>.gmp, its ZONE chunk), where the game starts and respawns a network game's
 // players: a map without one isn't playable (Player::InitializePlayerState's fatal error). -1: not a map
 int GmpRestartZones(const uint8_t* gmp, size_t size);
+
+struct MapChoice // a data/<name>.mmp
+{
+    std::string name, gmp, sty;
+    int players = 0;
+};
+// A server's maps without --maps or --map: each map once, sorted by name. Of the .mmp files sharing a .gmp and a .sty
+// (the original's -2p to -6p of one map) the one made for the most players. Indices into <maps>
+std::vector<size_t> OneOfEachMap(const std::vector<MapChoice>& maps);
 } // namespace net

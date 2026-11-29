@@ -121,6 +121,33 @@ bool ReadMmp(const std::string& name, net::engine::NetworkGame& g, bool required
     }
     return true;
 }
+
+// Every playable map of data/, once each (net::OneOfEachMap), by name
+std::vector<net::MapFiles> DataMaps()
+{
+    std::vector<net::MapFiles> all;
+    std::vector<net::MapChoice> choices;
+    int count = 0;
+    char** files = SDL_GlobDirectory("data", "*.mmp", SDL_GLOB_CASEINSENSITIVE, &count);
+    for (int i = 0; files && i < count; i++)
+    {
+        const std::string name = std::string(files[i]).substr(0, strlen(files[i]) - 4);
+        net::engine::NetworkGame g;
+        int players = 0;
+        if (ReadMmp(name, g, false, &players) && net::Playable(name, g.gmp, "left out"))
+        {
+            all.push_back(net::MapFiles{name, g.gmp, g.sty, g.scr, players});
+            choices.push_back(net::MapChoice{name, g.gmp, g.sty, players});
+        }
+    }
+    SDL_free(files);
+    std::vector<net::MapFiles> maps;
+    for (size_t i : net::OneOfEachMap(choices))
+    {
+        maps.push_back(all[i]);
+    }
+    return maps;
+}
 } // namespace
 
 bool net::Playable(const std::string& name, const std::string& gmp, const char* then)
@@ -228,6 +255,16 @@ bool net::SetUpMaps(const std::string& firstMap, const std::string& maps, Server
         fprintf(stderr, "net: --maps %s: no map there is playable\n", maps.c_str());
         return false;
     }
+    // Neither --maps nor --map: every map there is, in turn
+    if (maps.empty() && map.empty())
+    {
+        sc.maps = DataMaps();
+        if (sc.maps.empty())
+        {
+            fprintf(stderr, "net: no playable map (data/*.mmp) in %s\n", GameFolder().c_str());
+            return false;
+        }
+    }
     if (!sc.maps.empty())
     {
         map = sc.maps[0].name;
@@ -238,22 +275,8 @@ bool net::SetUpMaps(const std::string& firstMap, const std::string& maps, Server
     {
         return false;
     }
-    // What a vote chooses from: the rotation, else the game's multiplayer maps (those there are)
-    sc.voteMaps = sc.maps;
-    if (sc.maps.size() < 2)
-    {
-        sc.voteMaps.clear();
-        // The six maps the game ships, by name
-        for (const char* name : {"mp1-6p", "mp2-6p", "mp5-6p", "downtown-6p", "industrial-6p", "res-6p"})
-        {
-            engine::NetworkGame files;
-            int players = 0;
-            if (ReadMmp(name, files, false, &players) && Playable(name, files.gmp, "left out of the votes"))
-            {
-                sc.voteMaps.push_back(MapFiles{name, files.gmp, files.sty, files.scr, players});
-            }
-        }
-    }
+    // What a vote chooses from: the rotation, else every map there is
+    sc.voteMaps = sc.maps.size() < 2 ? DataMaps() : sc.maps;
     // By name, else by script (Mini City's .mmp files share one, each its own player count)
     sc.currentMap = -1;
     for (size_t m = 0; m < sc.voteMaps.size(); m++)
@@ -283,6 +306,15 @@ bool net::SetUpMaps(const std::string& firstMap, const std::string& maps, Server
     if (!fewer.empty())
     {
         printf("net: warning: maps made for fewer than %d players, whose scripts may leave the others out: %s\n", sc.slots, fewer.c_str());
+    }
+    std::string rotation;
+    for (const MapFiles& m : sc.maps)
+    {
+        rotation += (rotation.empty() ? "" : ", ") + m.name;
+    }
+    if (sc.maps.size() > 1)
+    {
+        printf("net: maps in turn: %s\n", rotation.c_str());
     }
     return true;
 }

@@ -544,6 +544,17 @@ void TestEntryBits()
     }
 }
 
+// A server's maps without --maps or --map: the most players' .mmp of each map (its .gmp and .sty), by name
+void TestOneOfEachMap()
+{
+    const std::vector<net::MapChoice> maps = {{"res-2p", "ste.gmp", "ste.sty", 2}, {"Industrial-6P", "bil-multi.gmp", "bil.sty", 6},
+                                              {"res-6p", "STE.gmp", "ste.sty", 6}, {"custom", "ste.gmp", "other.sty", 4},
+                                              {"Industrial-5P", "bil-multi.gmp", "bil.sty", 5}, {"res-6b", "ste.gmp", "ste.sty", 6}};
+    const std::vector<size_t> each = net::OneOfEachMap(maps);
+    CHECK(each.size() == 3 && each[0] == 3 && each[1] == 1 && each[2] == 5);
+    CHECK(net::OneOfEachMap({}).empty());
+}
+
 // The players a map is made for: the test map's script (testdata/tiny-10p.scr, scripts/mis2scr.py) has 10 PLAYER_PEDs
 void TestMapPlayers()
 {
@@ -747,6 +758,7 @@ int main()
     TestFileNames();
     TestPrintable();
     TestMapPlayers();
+    TestOneOfEachMap();
     TestSpawnSpots();
     TestCarOrder();
     printf("messages ok\n");

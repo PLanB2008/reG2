@@ -1,6 +1,9 @@
 // port/net core (port/docs/netcode.md, "Running"): see map_players.hpp.
 #include "map_players.hpp"
 #include "player_limit.hpp"
+#include <algorithm>
+#include <ctype.h>
+#include <map>
 #include <string.h>
 
 namespace
@@ -10,6 +13,15 @@ const size_t kPointers = 6000;
 const size_t kData = 65536;
 const uint16_t kPlayerPed = 5; // SCRCMD_PLAYER_PED
 const uint8_t kRestartZone = 16; // gmp_zone_type Restart_16
+
+std::string Lower(std::string s)
+{
+    for (char& c : s)
+    {
+        c = (char)tolower((unsigned char)c);
+    }
+    return s;
+}
 
 uint16_t U16(const uint8_t* p)
 {
@@ -71,4 +83,25 @@ int net::GmpRestartZones(const uint8_t* gmp, size_t size)
         at += 8 + n;
     }
     return zones;
+}
+
+std::vector<size_t> net::OneOfEachMap(const std::vector<MapChoice>& maps)
+{
+    std::map<std::string, size_t> best; // by .gmp and .sty
+    for (size_t i = 0; i < maps.size(); i++)
+    {
+        const auto it = best.emplace(Lower(maps[i].gmp) + "/" + Lower(maps[i].sty), i).first;
+        const MapChoice& b = maps[it->second];
+        if (maps[i].players > b.players || (maps[i].players == b.players && Lower(maps[i].name) < Lower(b.name)))
+        {
+            it->second = i;
+        }
+    }
+    std::vector<size_t> each;
+    for (const auto& b : best)
+    {
+        each.push_back(b.second);
+    }
+    std::sort(each.begin(), each.end(), [&](size_t a, size_t b) { return Lower(maps[a].name) < Lower(maps[b].name); });
+    return each;
 }

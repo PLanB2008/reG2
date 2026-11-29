@@ -133,7 +133,7 @@ Edit the top of `reg2-server` (Linux) or `reg2-server.bat` (Windows, the same na
 
 ```sh
 PORT=27920
-MAPS=downtown-6p,industrial-6p,res-6p,mp1-6p,mp2-6p,mp5-6p
+MAPS=
 PLAYERS=6
 OPTIONS=""
 ```
@@ -143,7 +143,7 @@ Options given to the script are added after these and win, so you can try one wi
 
 | Option | What it does |
 |---|---|
-| `--maps a,b,c` | the map rotation, a round on each in turn. Maps are the `.mmp` files in `data/`, without `.mmp` |
+| `--maps a,b,c` | the map rotation, a round on each in turn |
 | `--players N` | player slots, 1 to 10. The game's maps are made for 6 |
 | `--gametype 1-3` | 1 frags (the default), 2 points, 3 tag |
 | `--fraglimit N` | frags to win a round, 10 (in a points game it is money, 10000) |
@@ -152,8 +152,10 @@ Options given to the script are added after these and win, so you can try one wi
 | `--arena hunter,hunter` | bots on the server, one per name, so one person has someone to play against. A person who joins takes a bot's place |
 | `--port N` | another UDP port |
 
-The six multiplayer maps: `downtown-6p` (Downtown), `industrial-6p` (Industrial), `res-6p` (Residential), `mp1-6p`
-(Tiny Town), `mp2-6p` (Hidden Surprise), `mp5-6p` (Face Off).
+**Maps.** With `MAPS` empty the server plays every map in `data/`, in turn, by name. A map is named by its `.mmp`
+file without `.mmp`: `ls data/*.mmp` (Windows: `dir data\*.mmp`) lists them, and the log shows the rotation
+(`net: maps in turn: ...`). To play only some, list them: `MAPS=res-6p,mp1-6p`. A map added to `data/` (its `.mmp`
+and the files it names) is played too.
 
 Examples, in `OPTIONS` or after `./reg2-server`:
 
@@ -219,7 +221,7 @@ sudo systemctl start reg2-server
 
   The data files are not in `data/` next to the start script, or not all of them. Copy them there ("The data files"
   above). A server never starts the game's setup screens: it only says what is missing and where.
-- **The server stops at once with "net: no map data/<name>.mmp"**: a map name in `MAPS` is misspelled, or its files
-  are missing from `data/`.
+- **The server stops at once with "net: no map data/<name>.mmp"**: a map name in `MAPS` is misspelled (see `ls
+  data/*.mmp`), or its files are missing from `data/`.
 
 More about hosting and the network game: [netcode.md](https://github.com/reG2-project/reG2/blob/main/port/docs/netcode.md#hosting-a-game).

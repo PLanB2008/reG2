@@ -210,8 +210,9 @@ rounds() {
   (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 exec "$BIN" --server --port $p --map mp1-6p --players 6 --timelimit 1 --results 5 \
     > "$OUT/rounds_server.log" 2>&1) &
   sleep 2
+  # The bots vote mp2-6p, the 4th of the maps by name
   for b in rammer soldier; do
-    (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 GTA2_NET_CHECKGRID=1 GTA2_NET_BOTMAP2=1 exec "$BIN" --connect 127.0.0.1:$p --name r_$b --bot $b \
+    (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 GTA2_NET_CHECKGRID=1 GTA2_NET_BOTMAP2=4 exec "$BIN" --connect 127.0.0.1:$p --name r_$b --bot $b \
       > "$OUT/rounds_$b.log" 2>&1) &
   done
   sleep 18
