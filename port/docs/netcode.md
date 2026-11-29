@@ -731,9 +731,9 @@ round trip rose) and a flush after every tick.
 
 ## Recordings
 
-Every client session is recorded (`session/recording.cpp`): the welcome, then per frame the packets, the round trip and
-the input, to `recordings/session-<n>.rec` (the newest 10, each stopped at 200 MB: one to a few hours;
-`GTA2_NET_RECORD=<file>` elsewhere, `off` none). A client does nothing but react to what arrives and to its own input,
+A client records its session when asked (`session/recording.cpp`; off by default): the welcome, then per frame the
+packets, the round trip and the input, with `GTA2_NET_RECORD=on` to `recordings/session-<n>.rec` (the newest 10, each
+stopped at 200 MB: one to a few hours), with `GTA2_NET_RECORD=<file>` elsewhere. A client does nothing but react to what arrives and to its own input,
 so `--replay <file>` plays the session again without a server, tick for tick, as fast as the game runs (no wait between
 the ticks, each of the server's length for the game's timers): a minute in
 about 2 s, the same every time. **F12, or the key under Esc, marks a moment** in play: the client and its replay print
@@ -1127,7 +1127,7 @@ off by default:
 
 | Variable | Where | Effect |
 |---|---|---|
-| `GTA2_NET_RECORD=<file>\|on\|off` | both | the recording's file; `on`: `recordings/session-<n>.rec`, a person's default, or a server's `recordings/server-<n>.rec` (a server records only when set) |
+| `GTA2_NET_RECORD=<file>\|on\|off` | both | records the session (off by default): `on` to `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`, or to `<file>` |
 | `GTA2_NET_DUMPWORLD=<tick>[,<tick>...]` | server | every entity of the world at those ticks, with its fields (live or in a replay) |
 | `GTA2_NET_REPLAYON=<frames>` | replay | the game runs on that many frames after the recording ends, nothing arriving |
 | `GTA2_NET_STATS=1` | client | the connection beside the ping, over the last second: the snapshots lost (the server sends one a tick), received per second, the ticks the game runs ahead of the newest, and the ticks resimulated per rollback |

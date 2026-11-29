@@ -246,9 +246,9 @@ bool net::Client::OnWelcome(const TransportEvent& e, engine::NetworkGame* pGame,
         return false;
     }
     Welcomed(welcome, pGame);
-    // GTA2_NET_RECORD=<file>, on or off; a person's session is recorded anyway, a bot's only when asked
+    // GTA2_NET_RECORD=on (recordings/session-<n>.rec) or <file>; off by default
     const char* record = Env().record;
-    const std::string path = record ? (!strcmp(record, "off") ? "" : !strcmp(record, "on") ? NextRecordingPath() : record) : mConfig.bot.empty() ? NextRecordingPath() : "";
+    const std::string path = !record || !strcmp(record, "off") ? "" : !strcmp(record, "on") ? NextRecordingPath() : record;
     if (!path.empty())
     {
         mRecorder.reset(new ClientRecorder());
