@@ -155,9 +155,11 @@ extern bool (*gPortPedMayGo)(Ped* pPed);
 // network client, which runs its map script's level start for what only shows or sounds here (the server runs the rest)
 extern bool (*gPortScriptCommandRuns)(u16 type);
 // The frontend's network page (port/net/menu.cpp): set up after the game's own (SetupMenuStringsOptionsElements),
-// and its input taken first (UpdatePageFromUserInput: true, the game's handling is skipped)
+// and its input taken first (UpdatePageFromUserInput: true, the game's handling is skipped), then drawn over after the game
+// drew it (its pictures)
 extern void (*gPortFrontendSetup)(Frontend* pFrontend);
 extern bool (*gPortFrontendInput)(Frontend* pFrontend);
+extern void (*gPortFrontendDraw)(Frontend* pFrontend);
 // winmain.cpp, a network game over: the frontend page to go back to (a client that left), or -1 (the game's own)
 extern int (*gPortLeaveNetworkGame)();
 extern void (*gPortDrawOverlay)(); // drawn last in Game::Draw; NULL unless the netcode draws over the frame

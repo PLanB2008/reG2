@@ -324,7 +324,9 @@ libbink is linked statically, so the LGPL asks that its users can rebuild the ga
 the port's source, which holds it, is public, and the packages carry its licence.
 
 The key and button pictures (`resources/prompts_*.png`, made by `resources/prompts_atlas.py`) are from
-[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0).
+[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0), but for the
+Discord key: [Social Media Icon - Pixel Art](https://megacrash.itch.io/social-media-icon-pixel-art) by megacrash (CC0),
+in Discord's colours.
 
 ### Setup libraries
 

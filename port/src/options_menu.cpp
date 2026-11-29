@@ -174,6 +174,12 @@ bool Inside(f32 x, f32 y, f32 left, f32 top, f32 right, f32 bottom)
     return x >= left && x < right && y >= top && y < bottom;
 }
 
+// The pointer on an original page this frame, for PagePointer.
+f32 sPointerX;
+f32 sPointerY;
+bool sPointerMoved;
+bool sPointerClicked;
+
 // Whether the pointer is on a line of text drawn at left, top in font: 20 high, the pages' line step, centred on the
 // font's line, where its letters sit, so the gap between two lines is split halfway.
 bool OnText(f32 x, f32 y, f32 left, f32 top, f32 width, u16 font)
@@ -192,6 +198,10 @@ void OriginalPageMouse(Frontend* pFrontend)
     int right;
     int wheel;
     const bool moved = port_TakeMouse(&x, &y, &left, &right, &wheel);
+    sPointerX = x;
+    sPointerY = y;
+    sPointerMoved = moved;
+    sPointerClicked = left != 0;
     if (right)
     {
         pFrontend->mEscapePressed = true;
@@ -351,6 +361,21 @@ void Setup(Frontend* pFrontend)
     {
         gPortFrontendSetup(pFrontend); // the network game's page (port/net/menu.cpp)
     }
+}
+
+bool PagePointer(f32* pX, f32* pY, bool* pClicked)
+{
+#if defined(GTA2_PORT_SDL)
+    *pX = sPointerX;
+    *pY = sPointerY;
+    *pClicked = sPointerClicked;
+    return sPointerMoved || sPointerClicked;
+#else
+    (void)pX;
+    (void)pY;
+    (void)pClicked;
+    return false;
+#endif
 }
 
 bool Update(Frontend* pFrontend)
@@ -530,6 +555,10 @@ void Draw(Frontend* pFrontend)
     if (pFrontend->mCurrentPageIdx == kMenuPage)
     {
         PortMenu::Draw(1.0f, 0.0f, 0.0f, false);
+    }
+    else if (gPortFrontendDraw)
+    {
+        gPortFrontendDraw(pFrontend);
     }
 }
 
