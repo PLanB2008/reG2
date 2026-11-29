@@ -23,6 +23,7 @@
 #include <vector>
 
 EXTERN_GLOBAL(HINSTANCE, gHInstance);
+void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest);
 unsigned short port_TypedChar(int dik); // compat/src/dinput.cpp: the character a key's last press typed, with shift
 EXTERN_GLOBAL(SoundObject, snd1); // the frontend's sound: 1 up, 2 down, 5 enter, 6 back, 7 a key, 8 a deletion
 
@@ -33,7 +34,7 @@ const u16 kNoTarget = 268; // an ENTERABLE option's target the game does nothing
 // The status's lines in the small font, under the options down to Discord's line: room for the longest, a refusal
 // naming two builds or no answer from a long address
 const int kStatusLines = 10;
-const s16 kStatusY = 335;
+const s16 kStatusY = 375;
 const s32 kStatusBottom = 452;
 const int kWarning = kStatusLines; // the element after the status's lines
 const char* const kDiscordUrl = "https://discord.gg/BTdbHvQWsd";
@@ -232,9 +233,9 @@ void Type(const bool* pressed)
 void Refresh(Frontend* pFrontend)
 {
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
-    const bool cursor = (++gBlink / 8) % 2;
-    SetText(page.mOptionsArray[kAddress].mOptionNameStr, "Address   " + gAddress + (gEditing == kAddress && cursor ? "_" : ""));
-    SetText(page.mOptionsArray[kName].mOptionNameStr, "Name   " + gName + (gEditing == kName && cursor ? "_" : ""));
+    ++gBlink; // the cursor's (DrawField)
+    SetText(page.mOptionsArray[kAddress].mOptionNameStr, "Address");
+    SetText(page.mOptionsArray[kName].mOptionNameStr, "Name");
     SetText(page.mOptionsArray[kJoin].mOptionNameStr, gJoining ? "Connecting..." : "Join game");
     page.mOptionsArray[kDiscord].mOptionNameStr[0] = 0; // the selected font is the normal one's size: drawn by DrawPage
     std::string status = gStatus;
@@ -294,7 +295,8 @@ void Setup(Frontend* pFrontend)
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     page.mNumberOfOptions = kOptions;
     // Where the main menu's and the play page's are: right of the picture, on the black
-    const s16 ys[kOptions] = {250, 270, 300, kDiscordY};
+    // The address and the name have their value in a box under them (DrawField)
+    const s16 ys[kOptions] = {240, 290, 345, kDiscordY};
     for (int i = 0; i < kOptions; i++)
     {
         page.mOptionsArray[i].mOptionType = ENTERABLE_1;
@@ -317,7 +319,7 @@ void Setup(Frontend* pFrontend)
     MenuElement& warning = page.mElementsArray[kWarning];
     warning.mElementType = STRING_TEXT_1;
     warning.mXpos = 300;
-    warning.mYpos = 225;
+    warning.mYpos = 215;
     warning.mFontType = gFrontendFont7;
     warning.mFontPalette = 15; // the small font's yellow
     SetText(warning.mElementNameStr, "Network play is a work in progress");
@@ -358,22 +360,45 @@ DiscordLine Discord()
     return line;
 }
 
-// Pointing at Discord's line selects it, a click enters it, as the other options (OriginalPageMouse)
-void DiscordPointer(Frontend* pFrontend, MenuPage& page)
+// A field's box under its label, right of the picture to the frame's edge; its value in the normal font, whose
+// letters are 6 to 17 under its y, in the middle
+struct FieldBox
+{
+    s32 mTextX;
+    s32 mTextY;
+    f32 mLeft;
+    f32 mTop;
+    f32 mRight;
+    f32 mBottom;
+};
+
+FieldBox Box(Frontend* pFrontend, int field)
+{
+    const MenuItem& label = pFrontend->mMenuPagesArray[kPage].mOptionsArray[field];
+    FieldBox box;
+    box.mTextX = label.mXPos + 3;
+    box.mTextY = label.mYPos + 21;
+    box.mLeft = label.mXPos - 4.0f;
+    box.mTop = label.mYPos + 22.0f;
+    box.mRight = 630;
+    box.mBottom = label.mYPos + 43.0f;
+    return box;
+}
+
+// Pointing in a box selects its option, a click enters it, as the other options (OriginalPageMouse)
+void PointerSelects(Frontend* pFrontend, MenuPage& page, u16 option, f32 left, f32 top, f32 right, f32 bottom)
 {
     f32 x;
     f32 y;
     bool clicked;
-    const DiscordLine line = Discord();
-    if (!PortOptionsMenu::PagePointer(&x, &y, &clicked) || x < kDiscordX - 4 || x >= line.mRight + 4 || y < line.mMiddle - 10 ||
-        y >= line.mMiddle + 10)
+    if (!PortOptionsMenu::PagePointer(&x, &y, &clicked) || x < left || x >= right || y < top || y >= bottom)
     {
         return;
     }
-    if (page.mCurrentOptionIdx != kDiscord)
+    if (page.mCurrentOptionIdx != option)
     {
-        page.mCurrentOptionIdx = kDiscord;
-        snd1.mObjectType = 2;
+        snd1.mObjectType = option < page.mCurrentOptionIdx ? 1 : 2;
+        page.mCurrentOptionIdx = option;
     }
     pFrontend->mReturnPressed = pFrontend->mReturnPressed || clicked;
 }
@@ -411,7 +436,13 @@ bool Input(Frontend* pFrontend)
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     if (!gJoining && gEditing < 0)
     {
-        DiscordPointer(pFrontend, page);
+        const DiscordLine line = Discord();
+        PointerSelects(pFrontend, page, kDiscord, kDiscordX - 4, line.mMiddle - 10, line.mRight + 4, line.mMiddle + 10);
+        for (int f = kAddress; f <= kName; f++)
+        {
+            const FieldBox box = Box(pFrontend, f);
+            PointerSelects(pFrontend, page, (u16)f, box.mLeft, page.mOptionsArray[f].mYPos, box.mRight, box.mBottom);
+        }
     }
     bool handled = true;
     if (gJoining)
@@ -480,13 +511,45 @@ bool Input(Frontend* pFrontend)
     Refresh(pFrontend);
     return handled;
 }
-// Over the page the game drew: Discord's line, red when chosen as the selected options
+void Rect(f32 left, f32 top, f32 right, f32 bottom, u32 rgb)
+{
+    const f32 xyuv[24] = {left, top, 0, 0, right, top, 0, 0, right, bottom, 0, 0, left, top, 0, 0, right, bottom, 0, 0, left, bottom, 0, 0};
+    const u32 rgba = ((rgb >> 16) & 0xFF) | (rgb & 0xFF00) | ((rgb & 0xFF) << 16) | 0xFF000000u;
+    const u32 colours[6] = {rgba, rgba, rgba, rgba, rgba, rgba};
+    port_DrawPicture(-1, 0, 0, NULL, xyuv, colours, 6, true);
+}
+
+// A field's value, its end where it's too long, with the cursor while it's typed into; in its box
+void DrawField(Frontend* pFrontend, int field)
+{
+    const FieldBox box = Box(pFrontend, field);
+    const bool selected = pFrontend->mMenuPagesArray[kPage].mCurrentOptionIdx == field;
+    // Its edge brighter when chosen, white while typed into
+    Rect(box.mLeft, box.mTop, box.mRight, box.mBottom, gEditing == field ? 0xFFFFFF : selected ? 0xA0A0A0 : 0x686868);
+    Rect(box.mLeft + 1, box.mTop + 1, box.mRight - 1, box.mBottom - 1, 0x141414);
+    const std::string cursor = gEditing == field && (gBlink / 8) % 2 ? "_" : "";
+    std::string text = Field(field);
+    wchar_t wide[50];
+    SetText(wide, text + cursor);
+    const s32 room = (s32)box.mRight - 4 - box.mTextX;
+    const u16 font = pFrontend->mNormalFont;
+    while (text.size() > 1 && Frontend::GetMaxTextWidth(wide, font) > room)
+    {
+        text.erase(0, 1);
+        SetText(wide, ".." + text + cursor);
+    }
+    DrawStringDefaultPalette(wide, box.mTextX, box.mTextY, font, 1);
+}
+
+// Over the page the game drew: the fields' values, and Discord's line, red when chosen as the selected options
 void DrawPage(Frontend* pFrontend)
 {
     if (pFrontend->mCurrentPageIdx != kPage)
     {
         return;
     }
+    DrawField(pFrontend, kAddress);
+    DrawField(pFrontend, kName);
     DiscordLine line = Discord();
     if (line.mKeySize > 0)
     {
