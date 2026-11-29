@@ -1,7 +1,7 @@
 #!/bin/sh
 # server_package.sh <reG2-linux-<arch>.tar.gz | reG2-windows-<arch>.zip> <out dir>: reG2-server-<os>-<arch>.tar.gz or .zip,
-# the dedicated server. The game is its own server, so it takes the package's program and SDL as they are (not OpenAL:
-# a server has no sound, and the game loads it only for sound), and adds server/: a start script and the server's README.
+# the dedicated server. The game is its own server, so it takes the package's program as it is, SDL3 linked in (not
+# OpenAL: a server has no sound, and the game loads it only for sound), and adds server/: a start script and its README.
 set -eu
 PKG=$(readlink -f "$1"); OUT=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +15,7 @@ case $PKG in
         D=$T/$NAME
         unzip -q "$PKG" -d "$T"
         mkdir -p "$D"
-        mv "$T/$GAME/SDL3.dll" "$T/$GAME/licenses" "$D/"
+        mv "$T/$GAME/licenses" "$D/"
         rm "$D/licenses/OpenAL-Soft.txt"
         mv "$T/$GAME/reg2.exe" "$D/reg2-server.exe"
         # The console subsystem (3) for the GUI's (2): the log in a console window, which Ctrl-C or closing stops
