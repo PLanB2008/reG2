@@ -539,22 +539,27 @@ namespace
 Sprite* OffsetSprite(uint32_t id)
 {
     using namespace net::engine;
+    if (IsCarId(id))
+    {
+        Car* car = ReplicaCar(id);
+        return car ? car->mCarSprite : NULL;
+    }
     Ped* ped = IsPlayerId(id) ? InGamePed((int)id - 1) : id >= kPedIdBase ? ReplicaPed(id) : NULL;
     return ped && !ped->mCar ? CharSprite(ped) : NULL;
 }
 } // namespace
 
-bool net::engine::SetPedOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot)
+bool net::engine::SetDrawnOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot, float ease)
 {
     Sprite* s = OffsetSprite(id);
     if (s)
     {
-        PortInterp::SetOffset(s, dx / 16384.0f, dy / 16384.0f, drot);
+        PortInterp::SetOffset(s, dx / 16384.0f, dy / 16384.0f, drot, ease);
     }
     return s != NULL;
 }
 
-bool net::engine::PedOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot)
+bool net::engine::DrawnOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot)
 {
     f32 fx = 0, fy = 0;
     s32 rot = 0;
@@ -579,7 +584,6 @@ void net::engine::SetPose(const Pose& pose)
         // Thrown, its char follows the throw's object: the object goes the same way
         if (const Sprite* s = CharSprite(ped))
         {
-            PortInterp::Correcting(s);
             MoveThrow(ped, pose.x - s->mXy.x.mValue, pose.y - s->mXy.y.mValue);
         }
         MovePed(ped, Raw(pose.x), Raw(pose.y), Raw(pose.z), Angle(pose.rot));

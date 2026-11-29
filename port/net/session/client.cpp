@@ -502,7 +502,7 @@ void net::Client::RecordShown()
         if (engine::PlayerPosition(i, &x, &y))
         {
             int32_t ox, oy, orot; // as drawn
-            engine::PedOffset((uint32_t)i + 1, &ox, &oy, &orot);
+            engine::DrawnOffset((uint32_t)i + 1, &ox, &oy, &orot);
             rec.players.push_back(engine::ReplicaPos{(uint32_t)i + 1, x + engine::Blocks(ox), y + engine::Blocks(oy)});
         }
     }
@@ -645,7 +645,7 @@ void net::Client::Reconcile(const Snapshot& snap)
     mLink.reconciles++;
     engine::ApplyScores(snap);
     Blend(before);
-    if (Env().blend > 0 && Env().blend < 1)
+    if (Env().smoothMs > 0)
     {
         engine::GlideDead();
     }
@@ -667,10 +667,6 @@ void net::Client::Resimulate(uint32_t s)
             buttons[i] = PredictedInput((int)i, t);
         }
         buttons[mSlot] = mHist[t % kRing].tick == t ? mHist[t % kRing].buttons : 0;
-        if (t == mTick)
-        {
-            engine::ResimStepStart();
-        }
         engine::ResimTick(buttons.data(), (int)buttons.size());
         mProbe.AfterResim();
         const Clock::time_point ticked = Clock::now();
@@ -692,15 +688,17 @@ void net::Client::Resimulate(uint32_t s)
         mStats.resimTicks++;
         mLink.resimTicks++;
     }
+    engine::ResimStepStart();
 }
 
-// The correction in steps: what is shown moves from where it was a part of the way to the corrected state each frame
-// (GTA2_NET_BLEND, 0.2; 1: at once). The saves keep the corrected state, so the blend only touches the live tick
-// before the next snapshot's resimulation; more than 2 blocks off (a respawn, a car entered) jumps.
+// A correction drawn in steps: another's drawn where it was shown, then eased out (GTA2_NET_SMOOTH_MS), up to a block
+// off; the local player's a part of the way each tick (GTA2_NET_BLEND_SELF; its car in the live tick, the saves keep
+// the corrected state), up to 2 blocks off (a respawn, a car entered jumps).
 void net::Client::Blend(const std::vector<engine::Pose>& shown)
 {
     const SessionEnv& env = Env();
-    if ((env.blend >= 1 || env.blend <= 0) && (env.blendSelf >= 1 || env.blendSelf <= 0))
+    const float ease = env.smoothMs > 0 ? env.smoothMs / (float)mTickMs : 0.0f;
+    if (!ease && (env.blendSelf >= 1 || env.blendSelf <= 0))
     {
         return;
     }
@@ -712,6 +710,8 @@ void net::Client::Blend(const std::vector<engine::Pose>& shown)
         before[p.id] = &p;
     }
     const int32_t kFar = 2 << 14;
+    // Another's error drawn further than a block off would read as a glide, not its walk or drive: it jumps
+    const int32_t kSmoothFar = 1 << 14;
     uint32_t selfCar = 0; // the car the local player drives, as the newest snapshot has it
     for (const EntityState& e : mReceived[mLatestTick % kRing].entities)
     {
@@ -720,6 +720,7 @@ void net::Client::Blend(const std::vector<engine::Pose>& shown)
             selfCar = engine::PlayerCarId(e);
         }
     }
+    const auto turn = [](int32_t r) { return (r % 1440 + 1440 + 720) % 1440 - 720; }; // the short way round
     for (const engine::Pose& n : now)
     {
         auto it = before.find(n.id);
@@ -729,7 +730,7 @@ void net::Client::Blend(const std::vector<engine::Pose>& shown)
         }
         const engine::Pose& b = *it->second;
         const int32_t dx = n.x - b.x, dy = n.y - b.y, dz = n.z - b.z;
-        const int32_t dr = ((n.rot - b.rot) % 1440 + 1440 + 720) % 1440 - 720; // the short way round
+        const int32_t dr = turn(n.rot - b.rot);
         const bool jumped = abs(dx) > kFar || abs(dy) > kFar;
         if (dx || dy)
         {
@@ -745,29 +746,22 @@ void net::Client::Blend(const std::vector<engine::Pose>& shown)
         }
         mProbe.Correction(mFrame, n, dx, dy, dr, mReceived[mLatestTick % kRing]);
         const bool self = n.id == (uint32_t)mSlot + 1 || (selfCar && n.id == selfCar);
-        if (!engine::IsCarId(n.id))
+        if (!self || !engine::IsCarId(n.id))
         {
-            // A ped's blend is drawn only: the game keeps the corrected place (a blended one can be inside a block, a
-            // slope's or a fall's height carried over its edge), drawn off it by a part of the error shown
+            // Drawn only: the game keeps the corrected place (a blended ped's could be inside a block, a slope's or a
+            // fall's height carried over its edge)
             int32_t ox, oy, orot;
-            engine::PedOffset(n.id, &ox, &oy, &orot);
-            const int32_t ex = b.x + ox - n.x, ey = b.y + oy - n.y;
-            const int32_t er = ((b.rot + orot - n.rot) % 1440 + 1440 + 720) % 1440 - 720;
-            const float error = sqrtf((float)ex * ex + (float)ey * ey) / (float)kFar;
-            const float alpha = self ? env.blendSelf : env.blend + (env.blendFar - env.blend) * (error < 1 ? error : 1);
-            const bool snap = jumped || abs(ex) > kFar || abs(ey) > kFar || abs(dz) > kFar || alpha >= 1 || alpha <= 0;
-            const float keep = snap ? 0.0f : 1.0f - alpha;
-            engine::SetPedOffset(n.id, (int32_t)(ex * keep), (int32_t)(ey * keep), (int32_t)(er * keep));
+            engine::DrawnOffset(n.id, &ox, &oy, &orot);
+            const int32_t ex = b.x + ox - n.x, ey = b.y + oy - n.y, er = turn(b.rot + orot - n.rot);
+            const bool off = self ? env.blendSelf <= 0 || env.blendSelf >= 1 : !ease;
+            const int32_t far = self ? kFar : kSmoothFar;
+            const bool snap = off || jumped || abs(ex) > far || abs(ey) > far || abs(dz) > kFar;
+            const float keep = snap ? 0.0f : self ? 1.0f - env.blendSelf : 1.0f;
+            engine::SetDrawnOffset(n.id, (int32_t)(ex * keep), (int32_t)(ey * keep), (int32_t)(er * keep), self ? 0.0f : ease);
             continue;
         }
-        if (jumped || abs(dz) > kFar || (!dx && !dy && !dz && !dr))
-        {
-            continue;
-        }
-        // A larger part of a larger error (it shows the wrong place longer), and its own part for the local player
-        const float error = sqrtf((float)dx * dx + (float)dy * dy) / (float)kFar;
-        const float alpha = self ? env.blendSelf : env.blend + (env.blendFar - env.blend) * (error < 1 ? error : 1);
-        if (alpha >= 1 || alpha <= 0)
+        const float alpha = env.blendSelf;
+        if (jumped || abs(dz) > kFar || (!dx && !dy && !dz && !dr) || alpha >= 1 || alpha <= 0)
         {
             continue; // the corrected state as it is
         }
@@ -978,7 +972,7 @@ void net::Client::CountTestStats()
     }
 }
 
-// The tick that just ran: saved, and what it showed
+// The last tick run: saved, and what it showed
 void net::Client::RecordTick()
 {
     mTick++;
@@ -1595,11 +1589,15 @@ void net::Client::Frame()
         sLast = start;
     }
     engine::GuardPeds(); // again: the snapshot this frame applied comes before the next tick
+}
+
+void net::Client::AfterTick()
+{
     engine::GuardFatalPhases(); // a fatal throw of the frame's last tick is drawn knocked down
     engine::AnchorAttachments(); // the frame is drawn next
     engine::ShotVisFrame();
     mProbe.FrameEnd();
-    mProbe.Comfort(mFrame, mTick, mSlot, mSynced && mConnected);
+    mProbe.Comfort(mFrame, mTick + 1, mSlot, mSynced && mConnected); // the tick just run: RecordTick counts it next frame
 }
 
 void net::Client::Step()

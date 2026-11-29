@@ -25,9 +25,8 @@ struct SessionEnv
     bool holdFire; // GTA2_NET_HOLDFIRE=1: a client predicts other players' held fire button too (to compare)
     bool holdAll; // GTA2_NET_HOLDALL=1: a client holds other players' last input through a stall (to compare on a replay)
     int resimSaves; // GTA2_NET_RESIMSAVES=<n>: a resimulation saves its first n ticks (4; 0: all of them)
-    float blend; // how far a small correction is blended in each tick (0.3; 1: at once)
-    float blendFar; // and one near 2 blocks (0.5), linearly between
-    float blendSelf; // and the local player's own, on foot or its car (0.5)
+    float smoothMs; // the time constant another's correction is eased out with (67; 0: at once)
+    float blendSelf; // how far the local player's own correction is blended in each tick, on foot or its car (0.5)
     const char* navDump; // the bots' map as a picture
     const char* testKill; // <tick>:<victim>:<killer>[,...]: server test kills
     const char* testArm; // <weapon>:<ammo>: every player kept armed on the server

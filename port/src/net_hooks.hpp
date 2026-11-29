@@ -26,9 +26,12 @@ extern void (*gPortSpriteFreedHook)(Sprite*);
 // While the game waits for its next step: the netcode's polling, so a ping is answered at once and neither a step nor
 // a frame wait adds to the round trip
 extern void (*gPortIdleHook)();
-// A network client's: reG2's frame loop runs its game (winmain.cpp), the netcode's frame hook after each step and
-// frames drawn in between; a server and a replay run the original's, a step then a frame
+// A network client's: reG2's frame loop runs its game (winmain.cpp), frames drawn between the steps; a server and a
+// replay run the original's, a step then a frame
 extern bool gPortNetFrameLoop;
+// A network client's, live or replayed: its step is the netcode's frame hook, the tick, then this, before any draw.
+// NULL (a server): the tick, then the hook
+extern void (*gPortNetAfterTickHook)();
 // A network game's time between two steps in microseconds, apart from the step's game length (GetFrameDurationMs): a
 // client's pacing, 0 for a replay (no waiting); negative: the step's length
 extern s32 gPortNetPaceUs;

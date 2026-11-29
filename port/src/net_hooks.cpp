@@ -7,6 +7,7 @@ void (*gPortSpriteMovedHook)(Sprite*);
 void (*gPortSpriteFreedHook)(Sprite*);
 void (*gPortIdleHook)();
 bool gPortNetFrameLoop;
+void (*gPortNetAfterTickHook)();
 s32 gPortNetPaceUs = -1;
 bool gPortNoDraw;
 

@@ -29,7 +29,7 @@ struct NetworkGame
 };
 // Before WinMain: the game boots this network game (with -N on its command line)
 void StartNetworkGame(const NetworkGame& game);
-// Once per network frame, after the tick and before drawing (NetPlay::SendToAll)
+// Once per network frame, before drawing (NetPlay::SendToAll): a server's after the tick, a client's before it
 typedef void (*FrameHook)(void* user);
 void SetFrameHook(FrameHook hook, void* user);
 bool GameRunning(); // a game with its players exists
@@ -275,7 +275,7 @@ void ResimFrom(uint32_t tick); // the ticks after <tick> are run again from the 
 bool Differs(const Snapshot& snap);
 // One tick without drawing or sound, with every player's buttons (count: players)
 void ResimTick(const uint32_t* buttons, int count);
-// Before resimulating the tick the frame loop just ran: the corrected game's places the frames draw from
+// After resimulating to the client's tick, before the live tick: the corrected game's places the frames draw from
 void ResimStepStart();
 
 // --- A client's view (replica.cpp, snapshot.cpp) ---
@@ -298,10 +298,11 @@ struct Pose
 };
 void Poses(std::vector<Pose>& out);
 void SetPose(const Pose& p);
-// A ped's correction smoothed in the drawing only (PortInterp::SetOffset): its drawn offset from the game's place after
-// this step, raw Fix16 and Ang16; false: no ped on foot of that id. PedOffset: the offset now (0 without one)
-bool SetPedOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot);
-bool PedOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot);
+// A correction smoothed in the drawing only (PortInterp::SetOffset): a ped's on foot or a car's drawn offset from the
+// game's place after this step, raw Fix16 and Ang16, eased out over <ease> steps; false: none of that id. DrawnOffset:
+// the offset now (0 without one)
+bool SetDrawnOffset(uint32_t id, int32_t dx, int32_t dy, int32_t drot, float ease);
+bool DrawnOffset(uint32_t id, int32_t* dx, int32_t* dy, int32_t* drot);
 // Around a reconcile: the dead it moved, and the corpses it made of players shown alive, drawn gliding from where they
 // were shown (PortInterp::GlideFrom); the game keeps the server's place
 void NoteShownDead();

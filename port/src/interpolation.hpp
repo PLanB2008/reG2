@@ -22,9 +22,6 @@ void Clear();
 // A sprite laid this step by something that moved (dx, dy) in it, a skid mark under its wheel: drawn moving
 // with it, so it ends where that is drawn.
 void LaidMoving(Sprite* pSprite, s32 dx, s32 dy);
-// A network client's correction is about to move this car's or ped's sprite off the place the step put the objects
-// on it at: they are still drawn on it.
-void Correcting(const Sprite* pSprite);
 // Around a draw; alpha in [0, 1] is the fraction of the next step already elapsed.
 void Apply(f32 alpha);
 // In its place at the original's 30 fps, nothing drawn in between: the shots sliding from a gun alone
@@ -40,9 +37,10 @@ void SlideFrom(Sprite* pSprite, const Sprite* pFrom, f32 muzzle, bool slide);
 void GlideFrom(Sprite* pSprite, f32 dx, f32 dy, f64 steps);
 // What is left of a sprite's glide at the last step (blocks); false: none
 bool GlideOffset(const Sprite* pSprite, f32* pDx, f32* pDy);
-// A network client's correction of a ped, smoothed in the drawing only: drawn (dx, dy) blocks and rot (Ang16) off the
-// game's place after this step, lerped from the offset before it; the game keeps the corrected place
-void SetOffset(Sprite* pSprite, f32 dx, f32 dy, s32 rot);
+// A network client's correction, smoothed in the drawing only: drawn (dx, dy) blocks and rot (Ang16) off the game's
+// place after this step, lerped from the offset before it, then eased out to none with a time constant of <ease> steps
+// (0: held until set again); the game keeps the corrected place
+void SetOffset(Sprite* pSprite, f32 dx, f32 dy, s32 rot, f32 ease);
 // A sprite's offset after the last step (blocks, Ang16); false: none
 bool OffsetOf(const Sprite* pSprite, f32* pDx, f32* pDy, s32* pRot);
 // A slid shot's first frame: its distance from the gun as the step left it drawn and as drawn (blocks); false: none left

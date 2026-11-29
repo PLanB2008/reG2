@@ -18,7 +18,7 @@ class ClientProbe
   public:
     void Start(); // welcomed
     void Frame(uint32_t frame, const std::vector<uint32_t>& remote); // the frame's start
-    void AfterTick(); // the frame's tick ran
+    void AfterTick(); // the last tick ran
     void Input(uint32_t frame, uint32_t local); // the input chosen for it
     void Say(uint32_t frame, bool connected, const std::function<void(const std::string&)>& send); // GTA2_NET_SAY
     void Marker(const EntityState& self); // the local player in the newest snapshot
