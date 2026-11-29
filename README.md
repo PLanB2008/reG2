@@ -115,6 +115,8 @@ had to open ports, and the whole game slowed down as soon as one player's connec
 own netcode, built the modern way: a server runs the game, players join it from the menu, and it plays well even with
 a high ping. Up to 10 players, with bots to fill in.
 
+![Ten players on Residential](docs/images/pc_multiplayer.png)
+
 Choose MULTIPLAYER in the start menu to join a server. To host one, see the
 [dedicated server's guide](port/packaging/server/README.md).
 
