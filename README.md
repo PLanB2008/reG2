@@ -29,17 +29,13 @@ You need your own copy of GTA2 for PC. The free 2004 release works.
 
 ## Attention to detail
 
-- **Faithful first.** CLASSIC is the 1999 game, and FRAME LIMIT keeps a 30 ORIGINAL setting. The smooth
-  frames are drawn between the game's own steps, so nothing about how it plays changes.
-- **Extras that feel original.** Light comes from gunfire, explosions and fires; the smoke and embers over
-  fires are drawn from the game's own smoke frames; the turrets of the tank, fire truck and gun jeep follow
-  the twin stick aim too.
-- **Comfort without cheating.** Autosave shows a small SAVING sign. A retried job starts with the money you
-  had then. A failed vehicle frenzy brings its vehicle back once its spot is clear and out of view.
-- **Finish everywhere.** Every menu works with the mouse, the keyboard and a gamepad, with your pad's own
-  button pictures, and the new menus follow the language of your copy of the game.
-- **Sturdier than the original.** Crashes of the original are fixed, among them some the community found
-  ([Vike's GTA2 11.44](https://gtamp.com/gta2/) patch).
+- **Faithful first.** CLASSIC is the 1999 game, and every extra is optional: the game plays the same.
+- **Extras that feel original.** New lighting, effects and controls made from the game's own look, not
+  pasted on top.
+- **Comfort without cheating.** Autosave, job retry and frenzy respawn take away the frustration, not the
+  challenge.
+- **Polished everywhere.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
+- **Sturdier than the original.** Its crashes are fixed, including some the community found.
 
 ## Classic or enhanced
 
