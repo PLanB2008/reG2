@@ -4,6 +4,8 @@ set PORT=27920
 rem Empty: every map in data. Or some, by their .mmp file names (dir data\*.mmp), for example: set MAPS=res-6p,mp1-6p
 set MAPS=
 set PLAYERS=6
+rem Bots on the server, for people to play against: a person who joins takes a bot's place
+set BOTS=0
 rem Any other options, for example: set OPTIONS=--gametype 2 --timelimit 10 --police
 set OPTIONS=
 
@@ -12,6 +14,6 @@ set HERE=%~dp0
 set HERE=%HERE:~0,-1%
 set MAPSOPT=
 if defined MAPS set MAPSOPT=--maps %MAPS%
-"%HERE%\reg2-server.exe" --server --data "%HERE%" --port %PORT% %MAPSOPT% --players %PLAYERS% %OPTIONS% %*
+"%HERE%\reg2-server.exe" --server --data "%HERE%" --port %PORT% %MAPSOPT% --players %PLAYERS% --bots %BOTS% %OPTIONS% %*
 rem Keeps the window open after an error, to read it
 if errorlevel 1 pause

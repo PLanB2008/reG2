@@ -31,6 +31,7 @@ const char kUsage[] =
     "  --timelimit min       a round's time limit\n"
     "  --tickms N            the simulation step, 33\n"
     "  --police [stars]      police on (off by default), up to 1 star or 1-6\n"
+    "  --bots N              N bots on the server (hunter, soldier, rammer in turn); a person who joins takes one's place\n"
     "  --kit smg             every start and respawn: a machine gun with 50 shots and armour\n"
     "  --zoom N              every player's camera zoom, -5 (wider) to 5 (closer), the CAMERA ZOOM setting's steps; -1\n"
     "  --traffic N           ambient traffic cars per player, 16\n"
@@ -68,7 +69,7 @@ bool net::ParseOptions(std::vector<std::string>& args, NetOptions& o)
     // A server's options: an error without --server, so a single-player game never takes one (--traffic) or drops it
     static const char* const kServerOnly[] = {"--window", "--port", "--map", "--maps", "--minplayers", "--warmup", "--results",
                                               "--votes", "--rounds", "--players", "--gametype", "--fraglimit", "--timelimit",
-                                              "--tickms", "--interest", "--traffic", "--police", "--kit", "--zoom", "--packets", "--arena", "--seed",
+                                              "--tickms", "--interest", "--traffic", "--police", "--kit", "--zoom", "--packets", "--arena", "--bots", "--seed",
                                               "--ticks"};
     std::string serverOption;
     bool fragLimitGiven = false, interestGiven = false;
@@ -191,6 +192,18 @@ bool net::ParseOptions(std::vector<std::string>& args, NetOptions& o)
         else if (a == "--arena" && more)
         {
             sc.arena = SplitCommas(args[++i]);
+            o.bots = false;
+        }
+        else if (a == "--bots" && more)
+        {
+            // The arena's fighters in turn, for people to play against: the round flow stays on
+            static const char* const kFighters[] = {"hunter", "soldier", "rammer"};
+            sc.arena.clear();
+            for (int n = atoi(args[++i].c_str()), b = 0; b < n; b++)
+            {
+                sc.arena.push_back(kFighters[b % 3]);
+            }
+            o.bots = true;
         }
         else if (a == "--seed" && more)
         {

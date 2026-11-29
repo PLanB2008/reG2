@@ -17,6 +17,7 @@ struct NetOptions
     std::string map; // --map
     std::string maps; // --maps <mmp>,<mmp>,...
     std::string rounds; // --rounds on|off (default: on, off with --arena)
+    bool bots = false; // --bots N: the arena's bots for people, with the round flow
     int traffic = 16; // --traffic
     ServerConfig sc;
     ClientConfig cc;
