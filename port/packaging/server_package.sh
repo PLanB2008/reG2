@@ -1,7 +1,7 @@
 #!/bin/sh
 # server_package.sh <reG2-linux-<arch>.tar.gz | reG2-windows-<arch>.zip> <out dir>: reG2-server-<os>-<arch>.tar.gz or .zip,
 # the dedicated server. The game is its own server, so it takes the package's program and libraries as they are, and
-# adds server/: a start script, the server's README and on Linux a systemd unit.
+# adds server/: a start script and the server's README.
 set -eu
 PKG=$(readlink -f "$1"); OUT=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -34,9 +34,9 @@ case $PKG in
         tar -xzf "$PKG" -C "$T"
         mkdir -p "$D"
         mv "$T/$GAME/bin" "$T/$GAME/licenses" "$D/"
-        cp "$HERE/server/README.md" "$HERE/server/reg2-server" "$HERE/server/reg2-server.service" "$D/"
+        cp "$HERE/server/README.md" "$HERE/server/reg2-server" "$D/"
         chmod 755 "$D/reg2-server"
-        chmod 644 "$D/README.md" "$D/reg2-server.service"
+        chmod 644 "$D/README.md"
         tar -C "$T" --owner=0 --group=0 --numeric-owner -czf "$OUT/$NAME.tar.gz" "$NAME"
         echo "$OUT/$NAME.tar.gz"
         ;;

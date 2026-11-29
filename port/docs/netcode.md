@@ -127,11 +127,11 @@ host's firewall still letting UDP 27920 in. A player whose name is taken, empty 
 one the server gives ("PLAYER 2"). A server that ends (its window closed, Ctrl-C, a stop signal) tells its players, who
 go back to the network page with "the server closed"; one started again starts a new game, which they join again.
 
-### A dedicated server on a Linux VPS
+### A dedicated server
 
-The release's `reG2-server-linux-x86_64.tar.gz` is the Linux build's program with a start script, a systemd unit and a
-short manual, [`../packaging/server/README.md`](../packaging/server/README.md): the data files to copy, the first
-start, the port to open, the settings, the service and troubleshooting. The details behind it:
+The release's `reG2-server-linux-x86_64.tar.gz` and `reG2-server-windows-x64.zip` are the program with a start script
+and a short manual, [`../packaging/server/README.md`](../packaging/server/README.md): the data files, the first start,
+the port to open, the settings and troubleshooting. The details behind it:
 
 - A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
   a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
