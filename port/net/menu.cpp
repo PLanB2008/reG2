@@ -26,6 +26,7 @@
 EXTERN_GLOBAL(HINSTANCE, gHInstance);
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest);
 unsigned short port_TypedChar(int dik); // compat/src/dinput.cpp: the character a key's last press typed, with shift
+int port_KeyLetter(int dik); // compat/src/dinput.cpp: the letter a key has in the keyboard's layout, 0 for none
 EXTERN_GLOBAL(SoundObject, snd1); // the frontend's sound: 1 up, 2 down, 5 enter, 6 back, 7 a key, 8 a deletion
 
 namespace
@@ -211,6 +212,37 @@ void PadKey(int k, std::string& text, size_t maxLength)
     snd1.mObjectType = 7;
 }
 
+// Whether c can go in the field being typed into: what its font has a width for
+bool Allowed(char c)
+{
+    const bool common = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
+    return common || (gEditing == kAddress ? c == '.' || c == ':' : c == '_');
+}
+
+// The system's clipboard with the platform's shortcut (Ctrl, Cmd on macOS, held as the game's keys) and the C and V of
+// the keyboard's layout: copy, or paste as typed, the characters the field can't take left out. False for another key
+bool Clipboard(int k, std::string& text, size_t maxLength)
+{
+#if defined(SDL_PLATFORM_APPLE)
+    const int letter = (gPrevKeys[DIK_LWIN] | gPrevKeys[DIK_RWIN]) & 0x80 ? port_KeyLetter(k) : 0;
+#else
+    const int letter = (gPrevKeys[DIK_LCONTROL] | gPrevKeys[DIK_RCONTROL]) & 0x80 ? port_KeyLetter(k) : 0;
+#endif
+    if (letter == 'C')
+    {
+        SDL_SetClipboardText(text.c_str());
+    }
+    char* clip = letter == 'V' ? SDL_GetClipboardText() : NULL;
+    for (const char* p = clip; p && *p && text.size() < maxLength; p++)
+    {
+        const char c = (char)toupper((unsigned char)*p);
+        text += Allowed(c) ? std::string(1, c) : "";
+    }
+    snd1.mObjectType = clip && *clip ? 7 : snd1.mObjectType;
+    SDL_free(clip);
+    return letter == 'C' || letter == 'V';
+}
+
 // A key pressed this frame into the field being typed into; Enter keeps it, Esc gives back what it was
 void Type(const bool* pressed)
 {
@@ -250,11 +282,13 @@ void Type(const bool* pressed)
             }
             continue;
         }
+        if (Clipboard(k, text, maxLength))
+        {
+            continue;
+        }
         // The name entry drops what its font has no width for
         const char c = KeyChar(k);
-        const bool common = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
-        const bool allowed = common || (gEditing == kAddress ? c == '.' || c == ':' : c == '_');
-        if (allowed && text.size() < maxLength)
+        if (Allowed(c) && text.size() < maxLength)
         {
             text += c;
             snd1.mObjectType = 7;
