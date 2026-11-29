@@ -25,12 +25,13 @@ You need your own copy of GTA2 for PC. The free 2004 release works.
 
 ## Why reG2
 
-reG2 keeps the original game and adds what makes it better to play today. What changes how GTA2 plays
-stays optional, so you choose your own balance between 1999 and today.
+reG2 keeps the original game and adds what makes it better to play today, with attention to every detail:
+from the lighting to the saves, each change is weighed against the original and fine-tuned until it feels
+like part of the game. What changes how GTA2 plays stays optional, so you choose your own balance between
+1999 and today.
 
 - **Faithful first.** CLASSIC is the 1999 game, exactly as it played.
-- **Attention to detail.** New lighting, effects and controls, weighed against the original and tuned until
-  they feel like part of it.
+- **Extras that feel original.** New lighting, effects and controls that match the game's own look.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
