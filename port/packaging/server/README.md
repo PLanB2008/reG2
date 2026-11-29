@@ -16,8 +16,9 @@ the game.
 The package (`reG2-server-linux-x86_64.tar.gz`, for x86_64 with glibc 2.29 or later) holds `reg2-server`, the start
 script with the settings at its top, and `bin/`, the program.
 
-**The data files.** Install unshield (`sudo apt install unshield`, `sudo dnf install unshield` or
-`sudo pacman -S unshield`), then in the server's folder:
+**The data files.** If you already have them, copy the files at the top of your GTA2 `data` folder into a `data`
+folder next to `reg2-server`. Otherwise, here is an example that takes them out of the free release: install unshield
+(`sudo apt install unshield`, `sudo dnf install unshield` or `sudo pacman -S unshield`), then in the server's folder:
 
 ```bash
 # Download the free release's installer (346 MB)
@@ -50,7 +51,7 @@ rm -r gta2-tmp GTA2INSTALLER.exe
 ## Windows
 
 The package (`reG2-server-windows-x64.zip`, for Windows 10 or later) holds `reg2-server.bat`, the start script with
-the settings at its top, and `reg2-server.exe` with its DLLs, the program.
+the settings at its top, and `reg2-server.exe` with `SDL3.dll` and `OpenAL32.dll`, the program.
 
 **The data files.** Install the game (the free release's installer, or the reG2 game's own setup), then copy the files
 at the top of its `data` folder, not its subfolders, into a `data` folder next to `reg2-server.bat`. reG2's setup puts
@@ -60,13 +61,14 @@ them in `%APPDATA%\reG2\data`.
 
 **The firewall:** allow the server when Windows asks, on public networks too.
 
-**Updating:** replace `reg2-server.exe` and the DLLs with the new package's. Your `data` folder and the settings in
+**Updating:** replace `reg2-server.exe`, `SDL3.dll` and `OpenAL32.dll` with the new package's. Your `data` folder and the settings in
 `reg2-server.bat` stay.
 
 ## Open the port
 
 Players reach the server on UDP 27920: open it in the machine's firewall (above), in the provider's firewall for a
-VPS, and for a server at home forward it in the router to the server's machine.
+VPS, and for a server at home forward it in the router to the server's machine. Players open no port, unlike the
+original game's network play: only the server needs one.
 
 ## How players join
 
