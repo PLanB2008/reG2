@@ -220,7 +220,8 @@ bool Allowed(char c)
 }
 
 // The system's clipboard with the platform's shortcut (Ctrl, Cmd on macOS, held as the game's keys) and the C and V of
-// the keyboard's layout: copy, or paste as typed, the characters the field can't take left out. False for another key
+// the keyboard's layout: copy, or paste its first word as typed, the characters the field can't take left out. False
+// for another key
 bool Clipboard(int k, std::string& text, size_t maxLength)
 {
 #if defined(SDL_PLATFORM_APPLE)
@@ -233,7 +234,12 @@ bool Clipboard(int k, std::string& text, size_t maxLength)
         SDL_SetClipboardText(text.c_str());
     }
     char* clip = letter == 'V' ? SDL_GetClipboardText() : NULL;
-    for (const char* p = clip; p && *p && text.size() < maxLength; p++)
+    const char* p = clip;
+    while (p && isspace((unsigned char)*p))
+    {
+        p++;
+    }
+    for (; p && *p && !isspace((unsigned char)*p) && text.size() < maxLength; p++)
     {
         const char c = (char)toupper((unsigned char)*p);
         text += Allowed(c) ? std::string(1, c) : "";
