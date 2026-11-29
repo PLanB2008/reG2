@@ -22,14 +22,16 @@ const char kUsage[] =
     "A dedicated server (headless: no window, no dialog, no sound; errors go to stderr and reG2-server.log):\n"
     "  --server              needs data/fstyle.sty, nyc.gci, a .gxt and its maps' .mmp, .gmp, .sty, .scr\n"
     "  --port N              UDP port, 27920\n"
-    "  --map <mmp>           a multiplayer map in data/, downtown-6p\n"
-    "  --maps <mmp>,<mmp>    a rotation: a round on each in turn, the first instead of --map\n"
+    "  --map <mmp>           a map: data/<mmp>.mmp, by its file name (ls data/*.mmp)\n"
+    "  --maps <mmp>,<mmp>    a rotation: a round on each in turn, the first instead of --map. Without either,\n"
+    "                        every map in data/, by name (of the -2p to -6p .mmp of one map, the most players')\n"
     "  --players N           player slots (1-" NET_STR(NET_MAX_PLAYERS) ", " NET_STR(NET_MAX_PLAYERS) "), on every map: pick maps made for as many\n"
     "  --gametype 1-3        frags, points, tag\n"
     "  --fraglimit N         10 (a points game's is money: 10000)\n"
     "  --timelimit min       a round's time limit\n"
     "  --tickms N            the simulation step, 33\n"
     "  --police [stars]      police on (off by default), up to 1 star or 1-6\n"
+    "  --bots N              N bots on the server (hunter, soldier, rammer in turn); a person who joins takes one's place\n"
     "  --kit smg             every start and respawn: a machine gun with 50 shots and armour\n"
     "  --zoom N              every player's camera zoom, -5 (wider) to 5 (closer), the CAMERA ZOOM setting's steps; -1\n"
     "  --traffic N           ambient traffic cars per player, 16\n"
@@ -67,7 +69,7 @@ bool net::ParseOptions(std::vector<std::string>& args, NetOptions& o)
     // A server's options: an error without --server, so a single-player game never takes one (--traffic) or drops it
     static const char* const kServerOnly[] = {"--window", "--port", "--map", "--maps", "--minplayers", "--warmup", "--results",
                                               "--votes", "--rounds", "--players", "--gametype", "--fraglimit", "--timelimit",
-                                              "--tickms", "--interest", "--traffic", "--police", "--kit", "--zoom", "--packets", "--arena", "--seed",
+                                              "--tickms", "--interest", "--traffic", "--police", "--kit", "--zoom", "--packets", "--arena", "--bots", "--seed",
                                               "--ticks"};
     std::string serverOption;
     bool fragLimitGiven = false, interestGiven = false;
@@ -190,6 +192,18 @@ bool net::ParseOptions(std::vector<std::string>& args, NetOptions& o)
         else if (a == "--arena" && more)
         {
             sc.arena = SplitCommas(args[++i]);
+            o.bots = false;
+        }
+        else if (a == "--bots" && more)
+        {
+            // The arena's fighters in turn, for people to play against: the round flow stays on
+            static const char* const kFighters[] = {"hunter", "soldier", "rammer"};
+            sc.arena.clear();
+            for (int n = atoi(args[++i].c_str()), b = 0; b < n; b++)
+            {
+                sc.arena.push_back(kFighters[b % 3]);
+            }
+            o.bots = true;
         }
         else if (a == "--seed" && more)
         {

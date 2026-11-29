@@ -15,7 +15,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    #include <windows.h>
+#else
     #if !defined(__EMSCRIPTEN__)
         #include <execinfo.h>
     #endif
@@ -177,6 +179,13 @@ void OnFrame(void*)
     Phase("game frame");
 }
 
+void AfterTick()
+{
+    Phase("net after tick");
+    gClient->AfterTick();
+    Phase("game frame");
+}
+
 // A client that quits, or is stopped, leaves the server at once: else its slot stays taken until the server's timeout
 // (5-10 s), and a player joining meanwhile finds the server full. A server that ends tells its clients
 void LeaveServer()
@@ -235,6 +244,19 @@ void OnStopSignal(int sig)
 #endif
 }
 
+#if defined(_WIN32)
+// A console window closed (reg2-server.exe): the CRT makes SIGINT of Ctrl-C and Ctrl-Break only
+BOOL WINAPI OnConsoleClose(DWORD event)
+{
+    if (event != CTRL_CLOSE_EVENT)
+    {
+        return FALSE;
+    }
+    OnStopSignal(SIGTERM);
+    return TRUE;
+}
+#endif
+
 // Before any network game's start: what each end draws its random numbers from, and the log
 void NetworkSetup(bool server)
 {
@@ -270,6 +292,7 @@ void StartClientGame(const net::engine::NetworkGame& game)
     net::engine::StartNetworkGame(game);
     gTickMs = game.tickMs;
     net::engine::SetFrameHook(OnFrame, NULL);
+    gPortNetAfterTickHook = AfterTick;
     gPortNetFrameLoop = true; // frames at the display's rate, interpolated between the ticks
 }
 
@@ -296,6 +319,7 @@ int LeaveNetworkGame()
     gPortDrawNetStandings = NULL;
     net::engine::SetStandings(std::vector<net::engine::PlayerRow>(), 0);
     gPortNetFrameLoop = false;
+    gPortNetAfterTickHook = NULL;
     gWatching = false;
     net::engine::SetPaceUs(-1);
     PortRand::SetSoundSeparate(false);
@@ -429,7 +453,7 @@ int NetMain_Init(std::vector<std::string>& args)
             return -1;
         }
         // The round flow (session/round_flow.cpp): on unless the server plays its own bots (an arena: tests, training)
-        sc.rules.enabled = o.rounds.empty() ? sc.arena.empty() : o.rounds == "on";
+        sc.rules.enabled = o.rounds.empty() ? sc.arena.empty() || o.bots : o.rounds == "on";
         sc.rules.gameType = sc.game.gameType;
         sc.rules.fragLimit = sc.game.fragLimit;
         sc.rules.timeLimitMin = sc.game.timeLimitMin;
@@ -455,7 +479,9 @@ int NetMain_Init(std::vector<std::string>& args)
         atexit(LeaveServer);
         signal(SIGTERM, OnStopSignal);
         signal(SIGINT, OnStopSignal);
-#if !defined(_WIN32)
+#if defined(_WIN32)
+        SetConsoleCtrlHandler(OnConsoleClose, TRUE);
+#else
         signal(SIGHUP, OnStopSignal);
 #endif
     }
@@ -471,6 +497,7 @@ int NetMain_Init(std::vector<std::string>& args)
         net::engine::StartNetworkGame(game);
         gTickMs = game.tickMs;
         net::engine::SetPaceUs(0); // as fast as it runs
+        gPortNetAfterTickHook = AfterTick;
     }
     else
     {

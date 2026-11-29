@@ -210,8 +210,9 @@ rounds() {
   (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 exec "$BIN" --server --port $p --map mp1-6p --players 6 --timelimit 1 --results 5 \
     > "$OUT/rounds_server.log" 2>&1) &
   sleep 2
+  # The bots vote mp2-6p, the 4th of the maps by name
   for b in rammer soldier; do
-    (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 GTA2_NET_CHECKGRID=1 GTA2_NET_BOTMAP2=1 exec "$BIN" --connect 127.0.0.1:$p --name r_$b --bot $b \
+    (cd "$GAME" && GTA2_HEADLESS=1 GTA2_SPEED=4 GTA2_NET_CHECKGRID=1 GTA2_NET_BOTMAP2=4 exec "$BIN" --connect 127.0.0.1:$p --name r_$b --bot $b \
       > "$OUT/rounds_$b.log" 2>&1) &
   done
   sleep 18
@@ -284,7 +285,7 @@ throws() {
   # The blend off: what the client shows at a tick is its prediction of it, the server's state there to the bit. Its own
   # player drowned and electrocuted on its own at times (the server never has it). Its bot idle around the jacks: a car
   # entry of its own the server's test calls off would go on here
-  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_BOTIDLE=700:1200 GTA2_NET_THROWLOG=1 GTA2_NET_SFXLOG=1 GTA2_NET_SELFLOG=1 GTA2_NET_TESTLOCALPHASE=${own#,} GTA2_NET_BLEND=1 GTA2_NET_BLEND_FAR=1 GTA2_NET_BLEND_SELF=1 \
+  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_BOTIDLE=700:1200 GTA2_NET_THROWLOG=1 GTA2_NET_SFXLOG=1 GTA2_NET_SELFLOG=1 GTA2_NET_TESTLOCALPHASE=${own#,} GTA2_NET_SMOOTH_MS=0 GTA2_NET_BLEND_SELF=1 \
     exec "$BIN" --connect 127.0.0.1:$p --name c_watch --bot carhop --lag 60 --jitter 5 > "$OUT/throws_client.log" 2>&1) &
   sleep 60
   kill $(jobs -p) 2>/dev/null
@@ -371,7 +372,7 @@ peds() {
     --arena simple,simple > "$OUT/peds_server.log" 2>&1) &
   sleep 2
   # The blend off; the client drives into peds (its own predicted deaths, held for the server's)
-  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_PEDLOG=2 GTA2_NET_BLEND=1 GTA2_NET_BLEND_FAR=1 GTA2_NET_BLEND_SELF=1 \
+  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_PEDLOG=2 GTA2_NET_SMOOTH_MS=0 GTA2_NET_BLEND_SELF=1 \
     GTA2_NET_TESTLOCALPHASE=1720:3,1760:3 exec "$BIN" --connect 127.0.0.1:$p --name c_peds --bot carhop --lag 60 --jitter 5 > "$OUT/peds_client.log" 2>&1) &
   sleep 60
   kill $(jobs -p) 2>/dev/null
@@ -430,7 +431,7 @@ shots() {
   (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_SHOTLOG=1 GTA2_NET_TESTARM=2:50,5:30,4:30 GTA2_NET_TESTSHOT=${list#,} exec "$BIN" --server --port $p \
     --map mp1-6p --players 6 --arena soldier,simple > "$OUT/shots_server.log" 2>&1) &
   sleep 2
-  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_SHOTLOG=1 GTA2_NET_TESTGHOSTSHOT=900 GTA2_NET_COMPARE=1 GTA2_NET_BLEND=1 GTA2_NET_BLEND_FAR=1 GTA2_NET_BLEND_SELF=1 \
+  (cd "$GAME" && GTA2_HEADLESS=1 GTA2_NET_SHOTLOG=1 GTA2_NET_TESTGHOSTSHOT=900 GTA2_NET_COMPARE=1 GTA2_NET_SMOOTH_MS=0 GTA2_NET_BLEND_SELF=1 \
     exec "$BIN" --connect 127.0.0.1:$p --name c_shots --bot human:fight --lag 60 --jitter 5 > "$OUT/shots_client.log" 2>&1) &
   sleep 50
   kill $(jobs -p) 2>/dev/null

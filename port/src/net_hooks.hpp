@@ -26,9 +26,12 @@ extern void (*gPortSpriteFreedHook)(Sprite*);
 // While the game waits for its next step: the netcode's polling, so a ping is answered at once and neither a step nor
 // a frame wait adds to the round trip
 extern void (*gPortIdleHook)();
-// A network client's: reG2's frame loop runs its game (winmain.cpp), the netcode's frame hook after each step and
-// frames drawn in between; a server and a replay run the original's, a step then a frame
+// A network client's: reG2's frame loop runs its game (winmain.cpp), frames drawn between the steps; a server and a
+// replay run the original's, a step then a frame
 extern bool gPortNetFrameLoop;
+// A network client's, live or replayed: its step is the netcode's frame hook, the tick, then this, before any draw.
+// NULL (a server): the tick, then the hook
+extern void (*gPortNetAfterTickHook)();
 // A network game's time between two steps in microseconds, apart from the step's game length (GetFrameDurationMs): a
 // client's pacing, 0 for a replay (no waiting); negative: the step's length
 extern s32 gPortNetPaceUs;
@@ -152,9 +155,11 @@ extern bool (*gPortPedMayGo)(Ped* pPed);
 // network client, which runs its map script's level start for what only shows or sounds here (the server runs the rest)
 extern bool (*gPortScriptCommandRuns)(u16 type);
 // The frontend's network page (port/net/menu.cpp): set up after the game's own (SetupMenuStringsOptionsElements),
-// and its input taken first (UpdatePageFromUserInput: true, the game's handling is skipped)
+// and its input taken first (UpdatePageFromUserInput: true, the game's handling is skipped), then drawn over after the game
+// drew it (its pictures)
 extern void (*gPortFrontendSetup)(Frontend* pFrontend);
 extern bool (*gPortFrontendInput)(Frontend* pFrontend);
+extern void (*gPortFrontendDraw)(Frontend* pFrontend);
 // winmain.cpp, a network game over: the frontend page to go back to (a client that left), or -1 (the game's own)
 extern int (*gPortLeaveNetworkGame)();
 extern void (*gPortDrawOverlay)(); // drawn last in Game::Draw; NULL unless the netcode draws over the frame

@@ -25,8 +25,8 @@ def parse(path):
                 shots[int(f[4])] = dict(tick=int(f[3]), model=int(f[5]), owner=int(f[6]), x=float(f[7]), y=float(f[8]), dist=float(f[9]))
             elif kind == "shot-":
                 ends[int(f[4])] = int(f[3])
-            elif kind in ("moves", "resp", "corr"):
-                last[(kind, f[4])] = [int(v) for v in f[5:]]
+            elif kind in ("moves", "resp", "corr", "off"):
+                last[(kind, f[4])] = [float(v) for v in f[5:]] if kind == "off" else [int(v) for v in f[5:]]
             elif kind == "synced":
                 last[("synced",)] = [int(f[4])]
             continue
@@ -79,7 +79,7 @@ def measure(out):
     sdeaths = {i: [(t, ms) for t, ms, st, new in ev if st == 2 and not new] for i, ev in by_id(srv["life"]).items()}
     a = {k: [] for k in ("dp", "dped", "dpms", "dpedms", "own", "remote", "burst_own", "burst_remote", "kd_p", "kd_ped", "up_p", "up_ped")}
     c = dict(minutes=0.0, missed=0, false=0, undone=0, ghost_own=0, ghost_remote=0, short=0, own=0, remote=0, resp=[], respcar=[],
-             corr={}, mv={}, rb=[], ping=[])
+             corr={}, mv={}, off={}, rb=[], ping=[])
     for path in sorted(glob.glob(os.path.join(out, "client_*.log"))):
         cl = parse(path)
         if cl["slot"] is None or ("synced",) not in cl["last"]:
@@ -158,6 +158,8 @@ def measure(out):
                 c["mv"][key[1]] = add(c["mv"].get(key[1]), v)
             elif key[0] == "corr":
                 c["corr"][key[1]] = add(c["corr"].get(key[1]), v)
+            elif key[0] == "off":
+                c["off"][key[1]] = add(c["off"].get(key[1]), v)
             elif key[0] == "resp":
                 c["resp" if key[1] == "foot" else "respcar"].append(v)
                 if key[1] in ("carfwd", "carturn"):
@@ -200,6 +202,19 @@ def table(outs):
             return "%s >0.25, %s >1 (%d in all)" % (per_min(v[1], c), per_min(v[2], c), v[0])
         return f
 
+    # Drawn off the game's place (blocks): mean and p95 over the frames, and ticks behind along the motion
+    def off(kind):
+        def f(a, c, s):
+            v = c["off"].get(kind)
+            if not v or not v[0]:
+                return "-"
+            n, bins = v[0], v[6:]
+            p95 = next(i for i in range(len(bins)) if sum(bins[:i + 1]) >= 0.95 * n)
+            return "mean %.3f, p95 %.2f, %.2f ticks behind (%.0f ms); standing, drawn sliding %.1f%% of %d" % (
+                v[1] / n, (p95 + 1) / 50.0, v[3] / v[2] if v[2] else 0, TICK_MS * v[3] / v[2] if v[2] else 0,
+                100.0 * v[5] / v[4] if v[4] else 0, v[4])
+        return f
+
     def rb(a, c, s):
         if not c["rb"]:
             return "-"
@@ -220,6 +235,8 @@ def table(outs):
     row("1 knock-downs up again pl/peds", lambda a, c, s: "%d / %d" % (len(a["up_p"]), len(a["up_ped"])))
     for kind in ("own_player", "own_car", "players", "cars", "peds"):
         row("2 drawn jumps, " + kind, mv(kind))
+    row("2 drawn off the game, players", off("players"))
+    row("2 drawn off the game, cars", off("cars"))
     row("2 corrections, others in view", corr("others"))
     row("2 players placed in view (respawns)", corr("placed"))
     row("3 corrections, own player+car", corr("self"))

@@ -1,16 +1,21 @@
 // port/net (port/docs/netcode.md, "Playing"): a network page in the game's frontend. The main menu gets
-// "Network game" (between options and quit); its page takes a server's address and a name, and joins in the
+// "Multiplayer" with a BETA tag (between options and quit); its page takes a server's address and a name, and joins in the
 // background (NetMenu_Join, NetMenu_Poll: the menu runs on meanwhile). Once the server welcomes us the network game is
 // set up as the command line's --connect does, and the frontend boots it as it boots a level (Booting_Map_2), with
 // the game's own network start filling in the session (Start_NetworkGame). The page is one of the frontend's
 // unused ones (13); the game draws it, this file takes its input (gPortFrontendInput) and writes its labels. The
-// address and the name are kept in gta2_registry.ini, beside the game's own network settings.
+// address and the name are kept in gta2_registry.ini, beside the game's own network settings. The page also links to
+// the GTA MP Discord, where players meet, and says network play is a work in progress.
 #include "net_main.hpp"
 #include "port/src/net_hooks.hpp"
+#include "port/src/options_menu.hpp"
+#include "port/src/prompts.hpp"
+#include "port/src/settings.hpp"
 #include "Source/Draw.hpp"
 #include "Source/Frontend.hpp"
 #include "Source/SoundObject.hpp"
 #include "Source/winmain.hpp"
+#include <SDL3/SDL.h>
 #include <ctype.h>
 #include <dinput.h>
 #include <string>
@@ -25,17 +30,27 @@ namespace
 {
 const u16 kPage = MENUPAGE_13; // 12 is the options's (port/src/options_menu.cpp)
 const u16 kNoTarget = 268; // an ENTERABLE option's target the game does nothing for (UpdatePageFromUserInput)
-const int kStatusLines = 6; // the status's lines, under the options down to the bottom (a refusal names two builds)
-const s16 kStatusY = 350;
+// The status's lines in the small font, under the options down to Discord's line: room for the longest, a refusal
+// naming two builds or no answer from a long address
+const int kStatusLines = 10;
+const s16 kStatusY = 335;
+const s32 kStatusBottom = 452;
+const int kWarning = kStatusLines; // the element after the status's lines
+const char* const kDiscordUrl = "https://discord.gg/BTdbHvQWsd";
+const char* const kDiscordText = "Play with us on Discord";
+// Discord's line at the bottom, left of the Rockstar logo, in the small font: its key, then its text
+const f32 kDiscordX = 300;
+const s16 kDiscordY = 456;
 enum
 {
     kAddress,
     kName,
     kJoin,
+    kDiscord,
     kOptions
 };
 
-std::string gAddress, gName, gStatus; // the address: the last one joined, none the first time
+std::string gAddress = "37.120.165.27", gName, gStatus; // the address: the last one joined, the public server the first time
 int gEditing = -1; // the field being typed into (kAddress, kName), or -1
 std::string gBefore; // the field as it was: Esc gives it back
 bool gJoining;
@@ -86,30 +101,49 @@ void SetText(wchar_t* out, const std::string& text)
     out[n] = 0;
 }
 
-// The status in lines that fit right of the picture, and left of the Rockstar logo near the bottom; what doesn't fit
-// is left out
+// The status in lines that fit right of the picture, left of the Rockstar logo near the bottom and above Discord's line,
+// a word wider than a line (an address) cut where it stops fitting; what doesn't fit is left out
 std::vector<std::string> StatusLines(const std::string& text, u16 font)
 {
+    auto width = [font](const std::string& line) {
+        wchar_t wide[50];
+        SetText(wide, line);
+        return Frontend::GetMaxTextWidth(wide, font);
+    };
     std::vector<std::string> lines(1);
     const s32 height = GetLineSpacingFromFontType(font);
     size_t at = 0;
-    while (at < text.size())
+    std::string word;
+    while (at < text.size() || !word.empty())
     {
-        const size_t space = text.find(' ', at);
-        const std::string word = text.substr(at, space == std::string::npos ? std::string::npos : space - at);
-        at = space == std::string::npos ? text.size() : space + 1;
-        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
-        wchar_t wide[50];
-        SetText(wide, longer);
+        if (word.empty())
+        {
+            const size_t space = text.find(' ', at);
+            word = text.substr(at, space == std::string::npos ? std::string::npos : space - at);
+            at = space == std::string::npos ? text.size() : space + 1;
+            continue;
+        }
         const s32 y = kStatusY + (s32)(lines.size() - 1) * height;
         const s32 room = y + height > 400 ? 250 : 330; // the logo: x 560 and on, from y 400
-        if (lines.back().empty() || Frontend::GetMaxTextWidth(wide, font) <= room)
+        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
+        if (width(longer) <= room)
         {
             lines.back() = longer;
+            word.clear();
         }
-        else if ((int)lines.size() < kStatusLines)
+        else if (lines.back().empty())
         {
-            lines.push_back(word);
+            size_t n = word.size() - 1;
+            while (n > 1 && width(word.substr(0, n)) > room)
+            {
+                n--;
+            }
+            lines.back() = word.substr(0, n);
+            word.erase(0, n);
+        }
+        else if ((int)lines.size() < kStatusLines && y + 2 * height <= kStatusBottom)
+        {
+            lines.push_back("");
         }
         else
         {
@@ -202,7 +236,13 @@ void Refresh(Frontend* pFrontend)
     SetText(page.mOptionsArray[kAddress].mOptionNameStr, "Address   " + gAddress + (gEditing == kAddress && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kName].mOptionNameStr, "Name   " + gName + (gEditing == kName && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kJoin].mOptionNameStr, gJoining ? "Connecting..." : "Join game");
-    const std::vector<std::string> lines = StatusLines(gStatus, page.mElementsArray[0].mFontType);
+    page.mOptionsArray[kDiscord].mOptionNameStr[0] = 0; // the selected font is the normal one's size: drawn by DrawPage
+    std::string status = gStatus;
+    for (char& c : status)
+    {
+        c = c == '-' ? ' ' : c; // the small font has no '-' (as the start menu's version)
+    }
+    const std::vector<std::string> lines = StatusLines(status, page.mElementsArray[0].mFontType);
     for (int i = 0; i < kStatusLines; i++)
     {
         SetText(page.mElementsArray[i].mElementNameStr, i < (int)lines.size() ? lines[i] : "");
@@ -226,20 +266,35 @@ void StartGame(Frontend* pFrontend)
 
 void Setup(Frontend* pFrontend)
 {
-    // The main menu: "Network game" after options, quit moved down a line
+    // The main menu: "Multiplayer" after options, quit moved down a line
     MenuPage& main = pFrontend->mMenuPagesArray[MENUPAGE_START_MENU];
     main.mOptionsArray[3] = main.mOptionsArray[2];
     main.mOptionsArray[3].mYPos += 20;
     main.mOptionStates[3] = main.mOptionStates[2];
     MenuItem& item = main.mOptionsArray[2];
-    SetText(item.mOptionNameStr, "Network game");
+    const wchar_t* pName = PortSettings::Translate(L"MULTIPLAYER");
+    size_t n = 0;
+    for (; pName[n] && n < 49; n++)
+    {
+        item.mOptionNameStr[n] = pName[n];
+    }
+    item.mOptionNameStr[n] = 0;
     item.mMenuPageTarget = kPage;
     main.mNumberOfOptions = 4;
+    // BETA after it, as the build without network play has SOON (port/src/options_menu.cpp)
+    MenuElement& beta = main.mElementsArray[main.mNumberOfElements++];
+    beta.mElementType = STRING_TEXT_1;
+    SetText(beta.mElementNameStr, "Beta");
+    beta.mXpos = item.mXPos + Frontend::GetMaxTextWidth(item.mOptionNameStr, pFrontend->mNormalFont) + 10;
+    beta.mYpos = item.mYPos + 3;
+    beta.mIsItDisplayed = 1;
+    beta.mFontType = gFrontendFont7;
+    beta.mFontPalette = 15; // the small font's yellow
 
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     page.mNumberOfOptions = kOptions;
     // Where the main menu's and the play page's are: right of the picture, on the black
-    const s16 ys[kOptions] = {250, 270, 310};
+    const s16 ys[kOptions] = {250, 270, 300, kDiscordY};
     for (int i = 0; i < kOptions; i++)
     {
         page.mOptionsArray[i].mOptionType = ENTERABLE_1;
@@ -249,16 +304,23 @@ void Setup(Frontend* pFrontend)
     }
     page.mCurrentOptionIdx = kJoin;
     page.mDefaultOptionIdx = kJoin;
-    page.mNumberOfElements = kStatusLines;
+    page.mNumberOfElements = kStatusLines + 1;
     for (int i = 0; i < kStatusLines; i++)
     {
         MenuElement& status = page.mElementsArray[i];
         status.mElementType = STRING_TEXT_1;
         status.mXpos = 300;
-        status.mYpos = (s16)(kStatusY + i * GetLineSpacingFromFontType(pFrontend->mNormalFont));
-        status.mFontType = pFrontend->mNormalFont;
+        status.mYpos = (s16)(kStatusY + i * GetLineSpacingFromFontType(gFrontendFont7));
+        status.mFontType = gFrontendFont7;
         status.mFontPalette = 0xFFFF;
     }
+    MenuElement& warning = page.mElementsArray[kWarning];
+    warning.mElementType = STRING_TEXT_1;
+    warning.mXpos = 300;
+    warning.mYpos = 225;
+    warning.mFontType = gFrontendFont7;
+    warning.mFontPalette = 15; // the small font's yellow
+    SetText(warning.mElementNameStr, "Network play is a work in progress");
     static bool loaded;
     if (!loaded)
     {
@@ -273,6 +335,47 @@ void Setup(Frontend* pFrontend)
         c = (char)toupper((unsigned char)c);
     }
     Refresh(pFrontend);
+}
+
+// Discord's line: its key's size, where its text starts and the box the pointer selects it in
+struct DiscordLine
+{
+    f32 mKeySize;
+    f32 mTextX;
+    f32 mRight;
+    f32 mMiddle;
+    wchar_t mText[50];
+};
+
+DiscordLine Discord()
+{
+    DiscordLine line;
+    SetText(line.mText, kDiscordText);
+    line.mKeySize = PortPrompts::Available() ? PortPrompts::Size(10) : 0;
+    line.mTextX = kDiscordX + (line.mKeySize > 0 ? PortPrompts::Width(PortPrompts::kDiscord, line.mKeySize) + 5 : 0);
+    line.mRight = line.mTextX + Frontend::GetMaxTextWidth(line.mText, gFrontendFont7);
+    line.mMiddle = kDiscordY + 8.0f; // the small font's letters: from 4 to 12 under its y
+    return line;
+}
+
+// Pointing at Discord's line selects it, a click enters it, as the other options (OriginalPageMouse)
+void DiscordPointer(Frontend* pFrontend, MenuPage& page)
+{
+    f32 x;
+    f32 y;
+    bool clicked;
+    const DiscordLine line = Discord();
+    if (!PortOptionsMenu::PagePointer(&x, &y, &clicked) || x < kDiscordX - 4 || x >= line.mRight + 4 || y < line.mMiddle - 10 ||
+        y >= line.mMiddle + 10)
+    {
+        return;
+    }
+    if (page.mCurrentOptionIdx != kDiscord)
+    {
+        page.mCurrentOptionIdx = kDiscord;
+        snd1.mObjectType = 2;
+    }
+    pFrontend->mReturnPressed = pFrontend->mReturnPressed || clicked;
 }
 
 bool Input(Frontend* pFrontend)
@@ -297,7 +400,7 @@ bool Input(Frontend* pFrontend)
     {
         return false;
     }
-    pFrontend->mMenuScreen = Options_0; // the main menu's picture for "Network game" (the game's: a level's)
+    pFrontend->mMenuScreen = Options_0; // the main menu's picture for "Multiplayer" (the game's: a level's)
     bool pressed[256];
     for (int k = 0; k < 256; k++)
     {
@@ -306,6 +409,10 @@ bool Input(Frontend* pFrontend)
         gPrevKeys[k] = pFrontend->mKeys[k];
     }
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
+    if (!gJoining && gEditing < 0)
+    {
+        DiscordPointer(pFrontend, page);
+    }
     bool handled = true;
     if (gJoining)
     {
@@ -342,6 +449,11 @@ bool Input(Frontend* pFrontend)
             gEditing = option;
             gBefore = Field(option);
         }
+        else if (option == kDiscord)
+        {
+            SDL_Log("Network page: opening %s", kDiscordUrl);
+            gStatus = SDL_OpenURL(kDiscordUrl) ? "opening discord in your browser" : "couldn't open a browser";
+        }
         else if (gAddress.empty() || gName.empty())
         {
             gStatus = gAddress.empty() ? "type the server's address" : "type a name";
@@ -358,7 +470,7 @@ bool Input(Frontend* pFrontend)
     else if (pFrontend->mEscapePressed)
     {
         pFrontend->ChangeMenuPage(MENUPAGE_START_MENU);
-        pFrontend->mMenuScreen = Options_0; // "Network game" still chosen there
+        pFrontend->mMenuScreen = Options_0; // "Multiplayer" still chosen there
         snd1.mObjectType = 6;
     }
     else
@@ -367,6 +479,27 @@ bool Input(Frontend* pFrontend)
     }
     Refresh(pFrontend);
     return handled;
+}
+// Over the page the game drew: Discord's line, red when chosen as the selected options
+void DrawPage(Frontend* pFrontend)
+{
+    if (pFrontend->mCurrentPageIdx != kPage)
+    {
+        return;
+    }
+    DiscordLine line = Discord();
+    if (line.mKeySize > 0)
+    {
+        PortPrompts::Draw(PortPrompts::kDiscord, kDiscordX, line.mMiddle, line.mKeySize, 0xFFFFFF, false);
+    }
+    if (pFrontend->mMenuPagesArray[kPage].mCurrentOptionIdx == kDiscord)
+    {
+        DrawString(line.mText, (s32)line.mTextX, kDiscordY, gFrontendFont7, 1, palette_types_enum::font_remaps_8, 10, 0, 0);
+    }
+    else
+    {
+        DrawStringDefaultPalette(line.mText, (s32)line.mTextX, kDiscordY, gFrontendFont7, 1);
+    }
 }
 } // namespace
 
@@ -384,4 +517,5 @@ void NetMenu_Install()
 {
     gPortFrontendSetup = Setup;
     gPortFrontendInput = Input;
+    gPortFrontendDraw = DrawPage;
 }

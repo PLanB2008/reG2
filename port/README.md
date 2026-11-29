@@ -249,7 +249,7 @@ After a stall the game catches up at most 4 steps before the next frame, then dr
 ## Network game
 
 Client/server multiplayer for up to 10 players on the game's multiplayer maps (made for 6) and others, in place of the original's
-DirectPlay game ([docs/netcode.md](docs/netcode.md)). NETWORK GAME in the start menu joins a server; from a game folder (macOS:
+DirectPlay game ([docs/netcode.md](docs/netcode.md)). MULTIPLAYER (BETA) in the start menu joins a server; from a game folder (macOS:
 `reg2.app/Contents/MacOS/reg2`):
 
 ```bash
@@ -258,9 +258,8 @@ DirectPlay game ([docs/netcode.md](docs/netcode.md)). NETWORK GAME in the start 
 ./reg2 --connect 127.0.0.1 --name bot1 --bot hunter    # a bot
 ```
 
-To play over the internet the host runs the server, forwards UDP 27920 to its machine in its router, lets it through its
-firewall and gives the others its public address ([docs/netcode.md](docs/netcode.md#hosting-a-game), "Hosting a game"; on a
-LAN, its LAN address). Everyone needs the same reG2 build and game data.
+To host a server, see the [dedicated server's guide](packaging/server/README.md). Everyone needs the same reG2 build and
+game data.
 
 `ctest --test-dir <build folder> -L net` runs the netcode's unit tests (`-DGTA2_GAME=OFF` configures only those, without
 SDL3), and `BUILD=<build folder> GAME=<game folder> net/scripts/net_check.sh` servers and bot clients on this machine
@@ -326,7 +325,9 @@ libbink is linked statically, so the LGPL asks that its users can rebuild the ga
 the port's source, which holds it, is public, and the packages carry its licence.
 
 The key and button pictures (`resources/prompts_*.png`, made by `resources/prompts_atlas.py`) are from
-[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0).
+[Gamepad UI / Controller Prompts Pack](https://greatdocbrown.itch.io/gamepad-ui) by greatdocbrown (CC0), but for the
+Discord key: [Social Media Icon - Pixel Art](https://megacrash.itch.io/social-media-icon-pixel-art) by megacrash (CC0),
+in Discord's colours.
 
 ### Setup libraries
 
@@ -399,6 +400,9 @@ The releases are 64-bit:
   (`flatpak install --user reG2-x86_64.flatpak` fetches the runtime from Flathub). It needs no
   access to the files: the setup's choosers go through the desktop portal, and the game's data goes to
   `~/.var/app/<app id>/data/reG2/`.
+- Dedicated server: `reG2-server-linux-x86_64.tar.gz`, the portable package's `bin/` with a start script and
+  its manual, `packaging/server/README.md`; `reG2-server-windows-x64.zip`, the Windows exe with
+  the console subsystem as `reg2-server.exe`, a `.bat` and the same manual (`packaging/server_package.sh`).
 - macOS: `reG2-macos.dmg`, with a universal `reG2.app` (arm64 and x86_64; SDL 3 and OpenAL Soft in
   `Contents/Frameworks`) for macOS 11 and later, built on GitHub's Intel macOS runner (`packaging/macos_app.sh`).
   The app is signed ad hoc, not notarized: the first start needs a right click, Open (or

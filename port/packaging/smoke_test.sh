@@ -4,12 +4,27 @@
 # as root in a clean Debian, Ubuntu or Arch Linux container, then starts the game without its data: with SDL's
 # dummy video driver the setup finds no data and quits. With a GTA2 folder (read-only is fine), the setup
 # installs the game from it, then the game plays 30 seconds under Xvfb, with the sound written to a file.
+# The server package (reG2-server-linux-<arch>.tar.gz) has a test of its own, below.
 set -eu
 PKG=$(readlink -f "$1")
 GAME=${2:+$(readlink -f "$2")}
 T=$(mktemp -d)
 export DEBIAN_FRONTEND=noninteractive
 case $PKG in *i686*) I386=1 ;; *) I386= ;; esac
+
+# The dedicated server, with no library installed: its help, and without game data a clear error.
+case $PKG in *-server-*)
+    tar -xzf "$PKG" -C "$T"
+    S=$(echo "$T"/reG2-server-*)
+    "$S/reg2-server" --help | grep -q -- --server
+    rc=0
+    "$S/reg2-server" 2> "$T/server.err" || rc=$?
+    cat "$T/server.err"
+    [ $rc = 1 ]
+    grep -q "Server: no data/fstyle.sty in $S" "$T/server.err"
+    echo "smoke test passed ($T)"
+    exit 0
+esac
 
 if command -v apt-get > /dev/null; then
     # Debian 11 has moved to the archive, as in sysroot.sh.

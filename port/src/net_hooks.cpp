@@ -7,6 +7,7 @@ void (*gPortSpriteMovedHook)(Sprite*);
 void (*gPortSpriteFreedHook)(Sprite*);
 void (*gPortIdleHook)();
 bool gPortNetFrameLoop;
+void (*gPortNetAfterTickHook)();
 s32 gPortNetPaceUs = -1;
 bool gPortNoDraw;
 
@@ -39,6 +40,7 @@ bool (*gPortPedMayGo)(Ped* pPed);
 bool (*gPortScriptCommandRuns)(u16 type);
 void (*gPortFrontendSetup)(Frontend* pFrontend);
 bool (*gPortFrontendInput)(Frontend* pFrontend);
+void (*gPortFrontendDraw)(Frontend* pFrontend);
 int (*gPortLeaveNetworkGame)();
 void (*gPortDrawOverlay)();
 bool (*gPortDrawNetStandings)();

@@ -136,14 +136,15 @@ bool net::engine::Restorable(const SavedWorld& in)
 
 void net::engine::RestoreGame(const SavedWorld& in)
 {
-    // The sound's channel bookkeeping (its sample queues and the channels' samples) mirrors the mixer, which isn't
-    // rolled back (world.cpp): it stays as it is. Restored, a loop started since the snapshot's tick (a machine gun)
-    // played on with nothing left to stop it. Its audio entities, which follow game objects, are restored.
-    const size_t from = offsetof(sound_obj, msQueueSample), to = offsetof(sound_obj, mUnused1440);
-    static unsigned char sLive[offsetof(sound_obj, mUnused1440) - offsetof(sound_obj, msQueueSample)];
-    unsigned char* channels = (unsigned char*)&gSound_obj + from;
-    memcpy(sLive, channels, to - from);
-    const u8 active = gSound_obj.mnActiveSamples;
+    // The sound's settings (the SFX and music volumes, 3D sound) and its channel bookkeeping (its sample queues and the
+    // channels' samples) are this machine's and mirror the mixer, which isn't rolled back (world.cpp): they stay as they
+    // are. Restored, a volume changed in the pause menu would go back to the old one for good, and a loop started since the
+    // snapshot's tick (a machine gun) played on with nothing left to stop it. Its audio entities, which follow game
+    // objects, are restored.
+    const size_t to = offsetof(sound_obj, mUnused1440);
+    static unsigned char sLive[offsetof(sound_obj, mUnused1440)];
+    unsigned char* channels = (unsigned char*)&gSound_obj;
+    memcpy(sLive, channels, to);
     // So do the radios, from the car radio's stations (mRadioEmitters) on: a resimulation runs no sound, so the saves
     // would hold the radio's state from before the player got in, and the car radio would start again on another station
     // every tick; and every correction would start the police radio's call again over itself
@@ -159,9 +160,8 @@ void net::engine::RestoreGame(const SavedWorld& in)
     {
         gGame_0x40->SetScreenSize(screenW, screenH);
     }
-    memcpy(channels, sLive, to - from);
+    memcpy(channels, sLive, to);
     memcpy((unsigned char*)&gSound_obj + radio, sRadio, sizeof(sRadio));
-    gSound_obj.mnActiveSamples = active;
     RestoreReplicas(in.mImpl->replicas);
     ResimFrom(in.tick);
 }

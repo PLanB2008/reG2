@@ -32,13 +32,13 @@ Build the port (`../README.md`), then from the game folder (or with `GTA2_DIR` p
 ```
 
 On macOS the program is `reg2.app/Contents/MacOS/reg2`. Without `--server` or `--connect` the game starts at its frontend,
-where **Network game** joins a server (below). The command line (`port/net/cmdline.cpp` lists every option):
+where **Multiplayer** joins a server (below). The command line (`port/net/cmdline.cpp` lists every option):
 
 | | Options |
 |---|---|
-| Server | `--port` (27920), `--map <data/*.mmp>` (downtown-6p), `--maps a,b,c` (a rotation), `--players N` (1-10, 10: every map's slots), `--gametype 1-3` (frags, points, tag), `--fraglimit` (frags, 10; a points game's is money, 10000 as the original lobby's), `--timelimit` (minutes), `--tickms`, `--police [stars]` (off by default, as the lobby; up to the game's 1 star, or 1-6), `--traffic N` (ambient cars per player, 16), `--packets N` (a snapshot's parts at most, 4), `--interest blocks` (24 at zoom 0, scaled with `--zoom`: 27), `--zoom N` (every player's camera zoom, -5 to 5 as CAMERA ZOOM, -1) |
+| Server | `--port` (27920), `--map <data/*.mmp>`, `--maps a,b,c` (a rotation; without either, every map of `data/` in turn by name, one `.mmp` of those sharing a `.gmp` and a `.sty`, the one made for the most players: the original's -2p to -6p of one map), `--players N` (1-10, 10: every map's slots), `--gametype 1-3` (frags, points, tag), `--fraglimit` (frags, 10; a points game's is money, 10000 as the original lobby's), `--timelimit` (minutes), `--tickms`, `--police [stars]` (off by default, as the lobby; up to the game's 1 star, or 1-6), `--traffic N` (ambient cars per player, 16), `--packets N` (a snapshot's parts at most, 4), `--interest blocks` (24 at zoom 0, scaled with `--zoom`: 27), `--zoom N` (every player's camera zoom, -5 to 5 as CAMERA ZOOM, -1) |
 | Round flow | `--minplayers N` (2), `--warmup s` (60), `--results s` (15), `--votes start,map,kick` (or `none`), `--rounds on\|off` |
-| Arena | `--arena brain,...` (bots on the server itself), `--ticks N` (the result printed and the server ended at tick N), `--seed N` |
+| Arena | `--bots N` (N bots on the server for people to play against: hunter, soldier, rammer in turn, with the round flow), `--arena brain,...` (bots on the server itself, without the round flow unless `--rounds on`), `--ticks N` (the result printed and the server ended at tick N), `--seed N` |
 | Client | `--connect host[:port]`, `--name`, `--bot [brain]` (simple, carhop, pulse, rammer, soldier, hunter, `nn:<file>`), `--replay <file>` (a client's recording, or a server's: that server again, "Recordings") |
 | Either end | `--lag ms`, `--jitter ms`, `--loss %`, `--lossburst N`, `--spike ms:on:every`: a link conditioner on this end's sends (losses in bursts of N on average; ms more delay for `on` s every `every` s); `--mtu N`: the link's MTU (IP packets, 1280 by default, which fits the VPNs people play over: Tailscale 1280, WireGuard 1420, Hamachi 1404; 1428 the most) |
 | Any | `--data <folder>` (the game folder, or its `data/`: else `GTA2_DIR`...), `--help` |
@@ -119,7 +119,7 @@ a join is turned away otherwise, with what differs on the network page (and prin
    LAN address), and its firewall lets it in: Windows asks the first time the server starts (allow it on private and,
    for players from the internet, public networks), Linux firewalls need a rule (`ufw allow 27920/udp`). The address to
    give the others is the router's public address (what a "what is my IP" page shows); no NAT traversal or UPnP yet.
-3. **The others** join with the network page (start menu, **Network game**: the address, a name, **Join game**) or
+3. **The others** join with the network page (start menu, **Multiplayer**: the address, a name, **Join game**) or
    `./reg2 --connect <address>`, with `:<port>` after the address for another port.
 
 On a LAN nobody forwards anything: the others join at the host's LAN address (`ip addr`, `ipconfig`: 192.168.x.y), the
@@ -127,52 +127,33 @@ host's firewall still letting UDP 27920 in. A player whose name is taken, empty 
 one the server gives ("PLAYER 2"). A server that ends (its window closed, Ctrl-C, a stop signal) tells its players, who
 go back to the network page with "the server closed"; one started again starts a new game, which they join again.
 
-### A dedicated server on a Linux VPS
+### A dedicated server
 
-A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
-a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
-with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. `reg2 --help` lists
-the options.
+The release's `reG2-server-linux-x86_64.tar.gz` and `reG2-server-windows-x64.zip` are the program with a start script
+and a short manual, [`../packaging/server/README.md`](../packaging/server/README.md): the data files, the first start,
+the port to open, the settings and troubleshooting. The details behind it:
 
-- **The program**: the portable `reG2-linux-x86_64.tar.gz` (extract it, run `./reg2 --server ...`; it needs glibc 2.29
-  or later and none of the desktop libraries its README lists) or the AppImage (`./reG2-x86_64.AppImage --server ...`,
-  with `--appimage-extract-and-run` before `--server` where FUSE is missing). The client and the server must be the same
-  build.
+- A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
+  a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
+  with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. It needs glibc 2.29
+  or later and none of the desktop libraries the game's README lists. The AppImage works too
+  (`./reG2-x86_64.AppImage --server ...`, with `--appimage-extract-and-run` before `--server` where FUSE is missing).
 - **The data**: a server reads only `data/fstyle.sty`, `data/nyc.gci`, a language's `.gxt` (`data/e.gxt`) and, for each
-  map it plays, `data/<map>.mmp` and the `.gmp`, `.sty` and `.scr` files it names (without a rotation the vote offers
-  the six multiplayer maps whose files are there). No audio, music, movie, frontend images, keyboard files or attract
-  mode replays. The top-level files of an installed game's `data/` are all it needs, about 35 MB:
-  `rsync -a --exclude='*/' ~/.local/share/reG2/data/ vps:/srv/reg2/data/`.
+  map it plays, `data/<map>.mmp` and the `.gmp`, `.sty` and `.scr` files it names (without `--maps` or `--map`, every map of
+  `data/`). No audio, music, movie, frontend images, keyboard files or attract
+  mode replays: the top-level files of an installed game's `data/`, about 35 MB.
 - **Where**: `--data /srv/reg2` (the folder holding `data/`, or `data/` itself) or `GTA2_DIR=/srv/reg2`; else the
   current folder, the program's, then `~/.local/share/reG2/`. A missing file is named with the folder it was looked
   for in. The server writes `player/` and `test/` there.
-- **The firewall**: UDP 27920 (or `--port`) in: `ufw allow 27920/udp`, or the provider's own firewall.
-
-A systemd unit, `/etc/systemd/system/reg2.service` (`systemctl enable --now reg2`, `journalctl -u reg2` for its log):
-
-```ini
-[Unit]
-Description=reG2 dedicated server
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=reg2
-ExecStart=/opt/reg2/reg2 --server --data /srv/reg2 --maps downtown-6p,mp1-6p,industrial-6p --players 6
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
 
 ## Playing
 
-**Joining from the frontend.** The start menu has **Network game** (`port/net/menu.cpp`, frontend page 13): an address
+**Joining from the frontend.** The start menu has **Multiplayer**, tagged BETA (`port/net/menu.cpp`, frontend page 13): an address
 (`host[:port]`, empty until one is typed, then the last one), a name and **Join game**, kept in gta2_registry.ini
 (`Network`). The join runs in the background with "Connecting..." and any
 error on the page; welcomed, the frontend boots the network game as it boots a level. `--name` and the link
-conditioner's options apply to a join from the page too.
+conditioner's options apply to a join from the page too. **Play with us on Discord** at the bottom opens the GTA MP
+Discord's invite in the browser, and a line above the address says network play is a work in progress.
 
 **The pause menu.** Escape (a pad's Start) in a network game is the client's: it opens single player's pause menu
 (`port/src/pause_menu.cpp`, not while a chat line is typed) over the game going on. Nothing is paused: the client keeps
@@ -290,19 +271,21 @@ loads slowly syncs later.
 
 ### The game loop
 
-Every network step runs the tick, then `NetPlay::SendToAll`, where the original sent its inputs. The port's `NetPlay`
-(`engine/netplay.cpp`) makes that the netcode's frame hook, once per tick: after tick T, before anything is drawn.
-There the server reads its clients and sets every player's input for T+1; the client sends its command, applies
-snapshots and rolls back. Between steps both answer pings at once (`gPortIdleHook`): the client polls the network about
+The server's network step runs the tick, then `NetPlay::SendToAll`, where the original sent its inputs. The port's
+`NetPlay` (`engine/netplay.cpp`) makes that the netcode's frame hook, once per tick: after tick T, before anything is
+drawn. There the server reads its clients and sets every player's input for T+1. A client's step runs the hook first,
+then the tick, then its after-tick work (`gPortNetAfterTickHook`): its input is read right before the tick that uses
+it, as in single player, not a tick earlier. In the hook the client sends its command, applies snapshots and rolls
+back. Between steps both answer pings at once (`gPortIdleHook`): the client polls the network about
 every millisecond, the server waits on it until about 2 ms before its next step (`engine::NetworkWaitMs`) and polls the
 last stretch, so neither the tick nor the frame adds to the ping.
 
 A client runs reG2's frame loop (`port/src/frame_loop.cpp`, `gPortNetFrameLoop`), as single player does: ticks at the
 game's rate, frames at the FRAME LIMIT, each drawn between the last two ticks (`port/src/interpolation.cpp`), SHOW FPS.
-The step is the tick and the hook together, so a draw only ever sees the state after a hook: the interpolation goes
-from what the frames before showed (the state before the tick, after the last hook's blend) to the state after this
-one's rollback and blend, and a correction is spread over the frames of a tick. Objects and particles go from the
-corrected game's place before the tick instead (recorded before the shown tick is resimulated, `engine::ResimStepStart`):
+The step is the hook and the tick together, so a draw only ever sees the state after a tick: the interpolation goes
+from what the frames before showed (the state before the hook) to the state after the hook's rollback and blend and
+the tick, and a correction is spread over the frames of a tick. Objects and particles go from the corrected game's
+place before the tick instead (recorded after the rollback's resimulation, `engine::ResimStepStart`):
 after a rollback the same sprite slot and id may hold another object in the prediction. A server and a replay run the
 original's frame path in `winmain.cpp` (a step, then a frame): a headless server skips `Game::Draw` (`gPortNoDraw`: its
 steps don't depend on it, an arena's world is the same tick by tick without it), a replay runs as fast as it can.
@@ -381,16 +364,17 @@ steps don't depend on it, an arena's world is the same tick by tick without it),
   reconciled so, as routine: the client's log counts, every 300 frames, the snapshots reconciled, those that changed something (a player's or its car's state the client predicts, or the
   world's, differed from its own at that tick: the local player's prediction error among them) and those that changed
   nothing, the ticks resimulated each, and what a reconciliation takes.
-- **The blend**: what is shown, place and facing alike, moves a part of the way to the corrected state each tick: 0.3
-  of a small error, rising to 0.5 of one near 2 blocks, and 0.5 of the local player's own (on foot or its car); more
-  than 2 blocks off (a respawn, a car entered) jumps. Tuned on recordings by the display error (what a tick showed
-  against the server's tick, players included, in the client's log): against 0.2 for all, the other players are shown
-  a third nearer the server's place, the local player half as far off, and they move no jerkier but at 60 ms of lag,
-  where steps changing by over 0.15 blocks/tick^2 go from 0.05% to 0.11% of the frames. A ped's blend is drawn only, an
-  error offset (`PortInterp::SetOffset`): the game takes the corrected place at once, and the ped is drawn off it by a
-  part of the error shown, lerped between the steps. Blended in the game, a ped's place could lie inside a block (a
-  slope's height carried over a roof's edge, floored there by `Char::ManageZCoordAndSlopes`): a player sank into the
-  roof by the mp1-6p ramp, hidden under it for the others while the server had it on top. Cars still blend in the game.
+- **The blend**: a correction of another player, car or ped is drawn only, an error offset (`PortInterp::SetOffset`):
+  the game takes the corrected place at once, the entity is drawn where it was shown, off the corrected place by the
+  error, and the offset eases out to none, a critically damped spring of 67 ms (`GTA2_NET_SMOOTH_MS`): its drawn
+  motion has no kink at a correction, which a part of the error taken each tick has. Further than a block off it
+  jumps: a larger glide would read as a slide, not its walk or drive. Comfort at 30 and 100 ms of lag: other players'
+  drawn moves off by over a quarter block a tick 0.5 to 2/min (4 to 27 with the old blend), drawn 0.03 to 0.04 blocks
+  off the game's place on average (p95 0.16 to 0.26), 7 to 13 ms behind along their motion. The local player's own
+  correction moves 0.5 of the way each tick (`GTA2_NET_BLEND_SELF`), drawn only on foot, in the live tick for its car;
+  more than 2 blocks off (a respawn, a car entered) jumps. Blended in the game, a ped's place could lie inside a block
+  (a slope's height carried over a roof's edge, floored there by `Char::ManageZCoordAndSlopes`): a player sank into
+  the roof by the mp1-6p ramp, hidden under it for the others while the server had it on top.
 - **What a client runs** (`engine/client_mode.cpp`): a client simulates what moves, not what decides. The game's own
   debug switches turn the rest off, set again every frame:
 
@@ -751,18 +735,18 @@ round trip rose) and a flush after every tick.
 
 ## Recordings
 
-Every client session is recorded (`session/recording.cpp`): the welcome, then per frame the packets, the round trip and
-the input, to `recordings/session-<n>.rec` (the newest 10, each stopped at 200 MB: one to a few hours;
-`GTA2_NET_RECORD=<file>` elsewhere, `off` none). A client does nothing but react to what arrives and to its own input,
+A client records its session when asked (`session/recording.cpp`; off by default): the welcome, then per frame the
+packets, the round trip and the input, with `GTA2_NET_RECORD=on` to `recordings/session-<n>.rec` (the newest 10, each
+stopped at 200 MB: one to a few hours), with `GTA2_NET_RECORD=<file>` elsewhere. A client does nothing but react to what arrives and to its own input,
 so `--replay <file>` plays the session again without a server, tick for tick, as fast as the game runs (no wait between
 the ticks, each of the server's length for the game's timers): a minute in
 about 2 s, the same every time. **F12, or the key under Esc, marks a moment** in play: the client and its replay print
 `net: mark <n> at frame <f>`, so a bug seen in play is "the last session, mark 2". A recording replays only on a build
 of the same protocol (its welcome's version): another one's is refused with both numbers.
 
-**A server records its session too** (`session/recording.cpp`, `ServerRecorder`), to `recordings/server-<n>.rec` next to
-its data (the newest 10, each stopped at 200 MB; `GTA2_NET_RECORD=<file>` elsewhere, `off` none; a server that only
-plays its own bots, `--arena`, records only with `GTA2_NET_RECORD`). Its world is a function of what it takes in, so the
+**A server records its session too** when asked (`session/recording.cpp`, `ServerRecorder`; off by default):
+`GTA2_NET_RECORD=on` to `recordings/server-<n>.rec` next to its data (the newest 10, each stopped at 200 MB),
+`GTA2_NET_RECORD=<file>` elsewhere. Its world is a function of what it takes in, so the
 recording is that: its command line, its `GTA2_NET_*` switches and the secret its session number and tokens are drawn
 from, then per frame the transport events it took (hellos, commands, chat and votes, connects and disconnects; the
 pings answered between frames are left out) and a checksum of its world after the frame (every entity's fields, as the
@@ -1147,7 +1131,7 @@ off by default:
 
 | Variable | Where | Effect |
 |---|---|---|
-| `GTA2_NET_RECORD=<file>\|off` | both | the recording's file (default `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`) |
+| `GTA2_NET_RECORD=<file>\|on\|off` | both | records the session (off by default): `on` to `recordings/session-<n>.rec`, a server's `recordings/server-<n>.rec`, or to `<file>` |
 | `GTA2_NET_DUMPWORLD=<tick>[,<tick>...]` | server | every entity of the world at those ticks, with its fields (live or in a replay) |
 | `GTA2_NET_REPLAYON=<frames>` | replay | the game runs on that many frames after the recording ends, nothing arriving |
 | `GTA2_NET_STATS=1` | client | the connection beside the ping, over the last second: the snapshots lost (the server sends one a tick), received per second, the ticks the game runs ahead of the newest, and the ticks resimulated per rollback |
@@ -1156,12 +1140,12 @@ off by default:
 | `GTA2_NET_HOLDALL=1` | client | other players' last input held through a stall, not let go |
 | `GTA2_NET_CUT=<every ms>:<ms>` | either end | with the link conditioner on (`--lag 1`): every unreliable send lost that long that often |
 | `GTA2_NET_RESIMSAVES=<n>` | client | the resimulated ticks saved again after a rollback: the first n (4; 0: all) |
-| `GTA2_NET_BLEND=<0..1>`, `_BLEND_FAR`, `_BLEND_SELF` | client | how far a correction is blended in each tick: a small one (0.3), one near 2 blocks (0.5), the local player's own (0.5); 1: at once |
+| `GTA2_NET_SMOOTH_MS=<ms>`, `GTA2_NET_BLEND_SELF=<0..1>` | client | another's correction eased out with this time constant (100; 0: at once); how far the local player's own is blended in each tick (0.5; 1: at once) |
 | `GTA2_NET_COMPARE=1` | client | the comparison check |
 | `GTA2_NET_DIVERGE=<tick>[:<ticks>]` | client | the divergence check |
 | `GTA2_NET_CORRLOG=1` | client | corrections over half a block or 45 degrees |
 | `GTA2_NET_JERKLOG=1\|2` | both | how jerky what is shown moves (2: and each jump), and how far its way is from its facing and how fast it turns (on a client also where the newest snapshots have the two agree) |
-| `GTA2_NET_COMFORT=1` | both | what a player feels, for `port/net/scripts/comfort.sh`: deaths and knock-downs, shots and drawn moves by tick, on a client also its input's response and the corrections (`comfort:` lines) |
+| `GTA2_NET_COMFORT=1` | both | what a player feels, for `port/net/scripts/comfort.sh`: deaths and knock-downs, shots and drawn moves by tick, on a client also the others drawn off the game's place, its input's response and the corrections (`comfort:` lines) |
 | `GTA2_NET_CARTURNS=0` | both | the game's own car order ("Cars in turn"), to compare: set on the server and its clients alike |
 | `GTA2_NET_MARKER=1` | client | a square where the newest snapshot has the local player |
 | `GTA2_NET_SFXLOG=1` (client), `=<slot>` (server) | both | every sample the mixer starts, by tick, what made it and where; a server with it opens its audio device and listens at that slot's player (to count what a client misses or plays twice) |
@@ -1203,7 +1187,7 @@ off by default:
 | `GTA2_NET_TESTARM=<weapon>:<ammo>[,...]`, `GTA2_NET_TESTWANTED=<points>` | server | every player kept armed (car weapons from 15: the car it drives), or at least that wanted (600: a star) |
 | `GTA2_NET_SCOREBOARD=1` | client | the scoreboard shown all the time, as if SCORES were held (captures) |
 | `GTA2_NET_BOTIDLE=<tick>:<tick>` | client bot, server | the bot (a server's: its arena bots) presses nothing from the first tick to before the second (net_check's throws step: the server's test phases and jacks) |
-| `GTA2_NET_BOTMAP2=1` | client bot | it joins as a person and votes map 2 in the results (net_check's rounds step) |
+| `GTA2_NET_BOTMAP2=1\|N` | client bot | it joins as a person and votes map 2 (or N, above 2) in the results (net_check's rounds step: 4) |
 | `GTA2_NET_BOTCARFIRE=1` | both | bots fire their car weapons while driving (a second in three) |
 | `GTA2_NET_BOTTURRET=1` | both | bots turn their roof turret while driving (a second in three) |
 | `GTA2_NET_SAY=<frame>:<command>;...` | client | commands sent at those frames |

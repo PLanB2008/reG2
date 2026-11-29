@@ -25,6 +25,8 @@ static int StartArg(const char* arg)
     return !strcmp(arg, "--data") ? 1 : !strcmp(arg, "--setup") || !strcmp(arg, "--help") || !strcmp(arg, "-h") ? 0 : -1;
 }
 
+void port_RegistryReadOnly(); // compat/src/registry.cpp
+
 // The game folder, and the setup if it has no game data (--setup: the setup screens anyway, to
 // replace the data or add the music). Before the game's global constructors, which read the
 // registry and data files.
@@ -57,6 +59,10 @@ static void EnterGameFolder(int argc, char** argv)
 #if defined(_WIN32)
     port_InstallCrashHandler();
 #endif
+    if (gPortServer)
+    {
+        port_RegistryReadOnly(); // the setup's data check writes it, and the client's settings live there
+    }
     if (!port_PrepareGameFolder(forceSetup, gPortServer, dataDir))
     {
         port_LogExit(gPortServer);

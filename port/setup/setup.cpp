@@ -534,6 +534,8 @@ bool port_PrepareGameFolder(bool forceSetup, bool server, const char* dataDir)
         if (!check.mMissing.empty())
         {
             SDL_Log("Server: that is the %s; --data <folder> or GTA2_DIR=<folder> for another (the one holding data/)", why);
+            SDL_Log("Server: copy the files at the top of your GTA2 data/ folder (about 35 MB) to %s, see the server's README.md",
+                    PathToUtf8(fs::absolute(dir, ec) / "data").c_str());
         }
         return check.mMissing.empty();
     }

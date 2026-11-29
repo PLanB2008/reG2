@@ -4,7 +4,6 @@
 // Local cars and peds the server doesn't know (other than the players' own) are removed.
 #include "internal.hpp"
 #include "dev/dev.hpp"
-#include "port/src/interpolation.hpp"
 #include "port/src/net_hooks.hpp"
 #include "port/src/rand/owner.hpp"
 #include "Source/Car.hpp"
@@ -1007,7 +1006,6 @@ void net::engine::SetReplicaPose(const Pose& p)
         {
             if (const Sprite* s = CharSprite(ped))
             {
-                PortInterp::Correcting(s);
                 MoveThrow(ped, p.x - s->mXy.x.mValue, p.y - s->mXy.y.mValue); // its char follows the throw's object
             }
             MovePed(ped, Raw(p.x), Raw(p.y), Raw(p.z), Angle(p.rot));
@@ -1017,7 +1015,6 @@ void net::engine::SetReplicaPose(const Pose& p)
     {
         if (car->mCarSprite)
         {
-            PortInterp::Correcting(car->mCarSprite);
             MoveCar(car, Raw(p.x), Raw(p.y), Raw(p.z), Angle(p.rot));
         }
     }
