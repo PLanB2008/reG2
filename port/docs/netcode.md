@@ -129,42 +129,22 @@ go back to the network page with "the server closed"; one started again starts a
 
 ### A dedicated server on a Linux VPS
 
-A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
-a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
-with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. `reg2 --help` lists
-the options.
+The release's `reG2-server-linux-x86_64.tar.gz` is the Linux build's program with a start script, a systemd unit and a
+short manual, [`../packaging/server/README.md`](../packaging/server/README.md): the data files to copy, the first
+start, the port to open, the settings, the service and troubleshooting. The details behind it:
 
-- **The program**: the portable `reG2-linux-x86_64.tar.gz` (extract it, run `./reg2 --server ...`; it needs glibc 2.29
-  or later and none of the desktop libraries its README lists) or the AppImage (`./reG2-x86_64.AppImage --server ...`,
-  with `--appimage-extract-and-run` before `--server` where FUSE is missing). The client and the server must be the same
-  build.
+- A server is a plain command-line program: no window, no dialog, no sound and no setup. Its log goes to stderr (and to
+  a file with `GTA2_LOG_FILE=<path>`; a fatal error also writes `reG2-server.log` next to the program), an error ends it
+  with a non-zero exit code, and SIGINT or SIGTERM end it cleanly with 0, after telling its players. It needs glibc 2.29
+  or later and none of the desktop libraries the game's README lists. The AppImage works too
+  (`./reG2-x86_64.AppImage --server ...`, with `--appimage-extract-and-run` before `--server` where FUSE is missing).
 - **The data**: a server reads only `data/fstyle.sty`, `data/nyc.gci`, a language's `.gxt` (`data/e.gxt`) and, for each
   map it plays, `data/<map>.mmp` and the `.gmp`, `.sty` and `.scr` files it names (without a rotation the vote offers
   the six multiplayer maps whose files are there). No audio, music, movie, frontend images, keyboard files or attract
-  mode replays. The top-level files of an installed game's `data/` are all it needs, about 35 MB:
-  `rsync -a --exclude='*/' ~/.local/share/reG2/data/ vps:/srv/reg2/data/`.
+  mode replays: the top-level files of an installed game's `data/`, about 35 MB.
 - **Where**: `--data /srv/reg2` (the folder holding `data/`, or `data/` itself) or `GTA2_DIR=/srv/reg2`; else the
   current folder, the program's, then `~/.local/share/reG2/`. A missing file is named with the folder it was looked
   for in. The server writes `player/` and `test/` there.
-- **The firewall**: UDP 27920 (or `--port`) in: `ufw allow 27920/udp`, or the provider's own firewall.
-
-A systemd unit, `/etc/systemd/system/reg2.service` (`systemctl enable --now reg2`, `journalctl -u reg2` for its log):
-
-```ini
-[Unit]
-Description=reG2 dedicated server
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=reg2
-ExecStart=/opt/reg2/reg2 --server --data /srv/reg2 --maps downtown-6p,mp1-6p,industrial-6p --players 6
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
 
 ## Playing
 
