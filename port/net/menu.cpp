@@ -29,8 +29,11 @@ namespace
 {
 const u16 kPage = MENUPAGE_13; // 12 is the options's (port/src/options_menu.cpp)
 const u16 kNoTarget = 268; // an ENTERABLE option's target the game does nothing for (UpdatePageFromUserInput)
-const int kStatusLines = 5; // the status's lines, under the options down to Discord's (a refusal names two builds)
+// The status's lines in the small font, under the options down to Discord's line: room for the longest, a refusal
+// naming two builds or no answer from a long address
+const int kStatusLines = 10;
 const s16 kStatusY = 335;
+const s32 kStatusBottom = 452;
 const int kWarning = kStatusLines; // the element after the status's lines
 const char* const kDiscordUrl = "https://discord.gg/BTdbHvQWsd";
 const char* const kDiscordText = "Play with us on Discord";
@@ -97,30 +100,49 @@ void SetText(wchar_t* out, const std::string& text)
     out[n] = 0;
 }
 
-// The status in lines that fit right of the picture, and left of the Rockstar logo near the bottom; what doesn't fit
-// is left out
+// The status in lines that fit right of the picture, left of the Rockstar logo near the bottom and above Discord's line,
+// a word wider than a line (an address) cut where it stops fitting; what doesn't fit is left out
 std::vector<std::string> StatusLines(const std::string& text, u16 font)
 {
+    auto width = [font](const std::string& line) {
+        wchar_t wide[50];
+        SetText(wide, line);
+        return Frontend::GetMaxTextWidth(wide, font);
+    };
     std::vector<std::string> lines(1);
     const s32 height = GetLineSpacingFromFontType(font);
     size_t at = 0;
-    while (at < text.size())
+    std::string word;
+    while (at < text.size() || !word.empty())
     {
-        const size_t space = text.find(' ', at);
-        const std::string word = text.substr(at, space == std::string::npos ? std::string::npos : space - at);
-        at = space == std::string::npos ? text.size() : space + 1;
-        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
-        wchar_t wide[50];
-        SetText(wide, longer);
+        if (word.empty())
+        {
+            const size_t space = text.find(' ', at);
+            word = text.substr(at, space == std::string::npos ? std::string::npos : space - at);
+            at = space == std::string::npos ? text.size() : space + 1;
+            continue;
+        }
         const s32 y = kStatusY + (s32)(lines.size() - 1) * height;
         const s32 room = y + height > 400 ? 250 : 330; // the logo: x 560 and on, from y 400
-        if (lines.back().empty() || Frontend::GetMaxTextWidth(wide, font) <= room)
+        const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
+        if (width(longer) <= room)
         {
             lines.back() = longer;
+            word.clear();
         }
-        else if ((int)lines.size() < kStatusLines)
+        else if (lines.back().empty())
         {
-            lines.push_back(word);
+            size_t n = word.size() - 1;
+            while (n > 1 && width(word.substr(0, n)) > room)
+            {
+                n--;
+            }
+            lines.back() = word.substr(0, n);
+            word.erase(0, n);
+        }
+        else if ((int)lines.size() < kStatusLines && y + 2 * height <= kStatusBottom)
+        {
+            lines.push_back("");
         }
         else
         {
@@ -214,7 +236,12 @@ void Refresh(Frontend* pFrontend)
     SetText(page.mOptionsArray[kName].mOptionNameStr, "Name   " + gName + (gEditing == kName && cursor ? "_" : ""));
     SetText(page.mOptionsArray[kJoin].mOptionNameStr, gJoining ? "Connecting..." : "Join game");
     page.mOptionsArray[kDiscord].mOptionNameStr[0] = 0; // the selected font is the normal one's size: drawn by DrawPage
-    const std::vector<std::string> lines = StatusLines(gStatus, page.mElementsArray[0].mFontType);
+    std::string status = gStatus;
+    for (char& c : status)
+    {
+        c = c == '-' ? ' ' : c; // the small font has no '-' (as the start menu's version)
+    }
+    const std::vector<std::string> lines = StatusLines(status, page.mElementsArray[0].mFontType);
     for (int i = 0; i < kStatusLines; i++)
     {
         SetText(page.mElementsArray[i].mElementNameStr, i < (int)lines.size() ? lines[i] : "");
@@ -267,8 +294,8 @@ void Setup(Frontend* pFrontend)
         MenuElement& status = page.mElementsArray[i];
         status.mElementType = STRING_TEXT_1;
         status.mXpos = 300;
-        status.mYpos = (s16)(kStatusY + i * GetLineSpacingFromFontType(pFrontend->mNormalFont));
-        status.mFontType = pFrontend->mNormalFont;
+        status.mYpos = (s16)(kStatusY + i * GetLineSpacingFromFontType(gFrontendFont7));
+        status.mFontType = gFrontendFont7;
         status.mFontPalette = 0xFFFF;
     }
     MenuElement& warning = page.mElementsArray[kWarning];
