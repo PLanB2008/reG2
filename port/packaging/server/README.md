@@ -15,18 +15,39 @@ This package has:
 
 - A Linux x86_64 machine with glibc 2.29 or later: Debian 11, Ubuntu 20.04 or anything newer. A small VPS is
   enough. No desktop, graphics or sound libraries are needed.
-- The GTA2 data files, from your own copy of GTA2 (the free 2004 release works). reG2 does not ship them.
+- The GTA2 data files. **reG2 does not include or distribute the game**: you bring the data files, from your own
+  copy or from GTA2's free 2004 release (below).
 - One open UDP port, 27920 by default.
 
 ### The data files
 
 The server needs only the files at the top of GTA2's `data/` folder, about 35 MB, not its subfolders (audio, movies,
-menus). The easiest source is a PC where reG2 is already set up, because its setup has put them in one place:
+menus). Put them in a `data/` folder next to `reg2-server`.
 
-- Linux: `~/.local/share/reG2/data/`
-- Windows: `%APPDATA%\reG2\data\`
+**From the free release.** Rockstar gave GTA2 away in 2004; its installer is kept on the Internet Archive
+([gta2_rockstar-classics](https://archive.org/details/gta2_rockstar-classics)). The installer is a Windows program,
+but its game files sit at fixed places inside it, as InstallShield cabinets that `unshield` reads. On the server, with
+the package extracted in your home folder:
 
-Copy them into a `data/` folder next to `reg2-server`. From a Linux PC to the server:
+```bash
+sudo apt install -y unshield       # Fedora: sudo dnf install unshield, Arch: sudo pacman -S unshield
+mkdir ~/gta2 && cd ~/gta2
+wget https://archive.org/download/gta2_rockstar-classics/GTA2INSTALLER.exe
+sha256sum GTA2INSTALLER.exe        # must be 0cd380498dfbe62448d56aaddd3e36593cfda324aa8a3972b06a02d015b083a0
+dd if=GTA2INSTALLER.exe of=data1.cab iflag=skip_bytes,count_bytes skip=394410 count=582812
+dd if=GTA2INSTALLER.exe of=data1.hdr iflag=skip_bytes,count_bytes skip=977262 count=71292
+dd if=GTA2INSTALLER.exe of=data2.cab iflag=skip_bytes,count_bytes skip=1048598 count=359762427
+unshield -g "App Executables" -d out x data1.cab
+mkdir -p ~/reG2-server-linux-x86_64/data
+find out/App_Executables/data -maxdepth 1 -type f -exec cp {} ~/reG2-server-linux-x86_64/data/ \;
+cd ~ && rm -rf ~/gta2
+```
+
+It needs about 1.1 GB free while it runs. The free release has the English and Spanish texts only, which is all a
+server needs.
+
+**From a PC where reG2 is set up** (its setup put the files in `~/.local/share/reG2/data/` on Linux,
+`%APPDATA%\reG2\data\` on Windows). From Linux:
 
 ```bash
 rsync -a --exclude='*/' ~/.local/share/reG2/data/ user@server:reG2-server-linux-x86_64/data/
