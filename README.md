@@ -36,6 +36,29 @@ stays optional, so you choose your own balance between 1999 and today.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
 
+## Download
+
+| System | Download |
+|---|---|
+| <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
+| <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
+| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
+| Web browser | [Play in your browser](https://reg2-project.github.io/reG2/play/), with your own GTA2 folder (nothing is uploaded) |
+| <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
+
+All releases are on the [releases page](https://github.com/reG2-project/reG2/releases).
+
+- **Windows:** unzip anywhere and run `reg2.exe`.
+- **Linux:** the AppImage is the simplest: make it executable and run it. For the Flatpak,
+  `flatpak install --user reG2-x86_64.flatpak` (needs Flathub set up). The tarball runs with `./reg2`.
+  Nothing else to install: reG2 brings its own libraries and only uses the graphics, display and sound
+  libraries every Linux desktop already has.
+- **macOS:** untested, as I don't have a Mac: the builds come straight from GitHub's CI, so please tell
+  me if it works. The app isn't signed by Apple, so the first time, right-click it and choose Open.
+
+On first start reG2 asks for the game files: it can copy an existing GTA2 install, or install from the
+free Rockstar Classics installer or the CD. Saves and settings go in your user folder: see [Where files go](#where-files-go).
+
 ## Classic or enhanced
 
 On first start, CHOOSE YOUR STYLE asks how you want to play. CLASSIC is the game as it was in 1999:
@@ -112,29 +135,6 @@ each with its money, jobs passed and date.
 
 AUTOSAVE, RETRY JOBS and FRENZY RESPAWN are off unless you turn them on, or pick ENHANCED. Purists can ignore all of it:
 with CLASSIC, only churches save, as in the original.
-
-## Download
-
-| System | Download |
-|---|---|
-| <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
-| <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
-| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
-| Web browser | [Play in your browser](https://reg2-project.github.io/reG2/play/), with your own GTA2 folder (nothing is uploaded) |
-| <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
-
-All releases are on the [releases page](https://github.com/reG2-project/reG2/releases).
-
-- **Windows:** unzip anywhere and run `reg2.exe`.
-- **Linux:** the AppImage is the simplest: make it executable and run it. For the Flatpak,
-  `flatpak install --user reG2-x86_64.flatpak` (needs Flathub set up). The tarball runs with `./reg2`.
-  Nothing else to install: reG2 brings its own libraries and only uses the graphics, display and sound
-  libraries every Linux desktop already has.
-- **macOS:** untested, as I don't have a Mac: the builds come straight from GitHub's CI, so please tell
-  me if it works. The app isn't signed by Apple, so the first time, right-click it and choose Open.
-
-On first start reG2 asks for the game files: it can copy an existing GTA2 install, or install from the
-free Rockstar Classics installer or the CD. Saves and settings go in your user folder: see [Where files go](#where-files-go).
 
 ## Where files go
 
