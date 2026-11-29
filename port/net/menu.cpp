@@ -1,5 +1,5 @@
 // port/net (port/docs/netcode.md, "Playing"): a network page in the game's frontend. The main menu gets
-// "Network game" (between options and quit); its page takes a server's address and a name, and joins in the
+// "Multiplayer" with a BETA tag (between options and quit); its page takes a server's address and a name, and joins in the
 // background (NetMenu_Join, NetMenu_Poll: the menu runs on meanwhile). Once the server welcomes us the network game is
 // set up as the command line's --connect does, and the frontend boots it as it boots a level (Booting_Map_2), with
 // the game's own network start filling in the session (Start_NetworkGame). The page is one of the frontend's
@@ -10,6 +10,7 @@
 #include "port/src/net_hooks.hpp"
 #include "port/src/options_menu.hpp"
 #include "port/src/prompts.hpp"
+#include "port/src/settings.hpp"
 #include "Source/Draw.hpp"
 #include "Source/Frontend.hpp"
 #include "Source/SoundObject.hpp"
@@ -265,15 +266,30 @@ void StartGame(Frontend* pFrontend)
 
 void Setup(Frontend* pFrontend)
 {
-    // The main menu: "Network game" after options, quit moved down a line
+    // The main menu: "Multiplayer" after options, quit moved down a line
     MenuPage& main = pFrontend->mMenuPagesArray[MENUPAGE_START_MENU];
     main.mOptionsArray[3] = main.mOptionsArray[2];
     main.mOptionsArray[3].mYPos += 20;
     main.mOptionStates[3] = main.mOptionStates[2];
     MenuItem& item = main.mOptionsArray[2];
-    SetText(item.mOptionNameStr, "Network game");
+    const wchar_t* pName = PortSettings::Translate(L"MULTIPLAYER");
+    size_t n = 0;
+    for (; pName[n] && n < 49; n++)
+    {
+        item.mOptionNameStr[n] = pName[n];
+    }
+    item.mOptionNameStr[n] = 0;
     item.mMenuPageTarget = kPage;
     main.mNumberOfOptions = 4;
+    // BETA after it, as the build without network play has SOON (port/src/options_menu.cpp)
+    MenuElement& beta = main.mElementsArray[main.mNumberOfElements++];
+    beta.mElementType = STRING_TEXT_1;
+    SetText(beta.mElementNameStr, "Beta");
+    beta.mXpos = item.mXPos + Frontend::GetMaxTextWidth(item.mOptionNameStr, pFrontend->mNormalFont) + 10;
+    beta.mYpos = item.mYPos + 3;
+    beta.mIsItDisplayed = 1;
+    beta.mFontType = gFrontendFont7;
+    beta.mFontPalette = 15; // the small font's yellow
 
     MenuPage& page = pFrontend->mMenuPagesArray[kPage];
     page.mNumberOfOptions = kOptions;
@@ -384,7 +400,7 @@ bool Input(Frontend* pFrontend)
     {
         return false;
     }
-    pFrontend->mMenuScreen = Options_0; // the main menu's picture for "Network game" (the game's: a level's)
+    pFrontend->mMenuScreen = Options_0; // the main menu's picture for "Multiplayer" (the game's: a level's)
     bool pressed[256];
     for (int k = 0; k < 256; k++)
     {
@@ -454,7 +470,7 @@ bool Input(Frontend* pFrontend)
     else if (pFrontend->mEscapePressed)
     {
         pFrontend->ChangeMenuPage(MENUPAGE_START_MENU);
-        pFrontend->mMenuScreen = Options_0; // "Network game" still chosen there
+        pFrontend->mMenuScreen = Options_0; // "Multiplayer" still chosen there
         snd1.mObjectType = 6;
     }
     else

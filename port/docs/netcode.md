@@ -32,7 +32,7 @@ Build the port (`../README.md`), then from the game folder (or with `GTA2_DIR` p
 ```
 
 On macOS the program is `reg2.app/Contents/MacOS/reg2`. Without `--server` or `--connect` the game starts at its frontend,
-where **Network game** joins a server (below). The command line (`port/net/cmdline.cpp` lists every option):
+where **Multiplayer** joins a server (below). The command line (`port/net/cmdline.cpp` lists every option):
 
 | | Options |
 |---|---|
@@ -119,7 +119,7 @@ a join is turned away otherwise, with what differs on the network page (and prin
    LAN address), and its firewall lets it in: Windows asks the first time the server starts (allow it on private and,
    for players from the internet, public networks), Linux firewalls need a rule (`ufw allow 27920/udp`). The address to
    give the others is the router's public address (what a "what is my IP" page shows); no NAT traversal or UPnP yet.
-3. **The others** join with the network page (start menu, **Network game**: the address, a name, **Join game**) or
+3. **The others** join with the network page (start menu, **Multiplayer**: the address, a name, **Join game**) or
    `./reg2 --connect <address>`, with `:<port>` after the address for another port.
 
 On a LAN nobody forwards anything: the others join at the host's LAN address (`ip addr`, `ipconfig`: 192.168.x.y), the
@@ -168,7 +168,7 @@ WantedBy=multi-user.target
 
 ## Playing
 
-**Joining from the frontend.** The start menu has **Network game** (`port/net/menu.cpp`, frontend page 13): an address
+**Joining from the frontend.** The start menu has **Multiplayer**, tagged BETA (`port/net/menu.cpp`, frontend page 13): an address
 (`host[:port]`, empty until one is typed, then the last one), a name and **Join game**, kept in gta2_registry.ini
 (`Network`). The join runs in the background with "Connecting..." and any
 error on the page; welcomed, the frontend boots the network game as it boots a level. `--name` and the link
