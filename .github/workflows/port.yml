@@ -90,7 +90,7 @@ jobs:
         run: |
           Z=$WORK/out/reG2-server-windows-x64.zip
           unzip -l "$Z"
-          for f in reg2-server.exe reg2-server.bat SDL3.dll README.md; do
+          for f in reg2-server.exe reg2-server.bat README.md; do
               unzip -l "$Z" "reG2-server-windows-x64/$f" > /dev/null
           done
           unzip -p "$Z" reG2-server-windows-x64/reg2-server.exe > "$RUNNER_TEMP/server.exe"

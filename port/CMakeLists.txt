@@ -93,7 +93,8 @@ if(WIN32 AND GTA2_PORT_DIRECTX)
     target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
     set_target_properties(mss32 binkw32 PROPERTIES PREFIX "")
 else()
-    # Windows: SDL3-devel-<version>-mingw, -DSDL3_DIR=<it>/i686-w64-mingw32/lib/cmake/SDL3.
+    # Windows: SDL3-devel-<version>-mingw, -DSDL3_DIR=<it>/i686-w64-mingw32/lib/cmake/SDL3, or a static SDL3
+    # (packaging/deps.sh).
     find_package(SDL3 REQUIRED CONFIG)
 
     # The OpenGL ES renderer: portable, no Windows headers.
@@ -228,8 +229,10 @@ else()
         target_include_directories(gta2 PRIVATE ${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
         target_link_libraries(gta2 PRIVATE user32 advapi32 version)
         target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
+        # SDL3.dll with a shared SDL3; none with the packages' static one.
+        set(dlls $<TARGET_RUNTIME_DLLS:gta2>)
         add_custom_command(TARGET gta2 POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:gta2> $<TARGET_FILE_DIR:gta2>
+            COMMAND "$<$<BOOL:${dlls}>:${CMAKE_COMMAND};-E;copy_if_different;${dlls};$<TARGET_FILE_DIR:gta2>>"
             COMMAND_EXPAND_LISTS)
     else()
         # compat/include declares the Win32 and DirectX subset the game uses; compat/src implements it.

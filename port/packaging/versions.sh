@@ -1,7 +1,6 @@
 # Pinned sources of the packaged builds: name, URL and SHA-256 per line, read by fetch.sh.
 SOURCES="
 SDL3-3.4.18.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz 9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3
-SDL3-devel-3.4.18-mingw.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-devel-3.4.18-mingw.tar.gz 049b9dd711e3fb3f8d84feb998dfec54a75e17cf539c4a80ff4d058d839771cf
 openal-soft-1.25.2.tar.gz https://github.com/kcat/openal-soft/archive/refs/tags/1.25.2.tar.gz fb27e5839aa11f0e5b9d33756965291fad5d6909ab928ea1f796f4a1a6877894
 unshield-1.6.2.tar.gz https://github.com/twogood/unshield/archive/refs/tags/1.6.2.tar.gz a937ef596ad94d16e7ed2c8553ad7be305798dcdcfd65ae60210b1e54ab51a2f
 libarchive-3.8.11.tar.xz https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2

@@ -313,7 +313,7 @@ code below keeps its own license. The rest of the repository comes from gta2_re,
 
 | Code | Version | License | Use |
 |---|---|---|---|
-| [SDL 3](https://libsdl.org) | 3.4 | zlib | platform layer (linked) |
+| [SDL 3](https://libsdl.org) | 3.4 | zlib | platform layer (linked, static in the Windows and Linux packages) |
 | [libbink](https://github.com/raynorpat/libbink) | 73d884f4 | LGPL 2.1 | the movies' Bink 1 decoder (`3rdParty/libbink`, built in, static) |
 | [OpenAL Soft](https://github.com/kcat/openal-soft) | 1.25.2 | LGPL | 3D sound (loaded at run time, optional) |
 | [libarchive](https://github.com/libarchive/libarchive/releases/tag/v3.8.11) | 3.8.11 | BSD | setup: disc images and archives (linked) |
@@ -384,13 +384,13 @@ docker run --rm $BWRAP -v $PWD/../fpwork/out:/out:ro -v $PWD/port/packaging:/p:r
 
 The releases are 64-bit:
 
-- Windows: `reG2-windows-x64.zip`, with `reg2.exe`, `SDL3.dll`, `OpenAL32.dll`, this README and
-  the libraries' licences. Built with llvm-mingw on UCRT, part of Windows 10 and later. The exe with
+- Windows: `reG2-windows-x64.zip`, with `reg2.exe` (SDL 3 linked in), `OpenAL32.dll`, this README
+  and the libraries' licences. Built with llvm-mingw on UCRT, part of Windows 10 and later. The exe with
   its debug information is `work/symbols/reg2-x64.exe` (the `symbols-*` artifact): the frames of a
   crash report in `reG2.log` are module+offset, and the exe's are found with
   `llvm-symbolizer --obj=reg2-x64.exe -f -C 0x<0x140000000 + offset>`.
 - Linux, portable: `reG2-linux-x86_64.tar.gz`. Extract it anywhere and start `./reg2`. It brings
-  SDL 3 and OpenAL Soft, and takes glibc (2.29 or later), OpenGL, X11, Wayland and sound from the system,
+  SDL 3 (linked in) and OpenAL Soft, and takes glibc (2.29 or later), OpenGL, X11, Wayland and sound from the system,
   so it uses the system's GPU driver. `packaging/linux/README-x86_64.md` is its README; `./reg2` says which
   libraries are missing.
 - Linux, AppImage: `reG2-x86_64.AppImage`, the same build and libraries in an AppImage
