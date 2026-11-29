@@ -12,7 +12,7 @@ decompiled source, running natively on Windows, Linux, macOS, the Nintendo 3DS a
 [in your browser](https://reg2-project.github.io/reG2/).
 
 It plays like the original: the game logic is the same code, at its original 30 steps per second. Around
-it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, a real options menu,
+it, reG2 polishes everything you touch: smooth frames at your screen's refresh rate, widescreen up to 32:9, a real options menu,
 full gamepad support, saves that don't punish you, and extras like new lighting, day and night, twin stick
 controls and more, each one optional and tuned to feel like it was always part of the game.
 
@@ -26,12 +26,12 @@ You need your own copy of GTA2 for PC. The free 2004 release works.
 ## Why reG2
 
 reG2 approaches GTA2 the way a game designer would remaster it: keep what makes it fun, smooth out what
-has aged, and make every addition fit. Each change, from the lighting to the saves, is played, compared
+has aged, and make every addition fit. It respects DMA Design's original work and art style: new lighting,
+effects and menus follow the game's own graphics, colours and rules, so they blend in. Each change, from the lighting to the saves, is played, compared
 with the original and fine-tuned until it feels like it was always there. What changes how GTA2 plays
 stays optional, so you choose your own balance between 1999 and today.
 
 - **Faithful first.** CLASSIC is the 1999 game, exactly as it played.
-- **Extras that feel original.** New lighting, effects and controls that match the game's own look.
 - **Modern comfort.** Autosave, job retry and frenzy respawn spare you long replays.
 - **Menus.** Every menu works with mouse, keyboard or gamepad, in your copy's language.
 - **Sturdier than the original.** Crashes of the original are fixed, including some the community found.
