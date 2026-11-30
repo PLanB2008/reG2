@@ -356,11 +356,7 @@ void DrawButtons(f32 ui)
         }
         if (i == 2)
         {
-            View v = {};
-            v.mUi = ui;
-            v.mScale = ui >= 1.5f ? 1 : 0;
-            v.mAlpha = 1.0f;
-            DrawIcon(v, kArrowSlot, x, y, Rgba(1, 1, 1, 1));
+            DrawIcon(IconView(ui), kArrowSlot, x, y, Rgba(1, 1, 1, 1));
         }
     }
 }
@@ -450,8 +446,7 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     const bool back = HandleInput(left, top, right, bottom, ui);
 
     View& v = sCityView;
-    v.mUi = ui;
-    v.mScale = ui >= 1.5f ? 1 : 0;
+    v = IconView(ui);
     v.mHole[0] = left;
     v.mHole[1] = top;
     v.mHole[2] = right;
@@ -461,7 +456,6 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     v.mPlayerX = sCityX;
     v.mPlayerY = sCityY;
     v.mPixelsPerBlock = height / sCityAcross;
-    v.mAlpha = 1.0f;
     port_ClipMinimap(v.mHole);
     DrawMap(v, true);
     DrawUnexplored(v);
@@ -489,23 +483,7 @@ void DrawCityMarkers()
     const View& v = sCityView;
     const f32 ui = v.mUi;
     port_ClipMinimap(v.mHole);
-    for (const Pin& pin : sPins)
-    {
-        f32 x, y, out;
-        if (Found(pin) && ToScreen(v, pin.mX, pin.mY, 0.0f, 1.0f, &x, &y, &out))
-        {
-            DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, 1));
-        }
-    }
-    DrawTargets(v, ToF(spCitySprite->mZpos), true);
-    if (sWaypoint)
-    {
-        f32 x, y, out;
-        if (ToScreen(v, sWaypointX, sWaypointY, 0.0f, 1.0f, &x, &y, &out))
-        {
-            DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, 1));
-        }
-    }
+    DrawMarkers(v, ToF(spCitySprite->mZpos), true);
     // The cross at the middle, where Enter puts the waypoint.
     const f32 arm = 6.0f * ui, thin = 0.5f * ui;
     DrawRect(v.mCentreX - arm, v.mCentreY - thin, v.mCentreX + arm, v.mCentreY + thin, Rgba(1, 1, 1, 0.7f));
@@ -573,10 +551,7 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
         return;
     }
     const KeyRow& row = sKey[static_cast<size_t>(i)];
-    View v = {};
-    v.mUi = ui;
-    v.mScale = ui >= 1.5f ? 1 : 0;
-    v.mAlpha = 1.0f;
+    const View v = IconView(ui);
     switch (row.mLook)
     {
         case kTargetLook:

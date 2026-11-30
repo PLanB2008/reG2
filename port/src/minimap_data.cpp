@@ -903,15 +903,20 @@ bool Found(const Pin& pin)
     return PortExplored::IsExplored(pin.mX, pin.mY);
 }
 
+const Sprite* PlayerSprite()
+{
+    const Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
+    Ped* pPed = pPlayer ? pPlayer->mPlayerPed : NULL;
+    return pPed ? pPed->GetSprite() : NULL;
+}
+
 const Sprite* Prepare()
 {
     if (!gGame_0x40 || !gHud_2B00 || !gGtx_0x106C || !gMap_0x370 || !gMap_0x370->mpDmap || !gMap_0x370->mpDmap->mBlock)
     {
         return NULL;
     }
-    Player* pPlayer = gGame_0x40->mLocalPlayer;
-    Ped* pPed = pPlayer ? pPlayer->mPlayerPed : NULL;
-    const Sprite* pSprite = pPed ? pPed->GetSprite() : NULL;
+    const Sprite* pSprite = PlayerSprite();
     if (!pSprite || !Load())
     {
         return NULL;

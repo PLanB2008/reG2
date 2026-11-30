@@ -73,9 +73,7 @@ f32 BlocksAcross()
 // What the map shows around the player, or would with the minimap off, is explored.
 void MarkExplored()
 {
-    Player* pPlayer = gGame_0x40 && gViewCamera ? gGame_0x40->mLocalPlayer : NULL;
-    Ped* pPed = pPlayer ? pPlayer->mPlayerPed : NULL;
-    const Sprite* pSprite = pPed ? pPed->GetSprite() : NULL;
+    const Sprite* pSprite = gViewCamera ? PlayerSprite() : NULL;
     if (pSprite)
     {
         PortExplored::Mark(ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), BlocksAcross());
@@ -92,19 +90,6 @@ const f32 kLevelTolerance = 0.5f;
 f32 TexelSize(const View& v)
 {
     return v.mUi / (v.mScale + 1);
-}
-
-void DrawPins(const View& v)
-{
-    for (const Pin& pin : sPins)
-    {
-        // As GTA3's radar: a place a little past the edge already shows there, fading, before it comes into view.
-        f32 x, y, out;
-        if (!pin.mMapOnly && Found(pin) && ToScreen(v, pin.mX, pin.mY, 4.0f * v.mUi, kPinLeadOut, &x, &y, &out))
-        {
-            DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, EdgeAlpha(out) * v.mAlpha));
-        }
-    }
 }
 
 // Each gang's icon on the frame's rail, as the game's gang arrows lead there: toward its information phone, above the
@@ -267,6 +252,15 @@ void DrawLamps(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
     }
 }
 } // namespace
+
+View IconView(f32 ui)
+{
+    View v = {};
+    v.mUi = ui;
+    v.mScale = ui >= 1.5f ? 1 : 0;
+    v.mAlpha = 1.0f;
+    return v;
+}
 
 void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba)
 {
@@ -460,7 +454,8 @@ u32 TargetColour(f32 alpha)
     return Rgba(1.0f, 0.35f, 0.8f, alpha);
 }
 
-void DrawTargets(const View& v, f32 playerZ, bool city)
+// The HUD's arrows: a job's targets and, off a job, the phones; city: the MAP's, every phone wherever it is.
+static void DrawTargets(const View& v, f32 playerZ, bool city)
 {
     const bool onMission = gScriptManager && gScriptManager->IsOnMission();
     for (Hud_Arrow& arrow : gHud_2B00->mArrows.mArray)
@@ -509,6 +504,25 @@ void DrawTargets(const View& v, f32 playerZ, bool city)
     }
 }
 
+void DrawMarkers(const View& v, f32 playerZ, bool city)
+{
+    const f32 inset = city ? 0.0f : 4.0f * v.mUi;
+    f32 x, y, out;
+    for (const Pin& pin : sPins)
+    {
+        // As GTA3's radar: a place a little past the minimap's edge already shows there, fading, before it comes into view.
+        if ((city || !pin.mMapOnly) && Found(pin) && ToScreen(v, pin.mX, pin.mY, inset, city ? 1.0f : kPinLeadOut, &x, &y, &out))
+        {
+            DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, EdgeAlpha(out) * v.mAlpha));
+        }
+    }
+    DrawTargets(v, playerZ, city);
+    if (sWaypoint && ToScreen(v, sWaypointX, sWaypointY, inset, city ? 1.0f : 1e9f, &x, &y, &out))
+    {
+        DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, v.mAlpha));
+    }
+}
+
 void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y)
 {
     // A heading of 0 faces south, +y (char.cpp moves by its sine and cosine), the arrow's picture north: half a turn more.
@@ -527,9 +541,7 @@ void Draw()
         return;
     }
     const Skin& skin = kSkins[PortSettings::MinimapSkin()];
-    View v;
-    v.mUi = ToF(gViewCamera->mUiScale);
-    v.mScale = v.mUi >= 1.5f ? 1 : 0;
+    View v = IconView(ToF(gViewCamera->mUiScale));
     v.mRound = skin.mRound;
     // At the screen's bottom left, kept at its distance from that corner of the safe area.
     const f32 frameLeft = ToF(UI_X(Fix16(0))) + kMargin * v.mUi;
@@ -554,14 +566,7 @@ void Draw()
 
     port_ClipMinimap(v.mHole);
     DrawMap(v, false);
-    DrawPins(v);
-    DrawTargets(v, ToF(pSprite->mZpos), false);
-    if (sWaypoint)
-    {
-        f32 x, y, out;
-        ToScreen(v, sWaypointX, sWaypointY, 4.0f * v.mUi, 1e9f, &x, &y, &out);
-        DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, v.mAlpha));
-    }
+    DrawMarkers(v, ToF(pSprite->mZpos), false);
     DrawPlayer(v, pSprite, v.mCentreX, v.mCentreY);
     port_ClipMinimap(NULL);
     const f32 frameX = frameLeft + skin.mW / 2 * v.mUi, frameY = frameTop + skin.mH / 2 * v.mUi;

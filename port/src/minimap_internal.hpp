@@ -96,7 +96,9 @@ extern f32 sWaypointX, sWaypointY;
 // A waypoint at (x, y), or none if one was within near blocks of it.
 void ToggleWaypoint(f32 x, f32 y, f32 near);
 
-// The player's sprite (its car's in one) once the art, the map's picture and the pins are ready; NULL without a game.
+// The local player's sprite (its car's in one), NULL without one.
+const Sprite* PlayerSprite();
+// The player's sprite once the art, the map's picture and the pins are ready; NULL without a game.
 // Clears the waypoint the player has reached.
 const Sprite* Prepare();
 // The MAP's picture, from the map and the territories.
@@ -125,6 +127,8 @@ struct View
     f32 mAlpha;
     bool mRound = false; // the map a disc in mHole, its edge round
 };
+// For icons alone (the MAP's key and buttons): at the HUD scale ui, opaque.
+View IconView(f32 ui);
 
 void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba);
 // Triangles of a picture at a scale: x, y, u, v and a colour per vertex.
@@ -144,8 +148,9 @@ void DrawMap(const View& v, bool styled);
 void DrawGangIcon(const View& v, s32 arrowColour, f32 x, f32 y, f32 size);
 // A phone's badge: the arrow's colour 1 yellow, 2 red, 3 green, else a gang's information phone.
 void DrawPhone(const View& v, s32 arrowColour, f32 x, f32 y, f32 alpha);
-// The HUD's arrows: a job's targets and, off a job, the phones; city: the MAP's, every phone wherever it is.
-void DrawTargets(const View& v, f32 playerZ, bool city);
+// The pins, the HUD arrows' targets and the waypoint. The minimap (city false) holds them at its edge, pins from a
+// little past it; the MAP (city true) shows those on it, with its own pins.
+void DrawMarkers(const View& v, f32 playerZ, bool city);
 // A job phone the player has too little respect with its gang for yet (Hud_Arrow::CheckVisibility).
 bool PhoneAvailable(const Hud_ArrowTargets& t);
 const f32 kLockedAlpha = 0.4f;
