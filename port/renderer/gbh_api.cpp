@@ -3,6 +3,7 @@
 #include "port_exports.hpp"
 #include "cmdlog.hpp"
 #include "renderer.hpp"
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -972,10 +973,6 @@ GBH_EXPORT void GTA2_CC gbh_SetWindow(f32 left, f32 top, f32 right, f32 bottom)
     gWindow[1] = top;
     gWindow[2] = right;
     gWindow[3] = bottom;
-    if (gRenderer)
-    {
-        gRenderer->SetClipRect(left, top, right, bottom);
-    }
 }
 
 GBH_EXPORT u32 GTA2_CC gbh_ConvertColour(u8 r, u8 g, u8 b)
@@ -1413,14 +1410,19 @@ void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 ver
     }
 }
 
-// What the minimap draws next is clipped to that rectangle (left, top, right, bottom), or with NULL to the game's
-// window again (gbh_SetWindow).
+// What the minimap draws next is clipped to that rectangle (left, top, right, bottom), or with NULL not at all.
 void port_ClipMinimap(const f32* pRect)
 {
     if (gRenderer)
     {
-        const f32* r = pRect ? pRect : gWindow;
-        gRenderer->SetClipRect(r[0], r[1], r[2], r[3]);
+        if (pRect)
+        {
+            gRenderer->SetClipRect(pRect[0], pRect[1], pRect[2], pRect[3]);
+        }
+        else
+        {
+            gRenderer->SetClipRect(0, 0, FLT_MAX, FLT_MAX);
+        }
     }
 }
 
