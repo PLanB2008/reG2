@@ -38,10 +38,11 @@ struct Skin
     f32 mInset; // the map's hole: the frame less this on each side
     bool mRound; // the map a disc in the hole
     // The gang icons' rail: this far inside the frame's edge, off the corners by mRailCorner (square) and off the top's
-    // middle (its N) by mNorth either side.
+    // middle (its N) by mNorth either side; the icons mIcon wide, within the frame's band.
     f32 mRail;
     f32 mRailCorner;
     f32 mNorth;
+    f32 mIcon;
     // Lamps lit over the frame while the player is in a gang's territory: its colour, and red while the gang hates the
     // player or else green. Their top left in the frame; kNumSlots for none.
     Slot mGangLamp, mHostileLamp;
@@ -50,10 +51,10 @@ struct Skin
 // In the order of the setting's names (settings.cpp kMinimapSkins).
 const Skin kSkins[] = {
     // J, the police scanner (tools/designs.py police_scanner2 at 100x100).
-    {kScannerFrameSlot, kScannerGlassSlot, 100.0f, 100.0f, 13.0f, false, 6.5f, 20.0f, 23.0f, kScannerLampGangSlot, kScannerLampHostileSlot,
-     {40.0f, 2.0f}, {89.0f, 4.0f}},
+    {kScannerFrameSlot, kScannerGlassSlot, 100.0f, 100.0f, 13.0f, false, 8.5f, 20.0f, 23.0f, 8.0f, kScannerLampGangSlot,
+     kScannerLampHostileSlot, {40.0f, 2.0f}, {89.0f, 4.0f}},
     // K, a plain black round radar after GTA3's (tools/designs.py radar_ring at 88x88).
-    {kRadarFrameSlot, kNumSlots, 88.0f, 88.0f, 3.0f, true, 1.5f, 0.0f, 5.0f, kNumSlots, kNumSlots, {0, 0}, {0, 0}},
+    {kRadarFrameSlot, kNumSlots, 88.0f, 88.0f, 3.0f, true, 1.5f, 0.0f, 5.0f, 9.0f, kNumSlots, kNumSlots, {0, 0}, {0, 0}},
 };
 const f32 kMargin = 6.0f;
 const f32 kGangIconSize = 9.0f;
@@ -140,8 +141,8 @@ void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
             DrawGangIcon(v, pGang->mArrowColour, phoneX, phoneY - 9.0f * ui, kGangIconSize);
             continue;
         }
-        const f32 step = (kGangIconSize + 1.0f) * ui;
-        const f32 north = (skin.mNorth + kGangIconSize / 2 + 1.0f) * ui;
+        const f32 step = (skin.mIcon + 1.0f) * ui;
+        const f32 north = (skin.mNorth + skin.mIcon / 2 + 1.0f) * ui;
         f32 x, y;
         if (skin.mRound)
         {
@@ -204,7 +205,7 @@ void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
             placed[numPlaced][1] = y;
             numPlaced++;
         }
-        DrawGangIcon(v, pGang->mArrowColour, x, y, kGangIconSize);
+        DrawGangIcon(v, pGang->mArrowColour, x, y, skin.mIcon);
     }
 }
 
