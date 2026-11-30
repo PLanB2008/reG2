@@ -28,7 +28,7 @@ For x64, `toolchain-mingw64-clang.cmake` and the SDK's `x86_64-w64-mingw32` fold
 ## macOS
 
 Not tested yet. `packaging/deps.sh macos` builds the libraries (SDL3, OpenAL Soft, libarchive, unshield)
-for arm64 and x86_64 in one go, `packaging/build.sh macos` the universal app, `packaging/macos_app.sh` the .dmg
+for arm64 and x86_64 in one go, `packaging/build.sh macos` the universal app, `packaging/macos_app.sh` the .zip
 (the `macos` job of `.github/workflows/port.yml`, on an Intel runner). `lipo` checks that every library and the
 executable hold both architectures. The OpenGL declarations come from `renderer/khronos`, the
 Khronos headers, which macOS lacks.
@@ -114,8 +114,10 @@ The port does not include GTA2's files. It runs in the first of these folders th
 data (`data/fstyle.sty`), and writes its settings and saves there:
 
 1. `GTA2_DIR`, if set;
-2. the current folder, then the executable's folder (a game folder the port was copied into);
-3. the per-user folder, which the setup fills. Packages (the Linux ones, a macOS bundle, an
+2. `RECOMPLAUNCHER_DATA`, the game's `recompdata` folder when RecompLauncher starts it: the setup fills it as the
+   per-user folder, from the copy the player picked (`GTA2_SETUP_PATH`, `packaging/recomplauncher.json`);
+3. the current folder, then the executable's folder (a game folder the port was copied into);
+4. the per-user folder, which the setup fills. Packages (the Linux ones, a macOS bundle, an
    installed Windows build) always end up here: next to the executable only an error's log is written.
 
 | Platform | Per-user folder (`SDL_GetPrefPath`) |
@@ -128,8 +130,8 @@ It holds `data/` (the game's data, the music in `data/GTAudio/`), `gta2_registry
 `gta2gl.ini` (renderer options), `player/` (saves and high scores) and `test/` (replays, logs).
 
 After an error message or, on Windows, a crash, `reG2.log` (a network server's: `reG2-server.log`; the start-up steps, the OpenGL driver,
-errors, message boxes and the crash report) is written next to the executable when that folder is
-writable, else in the per-user folder, and the message gives its path. A run without an error
+errors, message boxes and the crash report) is written in `RECOMPLAUNCHER_DATA` when it is set, else next to the
+executable when that folder is writable, else in the per-user folder, and the message gives its path. A run without an error
 writes no log.
 
 Without the data there, a message box names what the setup reads (`kSourceKinds` in `setup/install.hpp`)
@@ -403,8 +405,9 @@ The releases are 64-bit:
 - Dedicated server: `reG2-server-linux-x86_64.tar.gz`, the portable package's `bin/` with a start script and
   its manual, `packaging/server/README.md`; `reG2-server-windows-x64.zip`, the Windows exe with
   the console subsystem as `reg2-server.exe`, a `.bat` and the same manual (`packaging/server_package.sh`).
-- macOS: `reG2-macos.dmg`, with a universal `reG2.app` (arm64 and x86_64; SDL 3 and OpenAL Soft in
-  `Contents/Frameworks`) for macOS 11 and later, built on GitHub's Intel macOS runner (`packaging/macos_app.sh`).
+- macOS: `reG2-macos.zip`, with a universal `reG2.app` (arm64 and x86_64; SDL 3 and OpenAL Soft in
+  `Contents/Frameworks`) for macOS 11 and later, built on GitHub's Intel macOS runner (`packaging/macos_app.sh`),
+  and `recomplauncher.json` beside it, for RecompLauncher.
   The app is signed ad hoc, not notarized: the first start needs a right click, Open (or
   `xattr -dr com.apple.quarantine reG2.app`). Not tested on a Mac yet.
 

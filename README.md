@@ -21,6 +21,8 @@ controls and more, each one optional and tuned to feel like it was always part o
 
 You need your own copy of GTA2 for PC. The free 2004 release works.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 ![Downtown at night](docs/images/pc_night_street.png)
 
 ## Why reG2
@@ -44,7 +46,7 @@ stays optional, so you choose your own balance between 1999 and today.
 |---|---|
 | <img src="docs/images/icons/windows.svg" width="18" height="18" alt=""> Windows 10 or later | [reG2-windows-x64.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-windows-x64.zip) |
 | <img src="https://cdn.simpleicons.org/linux/8b949e" width="18" height="18" alt=""> Linux | [reG2-x86_64.AppImage](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.AppImage), or [Flatpak](https://github.com/reG2-project/reG2/releases/latest/download/reG2-x86_64.flatpak), or [tar.gz](https://github.com/reG2-project/reG2/releases/latest/download/reG2-linux-x86_64.tar.gz) |
-| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.dmg](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.dmg) |
+| <img src="https://cdn.simpleicons.org/apple/8b949e" width="18" height="18" alt=""> macOS 11 or later (Apple Silicon and Intel) | [reG2-macos.zip](https://github.com/reG2-project/reG2/releases/latest/download/reG2-macos.zip) |
 | Web browser | [Play in your browser](https://reg2-project.github.io/reG2/play/), with your own GTA2 folder (nothing is uploaded) |
 | <img src="docs/images/icons/3ds.svg" width="18" height="18" alt=""> Nintendo 3DS (homebrew) | [reG2 3DS](https://github.com/reG2-project/reG2-3DS), its own repository |
 
@@ -154,7 +156,8 @@ with CLASSIC, only churches save, as in the original.
 
 reG2 looks for the game in `GTA2_DIR`, the current folder and its own folder, else in the per-user folder
 below, where the first start copies it. Settings (`gta2_registry.ini`) and saves (`player/`) sit next to
-the game data; `reG2.log` is written only after a crash or an error.
+the game data; `reG2.log` is written only after a crash or an error. Started from RecompLauncher, all of it
+goes in the game's `recompdata` folder instead.
 
 | System | Per-user folder |
 |---|---|
