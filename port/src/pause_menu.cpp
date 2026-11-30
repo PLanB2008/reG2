@@ -784,8 +784,8 @@ static void DrawMapPage(f32 scale)
     for (s32 i = 0; i < numLabels; i++)
     {
         const auto& l = labels[i];
-        PortMinimap::DrawShade(l.mX - l.mWidth / 2 - 4 * mapScale, l.mY - 7 * mapScale, l.mX + l.mWidth / 2 + 4 * mapScale, l.mY + 6 * mapScale,
-                               0.85f);
+        PortMinimap::DrawShade(l.mX - l.mWidth / 2 - 4 * mapScale, l.mY - 7 * mapScale, l.mX + l.mWidth / 2 + 4 * mapScale,
+                               l.mY + 6 * mapScale, 0.85f);
     }
     UseFrontendStyle(false);
     for (s32 i = 0; i < numLabels; i++)

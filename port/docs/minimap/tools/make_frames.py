@@ -90,7 +90,8 @@ def main(out_dir, names):
                 rgba_from(np.dstack([soft(grgb[..., i], s) for i in range(3)]), soft(ga, s)).save(os.path.join(out, 'glass_%dx.png' % s))
             m = soft((d.screen_sd < 0).astype(np.float32), s)
             Image.fromarray((m * 255).astype(np.uint8), 'L').save(os.path.join(out, 'screen_mask_%dx.png' % s))
-        d.nine['lamps'] = [dict(name=n, anchor=a, x=b[0], y=b[1], w=b[2] - b[0], h=b[3] - b[1]) for n, a, b, _, _ in getattr(d, 'lamps', [])]
+        d.nine['lamps'] = [dict(name=n, anchor=a, x=b[0], y=b[1], w=b[2] - b[0], h=b[3] - b[1])
+                           for n, a, b, _, _ in getattr(d, 'lamps', [])]
         with open(os.path.join(out, 'nine.json'), 'w') as f:
             json.dump(d.nine, f, indent=1)
             f.write('\n')

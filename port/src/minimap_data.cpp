@@ -690,7 +690,7 @@ void ReadGangColour(s32 arrowColour)
     {
         rgb[k] = sum[k] / count;
     }
-    const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2])), low = fminf(rgb[0], fminf(rgb[1], rgb[2]));
+    const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2]));
     if (high > 0.0f)
     {
         const f32 value = fmaxf(high, kMinValue);

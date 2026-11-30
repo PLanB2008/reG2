@@ -171,7 +171,8 @@ def icons(k):
         I['pickup_%d' % oid] = spr(CODE + s, scale=0.45 * k)
     for g in range(1, 8):
         I['gang_%d' % g] = spr(USER + 64 + g - 1, scale=1.0 * k)
-    for b in ('save', 'restart', 'arrest', 'garage', 'station', 'police', 'crane', 'phone_green', 'phone_yellow', 'phone_red', 'phone_info'):
+    for b in ('save', 'restart', 'arrest', 'garage', 'station', 'police', 'crane', 'phone_green', 'phone_yellow', 'phone_red',
+              'phone_info'):
         I[b] = badge(b, k)
     I['start'] = player_badge(k)
     return I

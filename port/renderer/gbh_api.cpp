@@ -1348,8 +1348,8 @@ void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f
         gPictures[slot] = gRenderer->CreateTexture();
         gRenderer->UploadTexture(gPictures[slot], width, height, pRgba, RMIP_ALPHA);
     }
-    DrawXyuv(slot >= 0 ? gPictures[slot] : NULL, RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR), pXyuv, pColours,
-             count);
+    const u32 state = RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR);
+    DrawXyuv(slot >= 0 ? gPictures[slot] : NULL, state, pXyuv, pColours, count);
 }
 
 void port_FreePictures()

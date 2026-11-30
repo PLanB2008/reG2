@@ -576,7 +576,7 @@ void DrawWaypointArrow()
     {
         return;
     }
-    const Sprite* pSprite = Prepare();
+    const Sprite* pSprite = Prepare(); // clears the waypoint once reached
     Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
     if (!pSprite || !sWaypoint || !pPlayer)
     {
