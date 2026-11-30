@@ -30,7 +30,6 @@ bool port_GameRunning();
 void port_SetRenderOptions(bool trueColour, int bloomTenths, bool perPixelLighting, int textureFilter, int msaa, bool softShadows);
 int port_MaxMsaaSamples();
 unsigned port_RegistryGeneration();
-bool port_RegistryFromFile(const char* keyPath, const char* name);
 void port_ApplyVsync();
 int port_FullscreenModeCount();
 int port_FullscreenModeIndex();
@@ -553,7 +552,7 @@ s32 ScreenDefault(Id id)
 #endif
     if (id == kFrameLimit)
     {
-        return 30;
+        return 60;
     }
     if (id == kHudScale)
     {
@@ -561,11 +560,11 @@ s32 ScreenDefault(Id id)
     }
     if (id == kDayLength)
     {
-        return 24;
+        return 15;
     }
     if (id == kStartTime)
     {
-        return 12;
+        return 18;
     }
     if (id == kVibration)
     {
@@ -1191,39 +1190,34 @@ void ApplyStyle(Style style)
 {
     const bool enhanced = style == kEnhancedStyle;
 #if defined(GTA2_PORT_SDL)
-    // A file the game never wrote (without the CityInstalled its first start adds), as RecompLauncher's settings make
-    // it, keeps its values.
-    const char kScreen[] = "HKLM\\SOFTWARE\\DMA Design Ltd\\GTA2\\Screen";
-    const bool keep = !port_RegistryFromFile("HKLM\\Software\\freeloader.com\\GTA2", "CityInstalled");
-    const auto SetStyleSetting = [&](const char* pName, s32 value)
+    // Only the settings still at the game's default: one already changed (in RecompLauncher's settings) stays.
+    const auto SetStyleSetting = [](Id id, s32 value)
     {
-        if (!keep || !port_RegistryFromFile(kScreen, pName))
+        if (Screen(id) == ScreenDefault(id))
         {
-            gRegistry.Set_Screen_Setting(pName, value);
+            gRegistry.Set_Screen_Setting(ScreenName(id), value);
         }
     };
     for (s32 i = 0; i < kNumPresetValues; i++)
     {
-        SetStyleSetting(ScreenName(kPresetValues[i].mId), PresetTarget(kPresetValues[i], enhanced ? kEnhanced : kClassic));
+        SetStyleSetting(kPresetValues[i].mId, PresetTarget(kPresetValues[i], enhanced ? kEnhanced : kClassic));
     }
-    SetStyleSetting("gl_preset", enhanced ? kEnhanced : kClassic);
+    gRegistry.Set_Screen_Setting("gl_preset", enhanced ? kEnhanced : kClassic);
     ApplyRenderOptions();
     // The original's dusk, or the day-night cycle as its settings are.
-    SetStyleSetting(ScreenName(kLighting), enhanced ? 2 : 1);
-    SetStyleSetting(ScreenName(kControls), enhanced);
+    SetStyleSetting(kLighting, enhanced ? 2 : 1);
+    SetStyleSetting(kControls, enhanced);
     sTwinStick = -1;
-    SetStyleSetting(ScreenName(kAutosave), enhanced);
-    SetStyleSetting(ScreenName(kRetry), enhanced);
-    SetStyleSetting(ScreenName(kKfRespawn), enhanced);
-    SetStyleSetting(ScreenName(kInfiniteLives), 0);
-    // Unlimited with vsync: a frame each refresh of the screen. In a browser 60: drawing at 120 or 144 Hz loads its
-    // compositor for little, with the game's 30 steps a second.
-#if defined(__EMSCRIPTEN__)
-    SetStyleSetting(ScreenName(kFrameLimit), 60);
-#else
-    SetStyleSetting(ScreenName(kFrameLimit), 0);
-#endif
-    SetStyleSetting(ScreenName(kVsync), 1);
+    SetStyleSetting(kAutosave, enhanced);
+    SetStyleSetting(kRetry, enhanced);
+    SetStyleSetting(kKfRespawn, enhanced);
+    SetStyleSetting(kInfiniteLives, 0);
+    // ENHANCED: a frame each refresh of the screen.
+    if (enhanced)
+    {
+        SetStyleSetting(kFrameLimit, 0);
+    }
+    SetStyleSetting(kVsync, 1);
     port_ApplyVsync();
     PortFrameLoop::ApplySettings();
 #else
