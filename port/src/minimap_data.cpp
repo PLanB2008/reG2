@@ -145,31 +145,33 @@ const unsigned char kWaypoint2x[] = {
 
 struct Art
 {
+    template <size_t N1, size_t N2>
+    Art(Slot slot, const unsigned char (&png1x)[N1], const unsigned char (&png2x)[N2]) : mSlot(slot), mPng{png1x, png2x}, mSize{N1, N2}
+    {
+    }
     Slot mSlot;
     const unsigned char* mPng[2];
     size_t mSize[2];
 };
 const Art kArt[] = {
-    {kScannerFrameSlot, {kScannerFrame1x, kScannerFrame2x}, {sizeof(kScannerFrame1x), sizeof(kScannerFrame2x)}},
-    {kScannerGlassSlot, {kScannerGlass1x, kScannerGlass2x}, {sizeof(kScannerGlass1x), sizeof(kScannerGlass2x)}},
-    {kScannerLampGangSlot, {kScannerLampGang1x, kScannerLampGang2x}, {sizeof(kScannerLampGang1x), sizeof(kScannerLampGang2x)}},
-    {kScannerLampHostileSlot,
-     {kScannerLampHostile1x, kScannerLampHostile2x},
-     {sizeof(kScannerLampHostile1x), sizeof(kScannerLampHostile2x)}},
-    {kRadarFrameSlot, {kRadarFrame1x, kRadarFrame2x}, {sizeof(kRadarFrame1x), sizeof(kRadarFrame2x)}},
-    {kArrowSlot, {kArrow1x, kArrow2x}, {sizeof(kArrow1x), sizeof(kArrow2x)}},
-    {kBlipSlot, {kBlip1x, kBlip2x}, {sizeof(kBlip1x), sizeof(kBlip2x)}},
-    {kSaveSlot, {kSave1x, kSave2x}, {sizeof(kSave1x), sizeof(kSave2x)}},
-    {kGarageSlot, {kGarage1x, kGarage2x}, {sizeof(kGarage1x), sizeof(kGarage2x)}},
-    {kRestartSlot, {kRestart1x, kRestart2x}, {sizeof(kRestart1x), sizeof(kRestart2x)}},
-    {kArrestSlot, {kArrest1x, kArrest2x}, {sizeof(kArrest1x), sizeof(kArrest2x)}},
-    {kStationSlot, {kStation1x, kStation2x}, {sizeof(kStation1x), sizeof(kStation2x)}},
-    {kCraneSlot, {kCrane1x, kCrane2x}, {sizeof(kCrane1x), sizeof(kCrane2x)}},
-    {kPhoneGreenSlot, {kPhoneGreen1x, kPhoneGreen2x}, {sizeof(kPhoneGreen1x), sizeof(kPhoneGreen2x)}},
-    {kPhoneYellowSlot, {kPhoneYellow1x, kPhoneYellow2x}, {sizeof(kPhoneYellow1x), sizeof(kPhoneYellow2x)}},
-    {kPhoneRedSlot, {kPhoneRed1x, kPhoneRed2x}, {sizeof(kPhoneRed1x), sizeof(kPhoneRed2x)}},
-    {kPhoneInfoSlot, {kPhoneInfo1x, kPhoneInfo2x}, {sizeof(kPhoneInfo1x), sizeof(kPhoneInfo2x)}},
-    {kWaypointSlot, {kWaypoint1x, kWaypoint2x}, {sizeof(kWaypoint1x), sizeof(kWaypoint2x)}},
+    {kScannerFrameSlot, kScannerFrame1x, kScannerFrame2x},
+    {kScannerGlassSlot, kScannerGlass1x, kScannerGlass2x},
+    {kScannerLampGangSlot, kScannerLampGang1x, kScannerLampGang2x},
+    {kScannerLampHostileSlot, kScannerLampHostile1x, kScannerLampHostile2x},
+    {kRadarFrameSlot, kRadarFrame1x, kRadarFrame2x},
+    {kArrowSlot, kArrow1x, kArrow2x},
+    {kGreyBlipSlot, kBlip1x, kBlip2x},
+    {kSaveSlot, kSave1x, kSave2x},
+    {kGarageSlot, kGarage1x, kGarage2x},
+    {kRestartSlot, kRestart1x, kRestart2x},
+    {kArrestSlot, kArrest1x, kArrest2x},
+    {kStationSlot, kStation1x, kStation2x},
+    {kCraneSlot, kCrane1x, kCrane2x},
+    {kPhoneGreenSlot, kPhoneGreen1x, kPhoneGreen2x},
+    {kPhoneYellowSlot, kPhoneYellow1x, kPhoneYellow2x},
+    {kPhoneRedSlot, kPhoneRed1x, kPhoneRed2x},
+    {kPhoneInfoSlot, kPhoneInfo1x, kPhoneInfo2x},
+    {kWaypointSlot, kWaypoint1x, kWaypoint2x},
 };
 bool sLoaded;
 bool sLoadedOk;
@@ -364,7 +366,9 @@ void BuildMap()
         y = y < 0 ? 0 : (y >= kMapBlocks ? kMapBlocks - 1 : y);
         return static_cast<f32>(sHeight[y][x] < 0 ? 0 : sHeight[y][x]);
     };
-    sMap.assign(static_cast<size_t>(kMapTexels) * kMapTexels, Rgba(0.04f, 0.06f, 0.08f, 1.0f));
+    Picture& map = sPictures[kMapSlot][0];
+    map.mWidth = map.mHeight = kMapTexels;
+    map.mPixels.assign(static_cast<size_t>(kMapTexels) * kMapTexels, Rgba(0.04f, 0.06f, 0.08f, 1.0f));
     for (s32 y = 0; y < kMapBlocks; y++)
     {
         for (s32 x = 0; x < kMapBlocks; x++)
@@ -402,13 +406,13 @@ void BuildMap()
                         cx = kTexelsPerBlock - 1 - cx;
                     }
                     const f32* c = sTileCells[tile][cy][cx];
-                    sMap[static_cast<size_t>(y * kTexelsPerBlock + ty) * kMapTexels + x * kTexelsPerBlock + tx] =
+                    map.mPixels[static_cast<size_t>(y * kTexelsPerBlock + ty) * kMapTexels + x * kTexelsPerBlock + tx] =
                         Rgba(c[0] * shade, c[1] * shade, c[2] * shade, 1.0f);
                 }
             }
         }
     }
-    sMapVersion++;
+    map.mVersion++;
 }
 
 // The gangs' territories, from the map's gang zones.
@@ -699,6 +703,7 @@ void BuildWaypointArrow()
     Picture& arrow = sPictures[kWaypointArrowSlot][0];
     arrow.mWidth = arrow.mHeight = 0;
     arrow.mPixels.clear();
+    arrow.mVersion++;
     if (gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6) <= 0)
     {
         return;
@@ -735,15 +740,10 @@ void BuildWaypointArrow()
                                                                             fminf(grey * (1 - sat) + bright * to[2] * sat, 1.0f), 1.0f);
         }
     }
-    sPictures[kWaypointArrowSlot][1] = arrow;
 }
 } // namespace
 
 Picture sPictures[kNumSlots][2];
-std::vector<u32> sMap;
-u32 sMapVersion;
-std::vector<u32> sStyled;
-u32 sStyledVersion;
 bool sWater[kMapBlocks][kMapBlocks];
 std::vector<Pin> sPins;
 std::vector<Turf> sTurfs;
@@ -773,14 +773,12 @@ bool Load()
             sLoadedOk &= PortPng::Decode(art.mPng[s], art.mSize[s], &p.mPixels, &p.mWidth, &p.mHeight);
         }
     }
-    // The grey blip: the red dome's shading, its brightest texel white, to take the targets' colour.
+    // The blip grey: the red dome's shading, its brightest texel white, to take the targets' colour.
     for (s32 s = 0; s < 2 && sLoadedOk; s++)
     {
-        const Picture& blip = sPictures[kBlipSlot][s];
         Picture& grey = sPictures[kGreyBlipSlot][s];
-        grey = blip;
         u32 brightest = 1;
-        for (u32 c : blip.mPixels)
+        for (u32 c : grey.mPixels)
         {
             brightest = (c & 0xFF) > brightest ? (c & 0xFF) : brightest;
         }
@@ -860,7 +858,10 @@ void BuildStyled()
         }
     }
     const auto turfAt = [](s32 x, s32 y) { return x < 0 || y < 0 || x >= kMapBlocks || y >= kMapBlocks ? -1 : sTurf[y][x]; };
-    sStyled = sMap;
+    Picture& styled = sPictures[kStyledSlot][0];
+    styled.mPixels = sPictures[kMapSlot][0].mPixels;
+    styled.mWidth = styled.mHeight = kMapTexels;
+    styled.mVersion++;
     for (s32 ty = 0; ty < kMapTexels; ty++)
     {
         for (s32 tx = 0; tx < kMapTexels; tx++)
@@ -876,7 +877,7 @@ void BuildStyled()
             const s32 sx = tx % kTexelsPerBlock, sy = ty % kTexelsPerBlock;
             const bool edge = (sx == 0 && turfAt(bx - 1, by) != g) || (sx == kTexelsPerBlock - 1 && turfAt(bx + 1, by) != g) ||
                 (sy == 0 && turfAt(bx, by - 1) != g) || (sy == kTexelsPerBlock - 1 && turfAt(bx, by + 1) != g);
-            u32& c = sStyled[static_cast<size_t>(ty) * kMapTexels + tx];
+            u32& c = styled.mPixels[static_cast<size_t>(ty) * kMapTexels + tx];
             const f32 rgb[3] = {(c & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f, ((c >> 16) & 0xFF) / 255.0f};
             const f32 lum = 0.30f * rgb[0] + 0.59f * rgb[1] + 0.11f * rgb[2];
             const f32 k = edge ? 0.85f : 0.4f;
@@ -890,7 +891,6 @@ void BuildStyled()
             c = Rgba(out[0], out[1], out[2], 1.0f);
         }
     }
-    sStyledVersion++;
 }
 
 void LandBounds(f32* pRect)

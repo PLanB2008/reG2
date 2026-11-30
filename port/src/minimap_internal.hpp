@@ -16,11 +16,11 @@ void port_ClipMinimap(const f32* pRect);
 
 namespace PortMinimap
 {
-// Pictures, each with a texture of its own per scale in port_DrawMinimap (TextureSlot).
+// Pictures, each with a texture of its own per scale in port_DrawMinimap (DrawPicture).
 enum Slot
 {
-    kMapSlot,
-    kStyledSlot, // the MAP's picture, gang territories tinted
+    kMapSlot,    // the map, built for each level
+    kStyledSlot, // the MAP's picture: the map, gang territories tinted
     // The minimap's skins (minimap.cpp kSkins): frames round the map, their glass over it, the scanner's lit lamps.
     kScannerFrameSlot,
     kScannerGlassSlot,
@@ -28,8 +28,7 @@ enum Slot
     kScannerLampHostileSlot,
     kRadarFrameSlot,
     kArrowSlot,
-    kBlipSlot,
-    kGreyBlipSlot, // the blip without its red, tinted
+    kGreyBlipSlot, // the job target's blip without its red, tinted
     kSaveSlot,
     kGarageSlot,
     kRestartSlot, // a hospital, where the player comes back after dying
@@ -50,8 +49,9 @@ struct Picture
     std::vector<u32> mPixels; // bytes r, g, b, a
     s32 mWidth;
     s32 mHeight;
+    u32 mVersion; // raised when the pixels change, for the texture to follow
 };
-// By slot and scale: 0 for the 1x pictures, 1 for 2x.
+// By slot and scale: 0 for the 1x pictures, 1 for 2x; the map, its styled copy and the waypoint's arrow at 0 only.
 extern Picture sPictures[kNumSlots][2];
 // The pictures from their PNGs (once): false if one does not decode.
 bool Load();
@@ -60,10 +60,6 @@ bool Load();
 const s32 kMapBlocks = 256;
 const s32 kTexelsPerBlock = 4;
 const s32 kMapTexels = kMapBlocks * kTexelsPerBlock;
-extern std::vector<u32> sMap;
-extern u32 sMapVersion;
-extern std::vector<u32> sStyled;
-extern u32 sStyledVersion;
 // Water, or no lid at all (the sea round the city), per block.
 extern bool sWater[kMapBlocks][kMapBlocks];
 
@@ -131,6 +127,8 @@ struct View
 };
 
 void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba);
+// Triangles of a picture at a scale: x, y, u, v and a colour per vertex.
+void DrawPicture(Slot slot, s32 scale, const f32* pXyuv, const u32* pColours, s32 count);
 // A picture centred at (x, y), at its size on the HUD times size.
 void DrawIcon(const View& v, Slot slot, f32 x, f32 y, u32 rgba, f32 size = 1.0f);
 // A picture turned by angle (radians, as Fix16_Point::RotateByAngle turns), centred at (x, y), k screen pixels a texel.
@@ -154,7 +152,6 @@ const f32 kLockedAlpha = 0.4f;
 u32 TargetColour(f32 alpha);
 const f32 kTargetSize = 1.3f;
 void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y);
-void DrawWaypointMark(const View& v, f32 x, f32 y, f32 alpha);
 // The MAP's view and key, with the level (Reset).
 void ResetCityMap();
 } // namespace PortMinimap

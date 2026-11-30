@@ -88,15 +88,10 @@ const f32 kPinLeadOut = 2.0f;
 // A target this far above or below the player (blocks) shows as a triangle pointing that way.
 const f32 kLevelTolerance = 0.5f;
 
-// port_DrawMinimap's texture for a picture at a scale.
-s32 TextureSlot(Slot slot, s32 scale)
+// Screen pixels per texel of the view's pictures: the 2x ones drawn at half size.
+f32 TexelSize(const View& v)
 {
-    return slot * 2 + scale;
-}
-
-void DrawPicture(const View& v, Slot slot, f32 x, f32 y, f32 alpha)
-{
-    DrawIcon(v, slot, x, y, Rgba(1, 1, 1, alpha));
+    return v.mUi / (v.mScale + 1);
 }
 
 void DrawPins(const View& v)
@@ -107,7 +102,7 @@ void DrawPins(const View& v)
         f32 x, y, out;
         if (!pin.mMapOnly && Found(pin) && ToScreen(v, pin.mX, pin.mY, 4.0f * v.mUi, kPinLeadOut, &x, &y, &out))
         {
-            DrawPicture(v, pin.mSlot, x, y, EdgeAlpha(out) * v.mAlpha);
+            DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, EdgeAlpha(out) * v.mAlpha));
         }
     }
 }
@@ -266,7 +261,7 @@ void DrawLamps(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
     for (const auto& lamp : lamps)
     {
         const Picture& p = sPictures[lamp.mSlot][v.mScale];
-        const f32 k = v.mUi / (v.mScale + 1);
+        const f32 k = TexelSize(v);
         DrawIcon(v, lamp.mSlot, frameLeft + lamp.mAt[0] * v.mUi + p.mWidth * k / 2, frameTop + lamp.mAt[1] * v.mUi + p.mHeight * k / 2,
                  lamp.mRgba);
     }
@@ -280,17 +275,15 @@ void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba)
     port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 6);
 }
 
+void DrawPicture(Slot slot, s32 scale, const f32* pXyuv, const u32* pColours, s32 count)
+{
+    const Picture& p = sPictures[slot][scale];
+    port_DrawMinimap(slot * 2 + scale, p.mWidth, p.mHeight, p.mPixels.data(), p.mVersion, pXyuv, pColours, count);
+}
+
 void DrawIcon(const View& v, Slot slot, f32 x, f32 y, u32 rgba, f32 size)
 {
-    const Picture& p = sPictures[slot][v.mScale];
-    const f32 k = v.mUi / (v.mScale + 1) * size;
-    const f32 hw = p.mWidth * k / 2;
-    const f32 hh = p.mHeight * k / 2;
-    const f32 l = x - hw, t = y - hh, r = x + hw, b = y + hh;
-    const f32 xyuv[24] = {l, t, 0, 0, r, t, 1, 0, r, b, 1, 1, l, t, 0, 0, r, b, 1, 1, l, b, 0, 1};
-    const u32 colours[6] = {rgba, rgba, rgba, rgba, rgba, rgba};
-    port_DrawMinimap(TextureSlot(slot, v.mScale), p.mWidth, p.mHeight, p.mPixels.data(), slot == kWaypointArrowSlot ? sMapVersion : 1, xyuv,
-                     colours, 6);
+    DrawTurned(slot, v.mScale, x, y, TexelSize(v) * size, 0.0f, rgba);
 }
 
 void DrawTurned(Slot slot, s32 scale, f32 x, f32 y, f32 k, f32 angle, u32 rgba)
@@ -320,9 +313,7 @@ void DrawTurned(Slot slot, s32 scale, f32 x, f32 y, f32 k, f32 angle, u32 rgba)
         memcpy(&xyuv[i * 4], pts[order[i]], sizeof(pts[0]));
         colours[i] = rgba;
     }
-    // The waypoint's arrow is rebuilt with each level's style, as the map is.
-    port_DrawMinimap(TextureSlot(slot, scale), p.mWidth, p.mHeight, p.mPixels.data(), slot == kWaypointArrowSlot ? sMapVersion : 1, xyuv,
-                     colours, 6);
+    DrawPicture(slot, scale, xyuv, colours, 6);
 }
 
 void DrawTriangle(f32 x, f32 y, f32 size, bool up, u32 rgba)
@@ -367,8 +358,6 @@ void DrawMap(const View& v, bool styled)
     const f32 right = fminf(h[2], v.mCentreX + (kMapBlocks - v.mPlayerX) * ppb);
     const f32 bottom = fminf(h[3], v.mCentreY + (kMapBlocks - v.mPlayerY) * ppb);
     const Slot slot = styled ? kStyledSlot : kMapSlot;
-    const u32* pPixels = styled ? sStyled.data() : sMap.data();
-    const u32 version = styled ? sStyledVersion : sMapVersion;
     const u32 empty = Rgba(0.04f, 0.06f, 0.08f, v.mAlpha), white = Rgba(1, 1, 1, v.mAlpha);
     if (v.mRound)
     {
@@ -406,7 +395,7 @@ void DrawMap(const View& v, bool styled)
             }
             const f32 clip[4] = {left, top, right, bottom};
             port_ClipMinimap(clip);
-            port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, kSides * 3);
+            DrawPicture(slot, 0, xyuv, colours, kSides * 3);
             port_ClipMinimap(h);
         }
         return;
@@ -420,7 +409,7 @@ void DrawMap(const View& v, bool styled)
     const f32 xyuv[24] = {left, top, u(left), w(top), right, top, u(right), w(top), right, bottom, u(right), w(bottom),
                           left, top, u(left), w(top), right, bottom, u(right), w(bottom), left, bottom, u(left), w(bottom)};
     const u32 colours[6] = {white, white, white, white, white, white};
-    port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, 6);
+    DrawPicture(slot, 0, xyuv, colours, 6);
 }
 
 // A sprite of the player's style as the HUD draws them (DrawFigure), see-through below alpha 1 (CalcQuadFlags' mode 1,
@@ -524,12 +513,7 @@ void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y)
 {
     // A heading of 0 faces south, +y (char.cpp moves by its sine and cosine), the arrow's picture north: half a turn more.
     const f32 angle = pSprite->mRotation.rValue * (2.0f * kPi / 1440.0f) + kPi;
-    DrawTurned(kArrowSlot, v.mScale, x, y, v.mUi / (v.mScale + 1), angle, Rgba(1, 1, 1, v.mAlpha));
-}
-
-void DrawWaypointMark(const View& v, f32 x, f32 y, f32 alpha)
-{
-    DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, alpha));
+    DrawTurned(kArrowSlot, v.mScale, x, y, TexelSize(v), angle, Rgba(1, 1, 1, v.mAlpha));
 }
 #endif
 
@@ -576,16 +560,16 @@ void Draw()
     {
         f32 x, y, out;
         ToScreen(v, sWaypointX, sWaypointY, 4.0f * v.mUi, 1e9f, &x, &y, &out);
-        DrawWaypointMark(v, x, y, v.mAlpha);
+        DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, v.mAlpha));
     }
     DrawPlayer(v, pSprite, v.mCentreX, v.mCentreY);
     port_ClipMinimap(NULL);
     const f32 frameX = frameLeft + skin.mW / 2 * v.mUi, frameY = frameTop + skin.mH / 2 * v.mUi;
     if (skin.mGlass != kNumSlots)
     {
-        DrawPicture(v, skin.mGlass, frameX, frameY, v.mAlpha);
+        DrawIcon(v, skin.mGlass, frameX, frameY, Rgba(1, 1, 1, v.mAlpha));
     }
-    DrawPicture(v, skin.mFrame, frameX, frameY, v.mAlpha);
+    DrawIcon(v, skin.mFrame, frameX, frameY, Rgba(1, 1, 1, v.mAlpha));
     DrawLamps(v, skin, frameLeft, frameTop);
     DrawTurfs(v, skin, frameLeft, frameTop);
 #endif
