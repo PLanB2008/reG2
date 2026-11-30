@@ -429,6 +429,11 @@ void DrawPhone(const View& v, s32 arrowColour, f32 x, f32 y, f32 alpha)
     DrawIcon(v, slot, x, y, Rgba(1, 1, 1, alpha));
 }
 
+bool PhoneShown(f32 x, f32 y, bool city)
+{
+    return !(gScriptManager && gScriptManager->IsOnMission()) && (!city || PortExplored::IsExplored(x, y));
+}
+
 bool PhoneAvailable(const Hud_ArrowTargets& t)
 {
     const Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
@@ -441,10 +446,9 @@ u32 TargetColour(f32 alpha)
     return Rgba(1.0f, 0.35f, 0.8f, alpha);
 }
 
-// The HUD's arrows: a job's targets and, off a job, the phones; city: the MAP's, every phone wherever it is.
+// The HUD's arrows: a job's targets and, off a job, the phones (PhoneShown); city: the MAP's, wherever they are.
 static void DrawTargets(const View& v, f32 playerZ, bool city)
 {
-    const bool onMission = gScriptManager && gScriptManager->IsOnMission();
     for (Hud_Arrow& arrow : gHud_2B00->mArrows.mArray)
     {
         if (arrow.HasNeitherTarget())
@@ -463,8 +467,9 @@ static void DrawTargets(const View& v, f32 playerZ, bool city)
             f32 x, y, out;
             if (t.mGangInfo.mGang)
             {
-                // A phone: off a job, where its arrow shows or within twice the map's size; on the MAP wherever it is.
-                if (onMission || !ToScreen(v, wx, wy, 3.0f * v.mUi, city ? 1.0f : 2.0f, &x, &y, &out) || (out > 1.0f && !arrow.IsVisible()))
+                // A phone on the minimap where its arrow shows or within twice the map's size; on the MAP where it is.
+                if (!PhoneShown(wx, wy, city) || !ToScreen(v, wx, wy, 3.0f * v.mUi, city ? 1.0f : 2.0f, &x, &y, &out) ||
+                    (out > 1.0f && !arrow.IsVisible()))
                 {
                     continue;
                 }

@@ -241,11 +241,16 @@ void BuildKey()
     sKey.push_back(KeyRow{kPictureLook, kArrowSlot, 0, L"YOU"});
     sKey.push_back(KeyRow{kWaypointLook, kGreyBlipSlot, 0, L"WAYPOINT"});
     bool target = false, phones[4] = {}, locked = false, info = false;
-    const bool onMission = gScriptManager && gScriptManager->IsOnMission();
     for (Hud_Arrow& arrow : gHud_2B00->mArrows.mArray)
     {
         const Hud_ArrowTargets& t = arrow.mTargets;
-        if (arrow.HasNeitherTarget() || (t.mGangInfo.mGang && onMission))
+        const ArrowTrace* traces[2] = {&t.mPrimaryTarget, &t.mSecondaryTarget};
+        bool shown = false;
+        for (const ArrowTrace* pTrace : traces)
+        {
+            shown |= !pTrace->HasNoTarget() && (!t.mGangInfo.mGang || PhoneShown(ToF(pTrace->mAimX), ToF(pTrace->mAimY), true));
+        }
+        if (!shown)
         {
             continue;
         }
