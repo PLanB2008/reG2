@@ -61,6 +61,7 @@ enum Id
     kImageGroup,
     kScreenGroup,
     kViewGroup,
+    kHudGroup,
     kGroupsEnd,
 };
 
