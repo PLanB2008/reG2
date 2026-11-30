@@ -98,6 +98,7 @@ G5 = {
     'P': ["####.", "#...#", "####.", "#....", "#...."],
     'G': [".###.", "#....", "#.###", "#...#", ".###."],
     'crane': ["#####", ".#..#", ".#..#", ".#.##", "###.."],
+    'flag': ["####.", "#####", "####.", "#....", "#...."],
 }
 
 
@@ -120,18 +121,24 @@ def badge(kind, scale):
             # The phones: a receiver on the game's phone colours (the job phones' green, yellow and red, the gangs'
             # blue information phones).
             'phone_green': ('disc', '#2c9c34', 'receiver', '#f0f0e8'), 'phone_yellow': ('disc', '#e8b414', 'receiver', '#141414'),
-            'phone_red': ('disc', '#c82018', 'receiver', '#f0f0e8'), 'phone_info': ('disc', '#2858c8', 'receiver', '#f0f0e8')}[kind]
+            'phone_red': ('disc', '#c82018', 'receiver', '#f0f0e8'), 'phone_info': ('disc', '#2858c8', 'receiver', '#f0f0e8'),
+            # The waypoint set on the MAP, in the blue of its arrow beside the player.
+            'waypoint': ('diamond', '#40d8ff', 'flag', '#141414')}[kind]
     shape, col, gl, gcol = spec
-    c = Canvas(13, 13)
+    # The waypoint a little larger than the pins, the diamond's middle being smaller than a disc's.
+    n = 15 if shape == 'diamond' else 13
+    c = Canvas(n, n)
     if shape == 'disc':
         s = sd_circle(c, 6.5, 6.5, 6.2)
     elif shape == 'square':
         s = sd_rrect(c, 0.4, 0.4, 12.6, 12.6, 2.5)
+    elif shape == 'diamond':
+        s = mm_lib.sd_poly(c, [(7.5, 0.2), (14.8, 7.5), (7.5, 14.8), (0.2, 7.5)])
     else:
         s = np.minimum(sd_rrect(c, 0.6, 0.4, 12.4, 9, 2), mm_lib.sd_poly(c, [(0.6, 7), (12.4, 7), (6.5, 12.8)]))
     c.paint(s < 0, hexrgb('#141008'), height=0.4)
     c.paint(s < -1.0, hexrgb(col), spec=0.6, shin=24, height=0.4 + profile_bevel(-s - 1.0, 1.8, 2.0))
-    g = receiver_mask(c) if gl == 'receiver' else glyph_mask(c, G5[gl], 4.0, 4.0, 1.0)
+    g = receiver_mask(c) if gl == 'receiver' else glyph_mask(c, G5[gl], (n - 5) / 2, (n - 5) / 2, 1.0)
     c.paint(g * (s < -1.0), hexrgb(gcol), add=-0.5)
     c.alpha[s < 0] = 1
     rgb, _ = shade(c, ambient=0.45, ao_r=1.0, ao_k=0.3)
@@ -297,7 +304,8 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     pins = os.path.join(out, 'pins'); os.makedirs(pins, exist_ok=True)
     for k in (1, 2):
-        for b in ('save', 'restart', 'arrest', 'garage', 'station', 'police', 'crane', 'phone_green', 'phone_yellow', 'phone_red', 'phone_info'):
+        for b in ('save', 'restart', 'arrest', 'garage', 'station', 'police', 'crane', 'phone_green', 'phone_yellow', 'phone_red',
+                  'phone_info', 'waypoint'):
             badge(b, k).save(os.path.join(pins, '%s_%dx.png' % (b, k)))
     d = parse()
     full = render(d, 4, 1.0)
