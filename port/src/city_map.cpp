@@ -48,6 +48,9 @@ View sCityView;
 f32 sCityButtons[4];
 const Sprite* spCitySprite;
 
+// How dark the MAP is where the player has never been.
+const f32 kUnexploredShade = 0.68f;
+
 // Where the player has never been, darker: each row's runs of such cells, drawn at once.
 void DrawUnexplored(const View& v)
 {
@@ -73,7 +76,7 @@ void DrawUnexplored(const View& v)
         }
     }
     const s32 count = static_cast<s32>(xyuv.size() / 4);
-    const std::vector<u32> colours(count, Rgba(0, 0, 0, 0.45f));
+    const std::vector<u32> colours(count, Rgba(0, 0, 0, kUnexploredShade));
     if (count)
     {
         port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv.data(), colours.data(), count);
@@ -97,14 +100,15 @@ enum Look
     kLockedLook,
     kWaypointLook,
     kTerritoryLook,
+    kExploredLook,
 };
 struct KeyRow
 {
     Look mLook;
     Slot mSlot;
-    s32 mValue; // a phone's arrow colour, a territory's gang arrow colour
+    s32 mValue; // a phone's arrow colour, a territory's gang arrow colour, 1 for the unexplored
     const wchar_t* mName;
-    wchar_t mGangName[32]; // a territory's: its gang's name in the game's language, over mName
+    wchar_t mGangName[32] = {}; // a territory's: its gang's name in the game's language, over mName
 };
 std::vector<KeyRow> sKey;
 
@@ -321,6 +325,8 @@ void BuildKey()
             sKey.push_back(row);
         }
     }
+    sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 0, L"EXPLORED"});
+    sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 1, L"NOT EXPLORED"});
 }
 
 void DrawButtons(f32 ui)
@@ -564,6 +570,26 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
             DrawRect(x - w - ui, y - h - ui, x + w + ui, y + h + ui, Rgba(0, 0, 0, 1));
             DrawRect(x - w, y - h, x + w, y + h, Rgba(rgb[0], rgb[1], rgb[2], 1));
             DrawGangIcon(v, row.mValue, x, y, 9.0f);
+            break;
+        }
+        case kExploredLook:
+        {
+            // A patch of the MAP round the player, darkened as the MAP is for the unexplored.
+            const Sprite* pSprite = PlayerSprite();
+            const f32 w = 7.0f * ui, h = 5.0f * ui;
+            const f32 u = pSprite ? ToF(pSprite->mXy.x) / kMapBlocks : 0.5f, t = pSprite ? ToF(pSprite->mXy.y) / kMapBlocks : 0.5f;
+            const f32 du = 7.0f / kMapBlocks, dv = 5.0f / kMapBlocks;
+            const f32 l = x - w, r = x + w, top = y - h, b = y + h;
+            const f32 xyuv[24] = {l, top, u - du, t - dv, r, top, u + du, t - dv, r, b, u + du, t + dv,
+                                  l, top, u - du, t - dv, r, b, u + du, t + dv, l, b, u - du, t + dv};
+            const u32 white = Rgba(1, 1, 1, 1);
+            const u32 colours[6] = {white, white, white, white, white, white};
+            DrawRect(l - ui, top - ui, r + ui, b + ui, Rgba(0, 0, 0, 1));
+            DrawPicture(kStyledSlot, 0, xyuv, colours, 6);
+            if (row.mValue)
+            {
+                DrawRect(l, top, r, b, Rgba(0, 0, 0, kUnexploredShade));
+            }
             break;
         }
         default:
