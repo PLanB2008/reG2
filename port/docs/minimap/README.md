@@ -199,6 +199,10 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's radar, a pin up to twice the
   map's size away already shows on its edge, fading. The hospitals and police stations (`Restart_16` and
   `Arrest_Restart_20` zones), which the game takes the player to by itself, are on the MAP only.
+- **Found as you play** (`explored.cpp`): the city in cells of 4x4 blocks, each marked once it has been in the
+  minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked; the MAP darkens
+  the cells never marked. The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2`
+  tag, a version and a size), which the original's loader never reads.
 - **Phones and targets** (`Hud_Arrow` targets): off a job, the phones as badges in the pins' style (a receiver
   on the game's phone colours: the job phones' green, yellow and red, the gangs' blue information phones;
   `tools/fullmap.py` `badge`), where the game shows their arrow or within twice the map's size, see-through while
@@ -213,8 +217,8 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   and targets on the minimap alone.
 - **MAP (M)** in the pause menu, or at once with M (unless a control uses it or the player is typing a chat
   message; M or Esc then resumes the game); SDL builds only. The whole city on the left of a column with the
-  key, the buttons and the controls, opened fitted to where the level is played (its zones' bounds: a bonus
-  level's arena). The map's own colours, each gang's territory tinted and edged with the gang's colour (its
+  key, the buttons and the controls, opened fitted to where the level is played (its largest stretch of land:
+  a bonus level's island). The map's own colours, each gang's territory tinted and edged with the gang's colour (its
   respect meter's pip, user sprite 70 plus its arrow colour); the districts' names once each (the navigation
   zones of a name, at their area-weighted middle) on black, under the pins, phones, targets and player. The
   key lists what the level has. Arrows, WASD, the left stick or the d-pad move it while held, or the mouse
@@ -226,8 +230,7 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   to it from beside the player. It works with MINIMAP off. On the web a tap is a click, so the buttons zoom.
 
 Behaviour (which blips, phones only off a job, the fade past the edge, the height markers) follows the
-radar mods below; none of their code or tiles is used. A pin that shows on the MAP only once the player has
-seen it, a map filled in as one plays, is a follow-up.
+radar mods below; none of their code or tiles is used.
 
 ## Tools
 
