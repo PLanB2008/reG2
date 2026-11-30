@@ -395,8 +395,18 @@ u32 TargetColour(f32 alpha)
     return Rgba(1.0f, 0.35f, 0.8f, alpha);
 }
 
+// With pSpots, where a marker would be drawn goes there instead: true.
+static bool Spotted(std::vector<Spot>* pSpots, const View& v, f32 x, f32 y)
+{
+    if (pSpots)
+    {
+        pSpots->push_back(Spot{x, y, 8.0f * v.mUi});
+    }
+    return pSpots != NULL;
+}
+
 // The HUD's arrows: a job's targets and, off a job, the phones (PhoneShown); city: the MAP's, wherever they are.
-static void DrawTargets(const View& v, f32 playerZ, bool city)
+static void DrawTargets(const View& v, f32 playerZ, bool city, std::vector<Spot>* pSpots)
 {
     for (Hud_Arrow& arrow : gHud_2B00->mArrows.mArray)
     {
@@ -422,6 +432,10 @@ static void DrawTargets(const View& v, f32 playerZ, bool city)
                 {
                     continue;
                 }
+                if (Spotted(pSpots, v, x, y))
+                {
+                    continue;
+                }
                 const bool job = t.mArrowColour >= 1 && t.mArrowColour <= 3;
                 const f32 locked = !job || PhoneAvailable(t) ? 1.0f : kLockedAlpha;
                 DrawPhone(v, t.mArrowColour, x, y, EdgeAlpha(out) * v.mAlpha * locked);
@@ -429,6 +443,10 @@ static void DrawTargets(const View& v, f32 playerZ, bool city)
             }
             // A job's target, at the edge when far.
             ToScreen(v, wx, wy, 3.0f * v.mUi, 1e9f, &x, &y, &out);
+            if (Spotted(pSpots, v, x, y))
+            {
+                continue;
+            }
             const f32 alpha = EdgeAlpha(out) * v.mAlpha;
             const f32 dz = wz - playerZ;
             if (fabsf(dz) <= kLevelTolerance)
@@ -445,20 +463,21 @@ static void DrawTargets(const View& v, f32 playerZ, bool city)
     }
 }
 
-void DrawMarkers(const View& v, f32 playerZ, bool city)
+void DrawMarkers(const View& v, f32 playerZ, bool city, std::vector<Spot>* pSpots)
 {
     const f32 inset = city ? 0.0f : 4.0f * v.mUi;
     f32 x, y, out;
     for (const Pin& pin : sPins)
     {
         // As GTA3's radar: a place a little past the minimap's edge already shows there, fading, before it comes into view.
-        if ((city || !pin.mMapOnly) && Found(pin) && ToScreen(v, pin.mX, pin.mY, inset, city ? 1.0f : kPinLeadOut, &x, &y, &out))
+        if ((city || !pin.mMapOnly) && Found(pin) && ToScreen(v, pin.mX, pin.mY, inset, city ? 1.0f : kPinLeadOut, &x, &y, &out) &&
+            !Spotted(pSpots, v, x, y))
         {
             DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, EdgeAlpha(out) * v.mAlpha));
         }
     }
-    DrawTargets(v, playerZ, city);
-    if (sWaypoint && ToScreen(v, sWaypointX, sWaypointY, inset, city ? 1.0f : 1e9f, &x, &y, &out))
+    DrawTargets(v, playerZ, city, pSpots);
+    if (sWaypoint && ToScreen(v, sWaypointX, sWaypointY, inset, city ? 1.0f : 1e9f, &x, &y, &out) && !Spotted(pSpots, v, x, y))
     {
         DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, v.mAlpha));
     }

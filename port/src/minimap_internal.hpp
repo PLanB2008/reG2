@@ -153,9 +153,14 @@ void DrawMap(const View& v, bool styled);
 void DrawGangIcon(const View& v, s32 arrowColour, f32 x, f32 y, f32 size);
 // A phone's badge: the arrow's colour 1 yellow, 2 red, 3 green, else a gang's information phone.
 void DrawPhone(const View& v, s32 arrowColour, f32 x, f32 y, f32 alpha);
+// A marker's place on screen: its middle and about its half size.
+struct Spot
+{
+    f32 mX, mY, mRadius;
+};
 // The pins, the HUD arrows' targets and the waypoint. The minimap (city false) holds them at its edge, pins from a
-// little past it; the MAP (city true) shows those on it, with its own pins.
-void DrawMarkers(const View& v, f32 playerZ, bool city);
+// little past it; the MAP (city true) shows those on it, with its own pins. With pSpots, where they go, undrawn.
+void DrawMarkers(const View& v, f32 playerZ, bool city, std::vector<Spot>* pSpots = NULL);
 // A phone's badge shows off a job, and on the MAP (city) once its place is explored, as the pins.
 bool PhoneShown(f32 x, f32 y, bool city);
 // A job phone the player has too little respect with its gang for yet (Hud_Arrow::CheckVisibility).

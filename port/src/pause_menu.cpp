@@ -763,36 +763,6 @@ static void DrawMapPage(f32 scale)
     }
     PortMinimap::DrawShade(columnLeft, 0, width, height, 1.0f);
 
-    // The districts' names on black, as the printed maps have them, under the pins and the player: measured, kept whole
-    // inside the map, then their panels and their texts (each in its own style).
-    struct
-    {
-        const wchar_t* mText;
-        f32 mX, mY, mWidth; // its middle and its width
-    } labels[PortMinimap::kMaxCityLabels];
-    const s32 numLabels = PortMinimap::CityMapLabels();
-    UseFrontendStyle(false);
-    for (s32 i = 0; i < numLabels; i++)
-    {
-        auto& l = labels[i];
-        l.mText = PortMinimap::CityMapLabel(i, &l.mX, &l.mY);
-        l.mWidth = PortMenu::ScreenText(l.mText, 0, 0, mapScale * 0.85f, true, false, false);
-        const f32 half = l.mWidth / 2 + 4 * mapScale;
-        l.mX = fminf(fmaxf(l.mX, half), columnLeft - half);
-    }
-    UseGameStyle();
-    for (s32 i = 0; i < numLabels; i++)
-    {
-        const auto& l = labels[i];
-        PortMinimap::DrawShade(l.mX - l.mWidth / 2 - 4 * mapScale, l.mY - 7 * mapScale, l.mX + l.mWidth / 2 + 4 * mapScale,
-                               l.mY + 6 * mapScale, 0.85f);
-    }
-    UseFrontendStyle(false);
-    for (s32 i = 0; i < numLabels; i++)
-    {
-        PortMenu::ScreenText(labels[i].mText, labels[i].mX - labels[i].mWidth / 2, labels[i].mY - 5 * mapScale, mapScale * 0.85f, true);
-    }
-    UseGameStyle();
     PortMinimap::DrawCityMarkers();
 
     // The key, its rows closer together where they would reach the buttons.

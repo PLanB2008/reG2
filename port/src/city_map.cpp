@@ -6,10 +6,14 @@
 #include "Game.hpp"
 #include "Gang.hpp"
 #include "Hud.hpp"
+#include "Draw.hpp"
+#include "Frontend.hpp"
 #include "Player.hpp"
 #include "ScriptManager.hpp"
 #include "TextTable.hpp"
+#include "enums.hpp"
 #include "explored.hpp"
+#include "gtx_0x106C.hpp"
 #include "sprite.hpp"
 #include <SDL3/SDL.h>
 #include <dinput.h>
@@ -83,13 +87,6 @@ void DrawUnexplored(const View& v)
     }
 }
 
-struct Label
-{
-    const wchar_t* mText;
-    f32 mX, mY;
-};
-Label sLabels[kMaxCityLabels];
-s32 sNumLabels;
 
 // The key's rows: what the level has, then each gang's territory.
 enum Look
@@ -213,27 +210,58 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
     return rightClicks > 0;
 }
 
-// The districts' names where one fits on screen, away from the others; the largest districts first.
-void PlaceLabels(const View& v)
+// The districts' names in the HUD's text font (the zone name font is hollow, made for a banner), largest first,
+// each at its area's middle clear of other names and the markers, else just above or below; smaller zoomed out.
+void DrawLabels(const View& v, const std::vector<Spot>& spots)
 {
-    sNumLabels = 0;
-    const f32 ui = v.mUi;
+    const u16 font = static_cast<u16>(gStyleTextFont);
+    const f32 scale = v.mUi / 1.5f * fminf(fmaxf(v.mPixelsPerBlock / 8.0f, 0.6f), 1.0f);
+    const f32 height = GetLineSpacingFromFontType(font) * scale;
+    struct Box
+    {
+        f32 mL, mT, mR, mB;
+    };
+    std::vector<Box> placed;
+    const auto clear = [&](const Box& b) {
+        if (b.mL < v.mHole[0] || b.mR > v.mHole[2] || b.mT < v.mHole[1] || b.mB > v.mHole[3])
+        {
+            return false;
+        }
+        for (const Box& o : placed)
+        {
+            if (b.mL < o.mR && o.mL < b.mR && b.mT < o.mB && o.mT < b.mB)
+            {
+                return false;
+            }
+        }
+        for (const Spot& s : spots)
+        {
+            if (s.mX + s.mRadius > b.mL && s.mX - s.mRadius < b.mR && s.mY + s.mRadius > b.mT && s.mY - s.mRadius < b.mB)
+            {
+                return false;
+            }
+        }
+        return true;
+    };
     for (const District& d : sDistricts)
     {
         f32 x, y, out;
-        if (sNumLabels == kMaxCityLabels || sqrtf(d.mArea) * v.mPixelsPerBlock < 40.0f * ui / 1.5f ||
-            !ToScreen(v, d.mX, d.mY, 12.0f * ui, 1.0f, &x, &y, &out) || out >= 1.0f)
+        if (sqrtf(d.mArea) * v.mPixelsPerBlock < 30.0f * v.mUi / 1.5f || !ToScreen(v, d.mX, d.mY, 0.0f, 1.0f, &x, &y, &out))
         {
             continue;
         }
-        bool crowded = false;
-        for (s32 k = 0; k < sNumLabels && !crowded; k++)
+        wchar_t* pName = const_cast<wchar_t*>(d.mName);
+        const f32 width = Frontend::GetMaxTextWidth(pName, font) * scale;
+        const f32 shifts[3] = {0.0f, -height, height};
+        for (f32 shift : shifts)
         {
-            crowded = fabsf(sLabels[k].mX - x) < 90.0f * ui / 1.5f && fabsf(sLabels[k].mY - y) < 16.0f * ui / 1.5f;
-        }
-        if (!crowded)
-        {
-            sLabels[sNumLabels++] = Label{d.mName, x, y};
+            const Box b = {x - width / 2, y - height / 2 + shift, x + width / 2, y + height / 2 + shift};
+            if (clear(b))
+            {
+                placed.push_back(b);
+                DrawString(pName, Fix16(b.mL), Fix16(b.mT), font, Fix16(scale), palette_types_enum::sprites_2, 0, 0, 0);
+                break;
+            }
         }
     }
 }
@@ -358,7 +386,6 @@ void DrawButtons(f32 ui)
 void ResetCityMap()
 {
     sCityAcross = 0;
-    sNumLabels = 0;
     sKey.clear();
     spCitySprite = NULL;
 }
@@ -453,7 +480,6 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     DrawMap(v, true);
     DrawUnexplored(v);
     port_ClipMinimap(NULL);
-    PlaceLabels(v);
     return back;
 #else
     (void)left;
@@ -476,13 +502,19 @@ void DrawCityMarkers()
     const View& v = sCityView;
     const f32 ui = v.mUi;
     port_ClipMinimap(v.mHole);
-    DrawMarkers(v, ToF(spCitySprite->mZpos), true);
+    const f32 z = ToF(spCitySprite->mZpos);
+    std::vector<Spot> spots;
+    DrawMarkers(v, z, true, &spots);
+    f32 px, py, out;
+    const bool player = ToScreen(v, ToF(spCitySprite->mXy.x), ToF(spCitySprite->mXy.y), 6.0f * ui, 1e9f, &px, &py, &out);
+    spots.push_back(Spot{px, py, 12.0f * ui});
+    DrawLabels(v, spots);
+    DrawMarkers(v, z, true);
     // The cross at the middle, where Enter puts the waypoint.
     const f32 arm = 6.0f * ui, thin = 0.5f * ui;
     DrawRect(v.mCentreX - arm, v.mCentreY - thin, v.mCentreX + arm, v.mCentreY + thin, Rgba(1, 1, 1, 0.7f));
     DrawRect(v.mCentreX - thin, v.mCentreY - arm, v.mCentreX + thin, v.mCentreY + arm, Rgba(1, 1, 1, 0.7f));
-    f32 px, py, out;
-    if (ToScreen(v, ToF(spCitySprite->mXy.x), ToF(spCitySprite->mXy.y), 6.0f * ui, 1e9f, &px, &py, &out))
+    if (player)
     {
         View big = v;
         big.mUi = ui * 1.5f;
@@ -491,33 +523,6 @@ void DrawCityMarkers()
     }
     port_ClipMinimap(NULL);
     DrawButtons(ui);
-#endif
-}
-
-s32 CityMapLabels()
-{
-#if defined(GTA2_PORT_SDL)
-    return sNumLabels;
-#else
-    return 0;
-#endif
-}
-
-const wchar_t* CityMapLabel(s32 i, f32* pX, f32* pY)
-{
-#if defined(GTA2_PORT_SDL)
-    if (i < 0 || i >= sNumLabels)
-    {
-        return NULL;
-    }
-    *pX = sLabels[i].mX;
-    *pY = sLabels[i].mY;
-    return sLabels[i].mText;
-#else
-    (void)i;
-    (void)pX;
-    (void)pY;
-    return NULL;
 #endif
 }
 
