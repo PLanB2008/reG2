@@ -267,7 +267,7 @@ void BuildKey()
     {
         for (const Pin& pin : sPins)
         {
-            if (pin.mSlot == kind.mSlot)
+            if (pin.mSlot == kind.mSlot && Found(pin))
             {
                 sKey.push_back(KeyRow{kPictureLook, kind.mSlot, 0, kind.mName});
                 break;
@@ -457,7 +457,7 @@ void DrawCityMarkers()
     for (const Pin& pin : sPins)
     {
         f32 x, y, out;
-        if (ToScreen(v, pin.mX, pin.mY, 0.0f, 1.0f, &x, &y, &out))
+        if (Found(pin) && ToScreen(v, pin.mX, pin.mY, 0.0f, 1.0f, &x, &y, &out))
         {
             DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, 1));
         }

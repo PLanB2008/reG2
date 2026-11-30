@@ -8,9 +8,11 @@
 #include "Game.hpp"
 #include "Gang.hpp"
 #include "Hud.hpp"
+#include "Ped.hpp"
 #include "Player.hpp"
 #include "ScriptManager.hpp"
 #include "enums.hpp"
+#include "explored.hpp"
 #include "gtx_0x106C.hpp"
 #include "settings.hpp"
 #include "sprite.hpp"
@@ -43,6 +45,23 @@ const f32 kMinBlocksAcross = 22.0f;
 const f32 kMaxBlocksAcross = 36.0f;
 const f32 kBlocksPerCameraHeight = 1.0f;
 
+f32 BlocksAcross()
+{
+    return fminf(fmaxf(kMinBlocksAcross + kBlocksPerCameraHeight * ToF(gViewCamera->mCurPos.mZ), kMinBlocksAcross), kMaxBlocksAcross);
+}
+
+// What the map shows around the player, or would with the minimap off, is explored.
+void MarkExplored()
+{
+    Player* pPlayer = gGame_0x40 && gViewCamera ? gGame_0x40->mLocalPlayer : NULL;
+    Ped* pPed = pPlayer ? pPlayer->mPlayerPed : NULL;
+    const Sprite* pSprite = pPed ? pPed->GetSprite() : NULL;
+    if (pSprite)
+    {
+        PortExplored::Mark(ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), BlocksAcross());
+    }
+}
+
 // Pins up to this many times the map's half size away show at its edge.
 const f32 kPinLeadOut = 2.0f;
 
@@ -66,7 +85,7 @@ void DrawPins(const View& v)
     {
         // As GTA3's radar: a place a little past the edge already shows there, fading, before it comes into view.
         f32 x, y, out;
-        if (!pin.mMapOnly && ToScreen(v, pin.mX, pin.mY, 4.0f * v.mUi, kPinLeadOut, &x, &y, &out))
+        if (!pin.mMapOnly && Found(pin) && ToScreen(v, pin.mX, pin.mY, 4.0f * v.mUi, kPinLeadOut, &x, &y, &out))
         {
             DrawPicture(v, pin.mSlot, x, y, EdgeAlpha(out) * v.mAlpha);
         }
@@ -400,6 +419,7 @@ void DrawWaypointMark(f32 x, f32 y, f32 ui, f32 alpha)
 void Draw()
 {
 #if defined(GTA2_PORT_SDL)
+    MarkExplored();
     const Sprite* pSprite = PortSettings::Minimap() && gViewCamera ? Prepare() : NULL;
     if (!pSprite)
     {
@@ -419,9 +439,7 @@ void Draw()
     v.mCentreY = (v.mHole[1] + v.mHole[3]) / 2;
     v.mPlayerX = ToF(pSprite->mXy.x);
     v.mPlayerY = ToF(pSprite->mXy.y);
-    const f32 across = fminf(fmaxf(kMinBlocksAcross + kBlocksPerCameraHeight * ToF(gViewCamera->mCurPos.mZ), kMinBlocksAcross),
-                             kMaxBlocksAcross);
-    v.mPixelsPerBlock = (v.mHole[2] - v.mHole[0]) / across;
+    v.mPixelsPerBlock = (v.mHole[2] - v.mHole[0]) / BlocksAcross();
     // A brief's face (from x 8 of the layout, which is centred) and text reach this corner on narrower screens: faded
     // while one shows there.
     f32 briefLeft;
