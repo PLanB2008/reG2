@@ -220,7 +220,8 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   key lists what the level has. Arrows, WASD, the left stick or the d-pad move it while held, or the mouse
   drags it; the wheel, Q and E, - and +, the right stick or the + and − buttons zoom (20 blocks across to the
   whole city); Space, C, the pad's X or the arrow button go back to the player. Enter or a click sets the
-  waypoint, elsewhere moves it, on it clears it; both maps show it until the player reaches it, and while the
+  waypoint, elsewhere moves it, on it clears it; both maps show it (a badge in the pins' style, a flag on a
+  diamond in the arrow's blue, `tools/fullmap.py` `badge`) until the player reaches it, and while the
   game's arrows show, the game's job arrow, recoloured in the waypoint's blue from the player's style, points
   to it from beside the player. It works with MINIMAP off. On the web a tap is a click, so the buttons zoom.
 

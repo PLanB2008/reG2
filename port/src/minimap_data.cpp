@@ -135,6 +135,12 @@ const unsigned char kPhoneInfo1x[] = {
 const unsigned char kPhoneInfo2x[] = {
 #embed "../resources/minimap/phone_info_2x.png"
 };
+const unsigned char kWaypoint1x[] = {
+#embed "../resources/minimap/waypoint_1x.png"
+};
+const unsigned char kWaypoint2x[] = {
+#embed "../resources/minimap/waypoint_2x.png"
+};
 
 struct Art
 {
@@ -162,6 +168,7 @@ const Art kArt[] = {
     {kPhoneYellowSlot, {kPhoneYellow1x, kPhoneYellow2x}, {sizeof(kPhoneYellow1x), sizeof(kPhoneYellow2x)}},
     {kPhoneRedSlot, {kPhoneRed1x, kPhoneRed2x}, {sizeof(kPhoneRed1x), sizeof(kPhoneRed2x)}},
     {kPhoneInfoSlot, {kPhoneInfo1x, kPhoneInfo2x}, {sizeof(kPhoneInfo1x), sizeof(kPhoneInfo2x)}},
+    {kWaypointSlot, {kWaypoint1x, kWaypoint2x}, {sizeof(kWaypoint1x), sizeof(kWaypoint2x)}},
 };
 bool sLoaded;
 bool sLoadedOk;

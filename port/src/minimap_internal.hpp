@@ -42,6 +42,7 @@ enum Slot
     kPhoneRedSlot,
     kPhoneInfoSlot,
     kWaypointArrowSlot, // the game's job arrow in the waypoint's blue
+    kWaypointSlot,      // the waypoint's badge on both maps
     kNumSlots,
 };
 
@@ -152,7 +153,7 @@ const f32 kLockedAlpha = 0.4f;
 u32 TargetColour(f32 alpha);
 const f32 kTargetSize = 1.3f;
 void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y);
-void DrawWaypointMark(f32 x, f32 y, f32 ui, f32 alpha);
+void DrawWaypointMark(const View& v, f32 x, f32 y, f32 alpha);
 // The MAP's view and key, with the level (Reset).
 void ResetCityMap();
 } // namespace PortMinimap

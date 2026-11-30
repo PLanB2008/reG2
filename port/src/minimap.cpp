@@ -508,17 +508,9 @@ void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y)
     DrawTurned(kArrowSlot, v.mScale, x, y, v.mUi / (v.mScale + 1), angle, Rgba(1, 1, 1, v.mAlpha));
 }
 
-static void DrawDiamond(f32 x, f32 y, f32 size, u32 rgba)
+void DrawWaypointMark(const View& v, f32 x, f32 y, f32 alpha)
 {
-    const f32 xyuv[24] = {x, y - size, 0, 0, x + size, y, 0, 0, x, y + size, 0, 0, x, y - size, 0, 0, x, y + size, 0, 0, x - size, y, 0, 0};
-    const u32 colours[6] = {rgba, rgba, rgba, rgba, rgba, rgba};
-    port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 6, false);
-}
-
-void DrawWaypointMark(f32 x, f32 y, f32 ui, f32 alpha)
-{
-    DrawDiamond(x, y, 5.5f * ui, Rgba(0, 0, 0, alpha));
-    DrawDiamond(x, y, 4.0f * ui, Rgba(0.25f, 0.85f, 1.0f, alpha));
+    DrawIcon(v, kWaypointSlot, x, y, Rgba(1, 1, 1, alpha));
 }
 #endif
 
@@ -566,7 +558,7 @@ void Draw()
     {
         f32 x, y, out;
         ToScreen(v, sWaypointX, sWaypointY, 4.0f * v.mUi, 1e9f, &x, &y, &out);
-        DrawWaypointMark(x, y, v.mUi, v.mAlpha);
+        DrawWaypointMark(v, x, y, v.mAlpha);
     }
     DrawPlayer(v, pSprite, v.mCentreX, v.mCentreY);
     port_ClipMinimap(NULL);

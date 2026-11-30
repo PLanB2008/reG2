@@ -468,7 +468,7 @@ void DrawCityMarkers()
         f32 x, y, out;
         if (ToScreen(v, sWaypointX, sWaypointY, 0.0f, 1.0f, &x, &y, &out))
         {
-            DrawWaypointMark(x, y, ui, 1.0f);
+            DrawWaypointMark(v, x, y, 1.0f);
         }
     }
     // The cross at the middle, where Enter puts the waypoint.
@@ -552,7 +552,7 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
             DrawPhone(v, row.mValue, x, y, row.mLook == kLockedLook ? kLockedAlpha : 1.0f);
             break;
         case kWaypointLook:
-            DrawWaypointMark(x, y, ui, 1.0f);
+            DrawWaypointMark(v, x, y, 1.0f);
             break;
         case kTerritoryLook:
         {
