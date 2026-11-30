@@ -37,12 +37,6 @@ struct Skin
     f32 mW, mH;
     f32 mInset; // the map's hole: the frame less this on each side
     bool mRound; // the map a disc in the hole
-    // The gang icons' rail: this far inside the frame's edge, off the corners by mRailCorner (square) and off the top's
-    // middle (its N) by mNorth either side; the icons mIcon wide, within the frame's band.
-    f32 mRail;
-    f32 mRailCorner;
-    f32 mNorth;
-    f32 mIcon;
     // Lamps lit over the frame while the player is in a gang's territory: its colour, and red while the gang hates the
     // player or else green. Their top left in the frame; kNumSlots for none.
     Slot mGangLamp, mHostileLamp;
@@ -51,13 +45,13 @@ struct Skin
 // In the order of the setting's names (settings.cpp kMinimapSkins).
 const Skin kSkins[] = {
     // J, the police scanner (tools/designs.py police_scanner2 at 100x100).
-    {kScannerFrameSlot, kScannerGlassSlot, 100.0f, 100.0f, 13.0f, false, 8.5f, 20.0f, 23.0f, 8.0f, kScannerLampGangSlot,
-     kScannerLampHostileSlot, {40.0f, 2.0f}, {89.0f, 4.0f}},
+    {kScannerFrameSlot, kScannerGlassSlot, 100.0f, 100.0f, 13.0f, false, kScannerLampGangSlot, kScannerLampHostileSlot,
+     {40.0f, 2.0f}, {89.0f, 4.0f}},
     // K, a plain black round radar after GTA3's (tools/designs.py radar_ring at 88x88).
-    {kRadarFrameSlot, kNumSlots, 88.0f, 88.0f, 3.0f, true, 1.5f, 0.0f, 5.0f, 9.0f, kNumSlots, kNumSlots, {0, 0}, {0, 0}},
+    {kRadarFrameSlot, kNumSlots, 88.0f, 88.0f, 3.0f, true, kNumSlots, kNumSlots, {0, 0}, {0, 0}},
 };
 const f32 kMargin = 6.0f;
-const f32 kGangIconSize = 9.0f;
+const f32 kGangIconSize = 8.0f;
 // A gang that hates the player: its respect at most this.
 const s32 kHostileRespect = -20;
 
@@ -93,16 +87,13 @@ f32 TexelSize(const View& v)
     return v.mUi / (v.mScale + 1);
 }
 
-// Each gang's icon on the frame's rail, as the game's gang arrows lead there: toward its information phone, above the
-// phone once it is on the map. A gang without one: toward the nearest part of its territory, in the top left corner
-// while the player is in it. frame: the frame's left and top on screen.
-void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
+// Each gang's icon inside the map's edge, as GTA3's radar keeps its blips, the way the game's gang arrows lead: toward
+// its information phone, above the phone once it is on the map. A gang without one: toward the nearest part of its
+// territory, the top left while the player is in it. Icons that would overlap turn along the edge, away from each other.
+void DrawTurfs(const View& v)
 {
-    const f32 ui = v.mUi;
-    const f32 rail[4] = {frameLeft + skin.mRail * ui, frameTop + skin.mRail * ui, frameLeft + (skin.mW - skin.mRail) * ui,
-                         frameTop + (skin.mH - skin.mRail) * ui};
-    const f32 railX = (rail[0] + rail[2]) / 2, railY = (rail[1] + rail[3]) / 2;
-    const f32 halfW = (rail[2] - rail[0]) / 2, halfH = (rail[3] - rail[1]) / 2;
+    const f32 inset = (kGangIconSize / 2 + 1.5f) * v.mUi, step = (kGangIconSize + 1.0f) * v.mUi;
+    const f32 turn = step / ((v.mHole[2] - v.mHole[0]) / 2 - inset);
     f32 placed[16][2];
     s32 numPlaced = 0;
     for (const Gang* pGang : sGangs)
@@ -131,73 +122,30 @@ void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
             bestX = ToF(pGang->mInfoPhoneX);
             bestY = ToF(pGang->mInfoPhoneY);
         }
-        const bool corner = best < 0.01f && !phone;
-        const f32 dx = corner ? -1.0f : bestX - v.mPlayerX, dy = corner ? -1.0f : bestY - v.mPlayerY;
-        f32 inView;
-        f32 phoneX, phoneY;
-        if (phone && ToScreen(v, bestX, bestY, 0.0f, 0.85f, &phoneX, &phoneY, &inView))
+        f32 x, y, out;
+        if (phone && ToScreen(v, bestX, bestY, 0.0f, 0.85f, &x, &y, &out))
         {
             // The phone in view: the icon just above it, which says whose it is.
-            DrawGangIcon(v, pGang->mArrowColour, phoneX, phoneY - 9.0f * ui, kGangIconSize);
+            DrawGangIcon(v, pGang->mArrowColour, x, y - 9.0f * v.mUi, kGangIconSize);
             continue;
         }
-        const f32 step = (skin.mIcon + 1.0f) * ui;
-        const f32 north = (skin.mNorth + skin.mIcon / 2 + 1.0f) * ui;
-        f32 x, y;
-        if (skin.mRound)
+        const bool inside = best < 0.01f && !phone;
+        f32 angle = inside ? -0.75f * kPi : atan2f(bestY - v.mPlayerY, bestX - v.mPlayerX);
+        for (s32 tries = 0;; tries++)
         {
-            // On the ring toward it, off the N at the top, turned along it from the icons already there.
-            const f32 radius = halfW;
-            f32 angle = atan2f(dy, dx);
-            const f32 fromNorth = remainderf(angle + kPi / 2, 2 * kPi);
-            if (fabsf(fromNorth) < north / radius)
+            // A point far out that way, held at the edge.
+            ToScreen(v, v.mPlayerX + 1e4f * cosf(angle), v.mPlayerY + 1e4f * sinf(angle), inset, 1e9f, &x, &y, &out);
+            s32 hit = -1;
+            for (s32 i = 0; i < numPlaced && hit < 0; i++)
             {
-                angle = -kPi / 2 + (fromNorth < 0 ? -north : north) / radius;
+                hit = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step ? i : -1;
             }
-            for (s32 tries = 0;; tries++)
+            if (hit < 0 || tries == 4)
             {
-                x = railX + radius * cosf(angle);
-                y = railY + radius * sinf(angle);
-                s32 hit = -1;
-                for (s32 i = 0; i < numPlaced && hit < 0; i++)
-                {
-                    hit = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step ? i : -1;
-                }
-                if (hit < 0 || tries == 4)
-                {
-                    break;
-                }
-                const f32 away = remainderf(angle - atan2f(placed[hit][1] - railY, placed[hit][0] - railX), 2 * kPi);
-                angle += (away < 0 ? -step : step) / radius;
+                break;
             }
-        }
-        else
-        {
-            // On the rail, the direction stretched to it, off the corners and the N.
-            const f32 k = 1.0f / fmaxf(fabsf(dx) / halfW, fabsf(dy) / halfH);
-            const bool alongX = fabsf(dy) / halfH >= fabsf(dx) / halfW; // on the top or bottom
-            const f32 corner = skin.mRailCorner * ui;
-            x = alongX ? fminf(fmaxf(railX + dx * k, rail[0] + corner), rail[2] - corner) : (dx < 0 ? rail[0] : rail[2]);
-            y = alongX ? (dy < 0 ? rail[1] : rail[3]) : fminf(fmaxf(railY + dy * k, rail[1] + corner), rail[3] - corner);
-            if (alongX && dy < 0 && fabsf(x - railX) < north)
-            {
-                x = railX + (x < railX ? -north : north);
-            }
-            // Along the rail from the icons already there, toward the side its target lies on.
-            for (s32 tries = 0; tries < 4; tries++)
-            {
-                bool overlaps = false;
-                for (s32 i = 0; i < numPlaced && !overlaps; i++)
-                {
-                    overlaps = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step;
-                }
-                if (!overlaps)
-                {
-                    break;
-                }
-                const f32 side = alongX ? (dx != 0 ? dx : x - railX) : (dy != 0 ? dy : y - railY);
-                (alongX ? x : y) += side < 0 ? -step : step;
-            }
+            const f32 away = remainderf(angle - atan2f(placed[hit][1] - v.mCentreY, placed[hit][0] - v.mCentreX), 2 * kPi);
+            angle += away < 0 ? -turn : turn;
         }
         if (numPlaced < 16)
         {
@@ -205,7 +153,7 @@ void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
             placed[numPlaced][1] = y;
             numPlaced++;
         }
-        DrawGangIcon(v, pGang->mArrowColour, x, y, skin.mIcon);
+        DrawGangIcon(v, pGang->mArrowColour, x, y, kGangIconSize);
     }
 }
 
@@ -569,7 +517,7 @@ void Draw()
     }
     DrawIcon(v, skin.mFrame, frameX, frameY, Rgba(1, 1, 1, v.mAlpha));
     DrawLamps(v, skin, frameLeft, frameTop);
-    DrawTurfs(v, skin, frameLeft, frameTop);
+    DrawTurfs(v);
 #endif
 }
 
