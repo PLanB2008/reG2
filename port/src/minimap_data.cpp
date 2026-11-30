@@ -335,7 +335,7 @@ void FindDistricts()
     for (u16 i = 0; i < gMap_0x370->mpZones->mNumZones; i++)
     {
         gmp_map_zone* pZone = gMap_0x370->GetZone(i);
-        wchar_t* pName = pZone && pZone->mZoneType == Navigation_1 ? pZone->get_zone_str() : NULL;
+        wchar_t* pName = pZone && pZone->mZoneType == Navigation_1 && pZone->mW && pZone->mH ? pZone->get_zone_str() : NULL;
         if (!pName)
         {
             continue;
@@ -505,6 +505,10 @@ bool sGangColourRead[kMaxArrowColours];
 void ReadGangColour(s32 arrowColour)
 {
     sGangColours[arrowColour][0] = -1;
+    if (70 + arrowColour >= gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6))
+    {
+        return;
+    }
     const u16 index = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, static_cast<s16>(70 + arrowColour));
     const sprite_index* pSprite = gGtx_0x106C->get_sprite_index(index);
     if (!pSprite || !pSprite->mpData)
@@ -583,6 +587,10 @@ void BuildWaypointArrow()
     Picture& arrow = sPictures[kWaypointArrowSlot][0];
     arrow.mWidth = arrow.mHeight = 0;
     arrow.mPixels.clear();
+    if (gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6) <= 0)
+    {
+        return;
+    }
     const u16 index = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, 0);
     const sprite_index* pSprite = gGtx_0x106C->get_sprite_index(index);
     if (!pSprite || !pSprite->mpData || !pSprite->mWidth || !pSprite->mHeight)

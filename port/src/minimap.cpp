@@ -283,6 +283,10 @@ void DrawMap(const View& v, bool styled)
 // 31 steps).
 static void DrawSprite(s32 type, s16 sprite, s32 paletteType, s16 remap, f32 x, f32 y, f32 width, f32 alpha)
 {
+    if (sprite < 0 || sprite >= gGtx_0x106C->GetSpriteBaseOfType(type))
+    {
+        return;
+    }
     const sprite_index* pIndex = gGtx_0x106C->get_sprite_index(gGtx_0x106C->GetSpriteTrueIndex(type, sprite));
     const s32 texels = pIndex ? (pIndex->mWidth > pIndex->mHeight ? pIndex->mWidth : pIndex->mHeight) : 0;
     if (!texels)
