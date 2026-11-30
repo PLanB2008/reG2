@@ -65,7 +65,7 @@ f32 BlocksAcross()
     return fminf(fmaxf(kMinBlocksAcross + kBlocksPerCameraHeight * ToF(gViewCamera->mCurPos.mZ), kMinBlocksAcross), kMaxBlocksAcross);
 }
 
-// What the map shows around the player, or would with the minimap off, is explored.
+// The cells round the player that fit in the map's view, shown or not, are explored.
 void MarkExplored()
 {
     const Sprite* pSprite = gViewCamera ? PlayerSprite() : NULL;

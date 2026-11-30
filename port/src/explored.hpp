@@ -12,7 +12,7 @@ const u32 kBytes = kCells * kCells / 8; // a bit per cell, row by row
 
 // A level starts: the cells of the save it is loaded from, none without one or from a save written before them.
 void Start(const char_type* pSaveName);
-// The cells within half of across blocks of (x, y), in blocks.
+// The cell of (x, y), in blocks, and as many whole cells round it as fit in half of across blocks (5x5 cells for 22).
 void Mark(f32 x, f32 y, f32 across);
 bool IsExplored(f32 x, f32 y);
 // kBytes, as saved.
