@@ -582,7 +582,6 @@ void FindZonePins()
 // Each gang's colour, the brighter half of its respect meter pip's texels (user sprite 70 plus its arrow colour, as
 // tools/fullmap.py takes it): its bar's colour beside its icon on the HUD, read from the player's style once per level.
 const s32 kMaxArrowColours = 16;
-const f32 kMinSaturation = 0.75f;
 const f32 kMinValue = 0.85f;
 f32 sGangColours[kMaxArrowColours][3];
 bool sGangColourRead[kMaxArrowColours];
@@ -645,8 +644,7 @@ void ReadGangColour(s32 arrowColour)
             count++;
         }
     }
-    // Its hue, stronger: the Zaibatsu's pip is a pale grey-cyan that hardly shows as a tint, the other gangs' are already
-    // strong (saturation 0.73 and up).
+    // Its hue and saturation at a value of at least kMinValue.
     f32* rgb = sGangColours[arrowColour];
     for (s32 k = 0; k < 3; k++)
     {
@@ -655,12 +653,10 @@ void ReadGangColour(s32 arrowColour)
     const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2])), low = fminf(rgb[0], fminf(rgb[1], rgb[2]));
     if (high > 0.0f)
     {
-        const f32 saturation = fmaxf((high - low) / high, kMinSaturation), value = fmaxf(high, kMinValue);
+        const f32 value = fmaxf(high, kMinValue);
         for (s32 k = 0; k < 3; k++)
         {
-            // Each channel's place between the lowest and the highest kept, stretched to the new saturation and value.
-            const f32 t = high > low ? (rgb[k] - low) / (high - low) : 1.0f;
-            rgb[k] = value * (1.0f - saturation * (1.0f - t));
+            rgb[k] *= value / high;
         }
     }
 }
@@ -803,7 +799,7 @@ void BuildStyled()
 {
     static s8 sTurf[kMapBlocks][kMapBlocks]; // index in colours, -1 none
     std::vector<const Gang*> gangs;
-    std::vector<std::array<f32, 3>> colours;
+    std::vector<std::array<f32, 4>> colours; // r, g, b and how pale
     memset(sTurf, -1, sizeof(sTurf));
     for (const Turf& turf : sTurfs)
     {
@@ -814,8 +810,13 @@ void BuildStyled()
         }
         if (g == gangs.size())
         {
-            std::array<f32, 3> rgb = {-1, -1, -1};
-            GangColour(turf.mGang->mArrowColour, rgb.data());
+            std::array<f32, 4> rgb = {-1, -1, -1, 0};
+            if (GangColour(turf.mGang->mArrowColour, rgb.data()))
+            {
+                // How pale it is, from 0 for a strong colour to 1 for grey: a pale one lightens its territory.
+                const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2])), low = fminf(rgb[0], fminf(rgb[1], rgb[2]));
+                rgb[3] = fminf(fmaxf((0.6f - (high - low) / high) / 0.3f, 0.0f), 1.0f);
+            }
             gangs.push_back(turf.mGang);
             colours.push_back(rgb);
         }
@@ -851,8 +852,8 @@ void BuildStyled()
             f32 out[3];
             for (s32 i = 0; i < 3; i++)
             {
-                // The tint keeps the map's light and shade: the gang's colour at the texel's brightness.
-                const f32 tinted = tint[i] * (0.3f + 1.1f * lum);
+                // The tint keeps the map's light and shade: the gang's colour at the texel's brightness, lighter if pale.
+                const f32 tinted = tint[i] * (0.3f + 1.1f * lum + (0.5f - 0.6f * lum) * tint[3]);
                 out[i] = rgb[i] + (tinted - rgb[i]) * k;
             }
             c = Rgba(out[0], out[1], out[2], 1.0f);
