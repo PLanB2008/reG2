@@ -102,23 +102,10 @@ void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
                          frameTop + (skin.mH - skin.mRail) * ui};
     const f32 railX = (rail[0] + rail[2]) / 2, railY = (rail[1] + rail[3]) / 2;
     const f32 halfW = (rail[2] - rail[0]) / 2, halfH = (rail[3] - rail[1]) / 2;
-    const Gang* drawn[16];
-    s32 numDrawn = 0;
     f32 placed[16][2];
     s32 numPlaced = 0;
-    for (const Turf& turf : sTurfs)
+    for (const Gang* pGang : sGangs)
     {
-        bool seen = false;
-        for (s32 i = 0; i < numDrawn && !seen; i++)
-        {
-            seen = drawn[i] == turf.mGang;
-        }
-        if (seen || numDrawn == 16)
-        {
-            continue;
-        }
-        const Gang* pGang = turf.mGang;
-        drawn[numDrawn++] = pGang;
         // The nearest point of all its zones.
         f32 bestX = 0, bestY = 0, best = 1e9f;
         for (const Turf& other : sTurfs)

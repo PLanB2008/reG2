@@ -419,6 +419,7 @@ void BuildMap()
 void FindTurfs()
 {
     sTurfs.clear();
+    sGangs.clear();
     if (!gGangPool_CA8 || !gMap_0x370->mpZones)
     {
         return;
@@ -432,6 +433,10 @@ void FindTurfs()
         {
             sTurfs.push_back(Turf{pGang, {static_cast<f32>(pZone->mX), static_cast<f32>(pZone->mY), static_cast<f32>(pZone->mX + pZone->mW),
                                           static_cast<f32>(pZone->mY + pZone->mH)}});
+            if (std::find(sGangs.begin(), sGangs.end(), pGang) == sGangs.end())
+            {
+                sGangs.push_back(pGang);
+            }
         }
     }
 }
@@ -747,6 +752,7 @@ Picture sPictures[kNumSlots][2];
 bool sWater[kMapBlocks][kMapBlocks];
 std::vector<Pin> sPins;
 std::vector<Turf> sTurfs;
+std::vector<Gang*> sGangs;
 std::vector<District> sDistricts;
 bool sWaypoint;
 f32 sWaypointX, sWaypointY;
@@ -826,29 +832,23 @@ void ToggleWaypoint(f32 x, f32 y, f32 near)
 // the territories of its gang wars.
 void BuildStyled()
 {
-    static s8 sTurf[kMapBlocks][kMapBlocks]; // index in colours, -1 none
-    std::vector<const Gang*> gangs;
-    std::vector<std::array<f32, 4>> colours; // r, g, b and how pale
+    static s8 sTurf[kMapBlocks][kMapBlocks]; // index in sGangs and colours, -1 none
+    std::vector<std::array<f32, 4>> colours; // r, g, b and how pale, by sGangs
+    for (const Gang* pGang : sGangs)
+    {
+        std::array<f32, 4> rgb = {-1, -1, -1, 0};
+        if (GangColour(pGang->mArrowColour, rgb.data()))
+        {
+            // How pale it is, from 0 for a strong colour to 1 for grey: a pale one lightens its territory.
+            const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2])), low = fminf(rgb[0], fminf(rgb[1], rgb[2]));
+            rgb[3] = fminf(fmaxf((0.6f - (high - low) / high) / 0.3f, 0.0f), 1.0f);
+        }
+        colours.push_back(rgb);
+    }
     memset(sTurf, -1, sizeof(sTurf));
     for (const Turf& turf : sTurfs)
     {
-        size_t g = 0;
-        while (g < gangs.size() && gangs[g] != turf.mGang)
-        {
-            g++;
-        }
-        if (g == gangs.size())
-        {
-            std::array<f32, 4> rgb = {-1, -1, -1, 0};
-            if (GangColour(turf.mGang->mArrowColour, rgb.data()))
-            {
-                // How pale it is, from 0 for a strong colour to 1 for grey: a pale one lightens its territory.
-                const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2])), low = fminf(rgb[0], fminf(rgb[1], rgb[2]));
-                rgb[3] = fminf(fmaxf((0.6f - (high - low) / high) / 0.3f, 0.0f), 1.0f);
-            }
-            gangs.push_back(turf.mGang);
-            colours.push_back(rgb);
-        }
+        const size_t g = std::find(sGangs.begin(), sGangs.end(), turf.mGang) - sGangs.begin();
         for (s32 y = static_cast<s32>(turf.mRect[1]); y < static_cast<s32>(turf.mRect[3]) && y < kMapBlocks; y++)
         {
             for (s32 x = static_cast<s32>(turf.mRect[0]); x < static_cast<s32>(turf.mRect[2]) && x < kMapBlocks; x++)
@@ -955,6 +955,7 @@ void Reset()
     sStale = true;
     sPins.clear();
     sTurfs.clear();
+    sGangs.clear();
     sDistricts.clear();
     sWaypoint = false;
     memset(sGangColourRead, 0, sizeof(sGangColourRead));

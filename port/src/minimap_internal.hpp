@@ -80,6 +80,8 @@ struct Turf
     f32 mRect[4]; // left, top, right, bottom in blocks
 };
 extern std::vector<Turf> sTurfs;
+// The gangs of sTurfs, each once, in their order there.
+extern std::vector<Gang*> sGangs;
 
 // A district: the navigation zones (Navigation_1) of one name, its label at their area-weighted middle.
 struct District

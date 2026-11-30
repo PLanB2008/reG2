@@ -308,17 +308,12 @@ void BuildKey()
             }
         }
     }
-    for (size_t i = 0; i < sTurfs.size(); i++)
+    for (const Gang* pGang : sGangs)
     {
-        bool seen = false;
-        for (size_t k = 0; k < i && !seen; k++)
-        {
-            seen = sTurfs[k].mGang == sTurfs[i].mGang;
-        }
         f32 rgb[3];
-        if (!seen && GangColour(sTurfs[i].mGang->mArrowColour, rgb))
+        if (GangColour(pGang->mArrowColour, rgb))
         {
-            KeyRow row = {kTerritoryLook, kGreyBlipSlot, sTurfs[i].mGang->mArrowColour, L"TERRITORY", {}};
+            KeyRow row = {kTerritoryLook, kGreyBlipSlot, pGang->mArrowColour, L"TERRITORY", {}};
             // The gang's name as the game writes it in its job briefs (Gang::GetArrowColourText).
             char key[16];
             snprintf(key, sizeof(key), "ganga%d", row.mValue);
