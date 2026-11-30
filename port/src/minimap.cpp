@@ -474,7 +474,7 @@ void DrawMarkers(const View& v, f32 playerZ, bool city, std::vector<Spot>* pSpot
     for (const Pin& pin : sPins)
     {
         // As GTA3's radar: a place a little past the minimap's edge already shows there, fading, before it comes into view.
-        if ((city || !pin.mMapOnly) && Found(pin) && ToScreen(v, pin.mX, pin.mY, inset, city ? 1.0f : kPinLeadOut, &x, &y, &out) &&
+        if (Found(pin) && ToScreen(v, pin.mX, pin.mY, inset, city ? 1.0f : kPinLeadOut, &x, &y, &out) &&
             !Spotted(pSpots, v, x, y))
         {
             DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, EdgeAlpha(out) * v.mAlpha));

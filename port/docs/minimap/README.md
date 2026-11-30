@@ -87,11 +87,8 @@ the bottom right. Palettes:
 | Info phone | SET_GANG_INFO position, also an OBJ_DATA of model 163 | code_obj 510 |
 | Mission phones | OBJ_DATA (opcodes 15 to 20) models 180 green/easy, 178 yellow/medium, 176 red/hard; THREAD_DECLARE4 (213) ties each to its mission | code_obj 510, code_obj remap 0 / 2 / 1 |
 | Church (save) | The THREAD_DECLARE5 (214) area trigger whose thread starts with DO_SAVE_GAME (438) | our pin |
-| Restart | ZONE type 16 (`Restart_16`) | our pin, white outline |
-| Arrest restart | ZONE type 20 (`Arrest_Restart_20`) | our pin, blue outline |
 | Garages | OBJ_DATA model 130 (`car_shop_130`), bays grouped; value 250 car gun, 251 oil, 252 mines, 253 plates, 254 car bomb, other values respray | our pin |
 | Train stations | ZONE type 6 (platforms) | our pin |
-| Police stations | ZONE type 10 (`Information_10`) named `police*` (Downtown only) | our pin |
 | Kill frenzies | OBJ_DATA model 286 | code_obj 286 |
 | Secret tokens | OBJ_DATA model 266 | code_obj 9 |
 | Pickups | OBJ_DATA models 200 to 239 | first frame of their code_obj |
@@ -113,9 +110,12 @@ Formats, from the decompiled loaders:
 
 **Reliable from the files:** zones, gang info, phones and their colours, the church, garages,
 frenzies, tokens, pickups, player start. Per level: 3 gangs, 3 info phones, 15 mission phones, 1
-church, 4 to 6 restarts, 4 to 6 garages, 15 or 16 frenzies, about 50 tokens. Industrial also has
-`islagang`, a gang with arrow 0 and no respect: not a real gang, left untinted. The police
-stations come from zone names, an educated guess.
+church, 4 to 6 garages, 15 or 16 frenzies, about 50 tokens. Industrial also has
+`islagang`, a gang with arrow 0 and no respect: not a real gang, left untinted.
+
+**Not drawn:** the `Restart_16` zones are where the player reappears after dying or an arrest (the nearest one at least
+10 blocks away and out of view, `Player::RespawnPlayer`): hospitals' ambulance bays in Residential and Industrial, but
+streets, a park and a plaza in Downtown. The `Arrest_Restart_20` zones (Downtown only) are never read by the game.
 
 **From runtime state in the port, not the files:**
 
@@ -197,8 +197,7 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   thread starts with `DO_SAVE_GAME`), the garages (`car_shop_130` objects the level's script declares or the
   object pool holds; a garage's row of bays, one pin), the train stations (platform zones within 8 blocks
   grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's radar, a pin up to twice the
-  map's size away already shows on its edge, fading. The hospitals and police stations (`Restart_16` and
-  `Arrest_Restart_20` zones), which the game takes the player to by itself, are on the MAP only.
+  map's size away already shows on its edge, fading.
 - **Found as you play** (`explored.cpp`): the city in cells of 4x4 blocks, each marked once it has been in the
   minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked; the MAP darkens
   the cells never marked. The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2`

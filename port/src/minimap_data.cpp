@@ -5,7 +5,6 @@
 #if defined(GTA2_PORT_SDL)
 #include "Cranes.hpp"
 #include "Game.hpp"
-#include "GameSession.hpp"
 #include "Gang.hpp"
 #include "Hud.hpp"
 #include "ObjectPool.hpp"
@@ -88,18 +87,6 @@ const unsigned char kGarage1x[] = {
 const unsigned char kGarage2x[] = {
 #embed "../resources/minimap/garage_2x.png"
 };
-const unsigned char kRestart1x[] = {
-#embed "../resources/minimap/restart_1x.png"
-};
-const unsigned char kRestart2x[] = {
-#embed "../resources/minimap/restart_2x.png"
-};
-const unsigned char kArrest1x[] = {
-#embed "../resources/minimap/arrest_1x.png"
-};
-const unsigned char kArrest2x[] = {
-#embed "../resources/minimap/arrest_2x.png"
-};
 const unsigned char kStation1x[] = {
 #embed "../resources/minimap/station_1x.png"
 };
@@ -181,8 +168,6 @@ const Art kArt[] = {
     {kGreyBlipSlot, kBlip1x, kBlip2x},
     {kSaveSlot, kSave1x, kSave2x},
     {kGarageSlot, kGarage1x, kGarage2x},
-    {kRestartSlot, kRestart1x, kRestart2x},
-    {kArrestSlot, kArrest1x, kArrest2x},
     {kStationSlot, kStation1x, kStation2x},
     {kCraneSlot, kCrane1x, kCrane2x},
     {kPhoneGreenSlot, kPhoneGreen1x, kPhoneGreen2x},
@@ -514,7 +499,7 @@ void AddPin(f32 x, f32 y, Slot slot, f32 apart)
             return;
         }
     }
-    sPins.push_back(Pin{x, y, slot, slot == kRestartSlot || slot == kArrestSlot});
+    sPins.push_back(Pin{x, y, slot});
 }
 
 // The church: an area where the player on foot starts a thread whose first commands save the game (THREAD_DECLARE5,
@@ -548,7 +533,7 @@ void FindChurches()
         }
         if (saves)
         {
-            sPins.push_back(Pin{ToF(pArea->mX), ToF(pArea->mY), kSaveSlot, false});
+            sPins.push_back(Pin{ToF(pArea->mX), ToF(pArea->mY), kSaveSlot});
         }
     }
 }
@@ -602,8 +587,8 @@ void FindCranes()
     }
 }
 
-// The hospitals and police stations (the map's restart zones) and the train stations (their platforms' zones).
-void FindZonePins()
+// The train stations: their platforms' zones.
+void FindStations()
 {
     if (!gMap_0x370->mpZones)
     {
@@ -612,30 +597,9 @@ void FindZonePins()
     for (u16 i = 0; i < gMap_0x370->mpZones->mNumZones; i++)
     {
         const gmp_map_zone* pZone = gMap_0x370->GetZone(i);
-        if (!pZone)
+        if (pZone && pZone->mZoneType == gmp_zone_type_enum::railway_station_platform)
         {
-            continue;
-        }
-        const f32 x = pZone->mX + pZone->mW / 2.0f, y = pZone->mY + pZone->mH / 2.0f;
-        // A bonus stage ends when the player dies or is busted: its restart zones are no hospital or police station.
-        const bool restarts = !gGameSession.IsBonusStage();
-        switch (pZone->mZoneType)
-        {
-            case gmp_zone_type_enum::restart:
-                if (restarts)
-                {
-                    AddPin(x, y, kRestartSlot, 2.0f);
-                }
-                break;
-            case gmp_zone_type_enum::arrest_restart:
-                if (restarts)
-                {
-                    AddPin(x, y, kArrestSlot, 2.0f);
-                }
-                break;
-            case gmp_zone_type_enum::railway_station_platform:
-                AddPin(x, y, kStationSlot, 8.0f);
-                break;
+            AddPin(pZone->mX + pZone->mW / 2.0f, pZone->mY + pZone->mH / 2.0f, kStationSlot, 8.0f);
         }
     }
 }
@@ -960,7 +924,7 @@ const Sprite* Prepare()
         sPinCountdown = kPinRefreshFrames;
         sPins.clear();
         FindTurfs();
-        FindZonePins();
+        FindStations();
         FindGarages();
         FindCranes();
         FindChurches(); // last, drawn over the others

@@ -31,8 +31,6 @@ enum Slot
     kGreyBlipSlot, // the job target's blip without its red, tinted
     kSaveSlot,
     kGarageSlot,
-    kRestartSlot, // a hospital, where the player comes back after dying
-    kArrestSlot,  // a police station, where the player comes back after an arrest
     kStationSlot,
     kCraneSlot,
     kPhoneGreenSlot, // the job phones by their colour, and the gangs' information phones
@@ -70,7 +68,6 @@ struct Pin
 {
     f32 mX, mY;
     Slot mSlot;
-    bool mMapOnly; // the MAP only, not the minimap (hospitals and police stations, which the game takes the player to)
 };
 extern std::vector<Pin> sPins;
 // Shown once the player has explored its place (PortExplored), on both maps.
