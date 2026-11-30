@@ -89,7 +89,8 @@ f32 TexelSize(const View& v)
 
 // Each gang's icon inside the map's edge, as GTA3's radar keeps its blips, the way the game's gang arrows lead: toward
 // its information phone, above the phone once it is on the map. A gang without one: toward the nearest part of its
-// territory, the top left while the player is in it. Icons that would overlap turn along the edge, away from each other.
+// territory. None while the player is in its territory. Icons that would overlap turn along the edge, away from each
+// other.
 void DrawTurfs(const View& v)
 {
     const f32 inset = (kGangIconSize / 2 + 1.5f) * v.mUi, step = (kGangIconSize + 1.0f) * v.mUi;
@@ -116,6 +117,10 @@ void DrawTurfs(const View& v)
                 bestY = ny;
             }
         }
+        if (best < 0.01f)
+        {
+            continue;
+        }
         const bool phone = pGang->mInfoPhoneX.mValue || pGang->mInfoPhoneY.mValue;
         if (phone)
         {
@@ -129,8 +134,7 @@ void DrawTurfs(const View& v)
             DrawGangIcon(v, pGang->mArrowColour, x, y - 9.0f * v.mUi, kGangIconSize);
             continue;
         }
-        const bool inside = best < 0.01f && !phone;
-        f32 angle = inside ? -0.75f * kPi : atan2f(bestY - v.mPlayerY, bestX - v.mPlayerX);
+        f32 angle = atan2f(bestY - v.mPlayerY, bestX - v.mPlayerX);
         for (s32 tries = 0;; tries++)
         {
             // A point far out that way, held at the edge.
