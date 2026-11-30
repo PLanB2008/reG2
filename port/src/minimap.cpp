@@ -2,12 +2,12 @@
 // both maps share.
 #include "minimap.hpp"
 #include "minimap_internal.hpp"
+#include "Hud.hpp"
 #if defined(GTA2_PORT_SDL)
 #include "Camera.hpp"
 #include "Draw.hpp"
 #include "Game.hpp"
 #include "Gang.hpp"
-#include "Hud.hpp"
 #include "Ped.hpp"
 #include "Player.hpp"
 #include "ScriptManager.hpp"
@@ -544,38 +544,46 @@ void Draw()
 #endif
 }
 
+Hud_Arrow* WaypointArrow()
+{
+    static Hud_Arrow sArrow;
+    return &sArrow;
+}
+
+void UpdateWaypointArrow()
+{
+#if defined(GTA2_PORT_SDL)
+    Hud_Arrow& arrow = *WaypointArrow();
+    Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
+    if (!sWaypoint || !pPlayer || IsNetworkGame())
+    {
+        arrow.ClearTargets();
+        return;
+    }
+    if (arrow.HasNeitherTarget())
+    {
+        arrow.PortStart(-1);
+    }
+    // At the player's height: the waypoint is a place on the map, not a level.
+    Fix16 x, y, z;
+    pPlayer->get_pos(&x, &y, &z);
+    arrow.SetArrowAim(Fix16(sWaypointX), Fix16(sWaypointY), z);
+    arrow.Service();
+#endif
+}
+
 void DrawWaypointArrow()
 {
 #if defined(GTA2_PORT_SDL)
-    // With the game's arrows, as they go round the player toward their targets (Hud_Arrow::UpdateScreenPos): at a little
-    // distance from the player in the waypoint's direction, or just before it when it is that close.
-    if (!sWaypoint || !PortSettings::GuideArrows() || IsNetworkGame())
+    const Hud_Arrow& arrow = *WaypointArrow();
+    if (!sWaypoint || arrow.HasNeitherTarget() || !arrow.IsVisible() || !PortSettings::GuideArrows() || !Prepare() || !sWaypoint)
     {
         return;
     }
-    const Sprite* pSprite = Prepare(); // clears the waypoint once reached
-    Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
-    if (!pSprite || !sWaypoint || !pPlayer)
-    {
-        return;
-    }
-    Fix16 px, py, pz;
-    pPlayer->get_pos(&px, &py, &pz);
-    const f32 dx = sWaypointX - ToF(px), dy = sWaypointY - ToF(py);
-    const f32 distance = sqrtf(dx * dx + dy * dy);
-    if (distance < 0.01f)
-    {
-        return;
-    }
-    const f32 radius = fminf(pPlayer->GetPlayerCar() ? 1.6f : 1.2f, fmaxf(distance - 0.25f, 0.0f));
-    Camera* pCam = pPlayer->get_camera();
-    Fix16 sx, sy;
-    pCam->ProjectWorldToScreen_4B90E0(Fix16(ToF(px) + dx / distance * radius), Fix16(ToF(py) + dy / distance * radius), pz, &sx, &sy);
-    // Turned as the game turns its arrows: the angle of the player less the target, as DrawFigure turns a sprite.
-    Fix16_Point displacement;
-    displacement.SetXY(Fix16(-dx), Fix16(-dy));
-    const f32 angle = displacement.GetAngle().rValue * (2.0f * kPi / 1440.0f);
-    DrawTurned(kWaypointArrowSlot, 0, ToF(sx), ToF(sy), ToF(pCam->mUiScale), angle, Rgba(1, 1, 1, 1));
+    // As Hud_Arrow::DrawArrow draws the game's arrows.
+    const f32 angle = arrow.mRotation.rValue * (2.0f * kPi / 1440.0f);
+    DrawTurned(kWaypointArrowSlot, 0, ToF(arrow.mScreenPosX), ToF(arrow.mScreenPosY), ToF(gViewCamera->mUiScale), angle,
+               Rgba(1, 1, 1, 1));
 #endif
 }
 } // namespace PortMinimap

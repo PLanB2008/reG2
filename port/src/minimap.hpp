@@ -6,6 +6,8 @@
 
 #include "types.hpp"
 
+class Hud_Arrow;
+
 namespace PortMinimap
 {
 // A level loads (Hud::Init): nothing of the last one's stays, the map is built again when next shown.
@@ -13,9 +15,11 @@ void Reset();
 
 // With the HUD, under the briefs and the pause menu.
 void Draw();
-// With the game's arrows (MINIMAP ONLY off, or without the minimap), an arrow by the player toward the MAP's waypoint, as
-// the game's own arrows point to their targets.
+// With the game's arrows (MINIMAP ONLY off, or without the minimap), an arrow by the player toward the MAP's waypoint: a
+// Hud_Arrow of its own, moved each step after the game's (UpdateWaypointArrow) and drawn where they are drawn.
+void UpdateWaypointArrow();
 void DrawWaypointArrow();
+Hud_Arrow* WaypointArrow();
 
 // The pause menu's MAP: the whole city, opened fitted to the land. Moved while the arrows, WASD, the left stick or the
 // d-pad are held or the mouse drags it, zoomed by the wheel and the right stick; ZoomCityMap by steps (in above 0),

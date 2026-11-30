@@ -2449,6 +2449,14 @@ inline void Hud_Arrow::SetMinRadiusPos(s32 steps)
     mMinRadiusPos = kArrowRadiusOffset + kArrowMinRadiusStep * steps;
 }
 
+#if defined(GTA2_PORT)
+void Hud_Arrow::PortStart(s32 idx)
+{
+    Reset();
+    SetMinRadiusPos(16 - idx);
+}
+#endif
+
 MATCH_FUNC(0x5d4400)
 void Hud_Brief::SetHudBrief(s32 priority, const char_type* pTextIdStr)
 {
@@ -3554,6 +3562,10 @@ void Hud::UpdateHUD()
     mPagers.UpdatePagers();
     mTexts.RemoveExpired();
     mArrows.UpdateArrows();
+#if defined(GTA2_PORT)
+    // Port: the MAP waypoint's arrow, moved as the game's arrows are
+    PortMinimap::UpdateWaypointArrow();
+#endif
     mGangRespectBars.UpdateGangRespectBars();
     mMessage.DecrementTimeToShow();
     mMpMessage.DecrementTimer();
