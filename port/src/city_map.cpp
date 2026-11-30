@@ -9,12 +9,14 @@
 #include "Player.hpp"
 #include "ScriptManager.hpp"
 #include "TextTable.hpp"
+#include "explored.hpp"
 #include "sprite.hpp"
 #include <SDL3/SDL.h>
 #include <dinput.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <vector>
 
 bool port_DikHeld(DWORD dik);
 bool port_TakeMouse(float* pX, float* pY, int* pLeft, int* pRight, int* pWheel);
@@ -45,6 +47,38 @@ Uint64 sCityTicks;
 View sCityView;
 f32 sCityButtons[4];
 const Sprite* spCitySprite;
+
+// Where the player has never been, darker: each row's runs of such cells, drawn at once.
+void DrawUnexplored(const View& v)
+{
+    using namespace PortExplored;
+    const f32 cell = kCellBlocks * v.mPixelsPerBlock;
+    const f32 left = v.mCentreX - v.mPlayerX * v.mPixelsPerBlock, top = v.mCentreY - v.mPlayerY * v.mPixelsPerBlock;
+    std::vector<f32> xyuv;
+    for (s32 cy = 0; cy < kCells; cy++)
+    {
+        for (s32 cx = 0; cx < kCells;)
+        {
+            s32 end = cx;
+            while (end < kCells && !IsExplored((end + 0.5f) * kCellBlocks, (cy + 0.5f) * kCellBlocks))
+            {
+                end++;
+            }
+            if (end > cx)
+            {
+                const f32 l = left + cx * cell, t = top + cy * cell, r = left + end * cell, b = t + cell;
+                xyuv.insert(xyuv.end(), {l, t, 0, 0, r, t, 0, 0, r, b, 0, 0, l, t, 0, 0, r, b, 0, 0, l, b, 0, 0});
+            }
+            cx = end + 1;
+        }
+    }
+    const s32 count = static_cast<s32>(xyuv.size() / 4);
+    const std::vector<u32> colours(count, Rgba(0, 0, 0, 0.45f));
+    if (count)
+    {
+        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv.data(), colours.data(), count, false);
+    }
+}
 
 struct Label
 {
@@ -267,7 +301,7 @@ void BuildKey()
     {
         for (const Pin& pin : sPins)
         {
-            if (pin.mSlot == kind.mSlot)
+            if (pin.mSlot == kind.mSlot && Found(pin))
             {
                 sKey.push_back(KeyRow{kPictureLook, kind.mSlot, 0, kind.mName});
                 break;
@@ -430,6 +464,7 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     v.mAlpha = 1.0f;
     port_ClipMinimap(v.mHole);
     DrawMap(v, true);
+    DrawUnexplored(v);
     port_ClipMinimap(NULL);
     PlaceLabels(v);
     return back;
@@ -457,7 +492,7 @@ void DrawCityMarkers()
     for (const Pin& pin : sPins)
     {
         f32 x, y, out;
-        if (ToScreen(v, pin.mX, pin.mY, 0.0f, 1.0f, &x, &y, &out))
+        if (Found(pin) && ToScreen(v, pin.mX, pin.mY, 0.0f, 1.0f, &x, &y, &out))
         {
             DrawIcon(v, pin.mSlot, x, y, Rgba(1, 1, 1, 1));
         }

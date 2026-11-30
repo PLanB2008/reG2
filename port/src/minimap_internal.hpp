@@ -75,6 +75,8 @@ struct Pin
     bool mMapOnly; // the MAP only, not the minimap (hospitals and police stations, which the game takes the player to)
 };
 extern std::vector<Pin> sPins;
+// Shown once the player has explored its place (PortExplored), on both maps.
+bool Found(const Pin& pin);
 
 // A gang's territory: a gang zone (Gang_14) of its name.
 struct Turf

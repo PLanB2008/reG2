@@ -16,6 +16,7 @@
 #include "TextTable.hpp"
 #include "block_face.hpp"
 #include "enums.hpp"
+#include "explored.hpp"
 #include "gtx_0x106C.hpp"
 #include "map_0x370.hpp"
 #include "png.hpp"
@@ -895,6 +896,11 @@ void BuildStyled()
 void LandBounds(f32* pRect)
 {
     memcpy(pRect, sLand, sizeof(sLand));
+}
+
+bool Found(const Pin& pin)
+{
+    return PortExplored::IsExplored(pin.mX, pin.mY);
 }
 
 const Sprite* Prepare()
