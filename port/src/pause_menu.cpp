@@ -815,7 +815,7 @@ static void DrawMapPage(f32 scale)
     }
     for (s32 i = 0; i < kNumHints; i++)
     {
-        PortMenu::ScreenText(kHints[padMode][i], keyLeft, hintsTop + i * lineHeight, scale, true, true);
+        PortMenu::ScreenText(kHints[padMode][i], keyLeft, hintsTop + i * lineHeight, scale, true);
     }
     UseGameStyle();
 }
