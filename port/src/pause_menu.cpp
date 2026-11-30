@@ -721,23 +721,18 @@ static void DrawMapPage(f32 scale)
 {
     const f32 width = static_cast<f32>(gViewCamera->mScreenPxWidth), height = static_cast<f32>(gViewCamera->mScreenPxHeight);
     const f32 margin = PortSettings::SafeArea();
-    const f32 pad = 6 * scale, iconColumn = 27 * scale, lineHeight = 14 * scale, buttonHeight = 22 * scale;
-    // Every name the key may show, for a column as wide whatever the level has.
-    static const wchar_t* const kKeyNames[] = {L"YOU",           L"WAYPOINT",          L"JOB TARGET", L"EASY JOB",
-                                               L"MEDIUM JOB",    L"HARD JOB",          L"NEEDS MORE RESPECT",
-                                               L"GANG INFORMATION", L"CHURCH - SAVE",  L"GARAGE",     L"CRANE",
-                                               L"HOSPITAL",      L"POLICE STATION",    L"TRAIN STATION", L"TERRITORY"};
     const bool padMode = PortMenu::PadMode();
     const s32 kNumHints = 5;
     const wchar_t* const kHints[2][kNumHints] = {
         {L"ARROWS OR DRAG - MOVE", L"WHEEL OR Q AND E - ZOOM", L"ENTER OR CLICK - WAYPOINT", L"SPACE - BACK TO YOU", L"ESC OR M - BACK"},
         {L"LEFT STICK - MOVE", L"RIGHT STICK - ZOOM", L"A - WAYPOINT", L"X - BACK TO YOU", L"B - BACK"},
     };
+    // The key's column as wide as its texts, smaller where they would take more than about a quarter of the screen.
     UseFrontendStyle(false);
     f32 inner = PortMenu::ScreenText(L"MAP", 0, 0, scale, false, false, false);
-    for (const wchar_t* pName : kKeyNames)
+    for (s32 i = 0; PortMinimap::LegendName(i); i++)
     {
-        const f32 w = iconColumn + PortMenu::ScreenText(pName, 0, 0, scale, true, false, false);
+        const f32 w = 27 * scale + PortMenu::ScreenText(PortMinimap::LegendName(i), 0, 0, scale, true, false, false);
         inner = w > inner ? w : inner;
     }
     for (const wchar_t* pHint : kHints[padMode])
@@ -746,6 +741,14 @@ static void DrawMapPage(f32 scale)
         inner = w > inner ? w : inner;
     }
     UseGameStyle();
+    const f32 mapScale = scale;
+    const f32 maxInner = width * (1 - 2 * margin) * 0.26f;
+    if (inner > maxInner)
+    {
+        scale *= maxInner / inner;
+        inner = maxInner;
+    }
+    const f32 pad = 6 * scale, iconColumn = 27 * scale, lineHeight = 14 * scale, buttonHeight = 22 * scale;
     const f32 keyRight = width * (1 - margin) - 8 * scale, keyLeft = keyRight - inner;
     const f32 columnLeft = keyLeft - pad - 4 * scale;
     const f32 columnTop = height * margin + 8 * scale, columnBottom = height * (1 - margin) - 8 * scale;
@@ -753,7 +756,7 @@ static void DrawMapPage(f32 scale)
     const f32 buttons[4] = {keyLeft, hintsTop - pad - buttonHeight, keyRight, hintsTop - pad};
     const f32 keyTop = columnTop + 24 * scale;
 
-    if (PortMinimap::DrawCityBase(0, 0, columnLeft, height, scale * 1.5f, buttons))
+    if (PortMinimap::DrawCityBase(0, 0, columnLeft, height, mapScale * 1.5f, buttons))
     {
         LeaveMap();
         return;
@@ -767,21 +770,22 @@ static void DrawMapPage(f32 scale)
     for (s32 i = 0; i < numLabels && i < 64; i++)
     {
         f32 x, y;
-        labelWidth[i] = PortMenu::ScreenText(PortMinimap::CityMapLabel(i, &x, &y), 0, 0, scale * 0.85f, true, false, false);
+        labelWidth[i] = PortMenu::ScreenText(PortMinimap::CityMapLabel(i, &x, &y), 0, 0, mapScale * 0.85f, true, false, false);
     }
     UseGameStyle();
     for (s32 i = 0; i < numLabels && i < 64; i++)
     {
         f32 x, y;
         PortMinimap::CityMapLabel(i, &x, &y);
-        PortMinimap::DrawShade(x - labelWidth[i] / 2 - 4 * scale, y - 7 * scale, x + labelWidth[i] / 2 + 4 * scale, y + 6 * scale, 0.85f);
+        PortMinimap::DrawShade(x - labelWidth[i] / 2 - 4 * mapScale, y - 7 * mapScale, x + labelWidth[i] / 2 + 4 * mapScale,
+                               y + 6 * mapScale, 0.85f);
     }
     UseFrontendStyle(false);
     for (s32 i = 0; i < numLabels && i < 64; i++)
     {
         f32 x, y;
         const wchar_t* pText = PortMinimap::CityMapLabel(i, &x, &y);
-        PortMenu::ScreenText(pText, x - labelWidth[i] / 2, y - 5 * scale, scale * 0.85f, true);
+        PortMenu::ScreenText(pText, x - labelWidth[i] / 2, y - 5 * mapScale, mapScale * 0.85f, true);
     }
     UseGameStyle();
     PortMinimap::DrawCityMarkers();
