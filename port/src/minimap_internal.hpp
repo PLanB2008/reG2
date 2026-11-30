@@ -101,7 +101,8 @@ const Sprite* Prepare();
 void BuildStyled();
 // A gang's colour from the player's style (its respect meter's pip); false if it has none.
 bool GangColour(s32 arrowColour, f32* pRgb);
-// Where the level is played, in blocks (left, top, right, bottom): its zones' bounds, else its land's; the MAP opens on it.
+// Where the level is played, in blocks (left, top, right, bottom): its largest stretch of land. The MAP opens on it
+// and keeps its middle there.
 void LandBounds(f32* pRect);
 
 u32 Rgba(f32 r, f32 g, f32 b, f32 a);

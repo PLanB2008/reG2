@@ -5,6 +5,7 @@
 #if defined(GTA2_PORT_SDL)
 #include "Cranes.hpp"
 #include "Game.hpp"
+#include "GameSession.hpp"
 #include "Gang.hpp"
 #include "Hud.hpp"
 #include "ObjectPool.hpp"
@@ -230,6 +231,56 @@ bool TopLid(s32 x, s32 y, s32* pHeight, u16* pLid)
     return false;
 }
 
+// Where the level is played: the bounds of its largest stretch of land, without the bits of land out at sea.
+f32 sLand[4];
+
+void FindLand()
+{
+    static s32 sRegion[kMapBlocks][kMapBlocks]; // 0 water or not yet reached, else the region's number
+    memset(sRegion, 0, sizeof(sRegion));
+    std::vector<s32> stack;
+    s32 regions = 0, best = 0;
+    sLand[0] = sLand[1] = 0;
+    sLand[2] = sLand[3] = static_cast<f32>(kMapBlocks);
+    for (s32 start = 0; start < kMapBlocks * kMapBlocks; start++)
+    {
+        if (sWater[start / kMapBlocks][start % kMapBlocks] || sRegion[start / kMapBlocks][start % kMapBlocks])
+        {
+            continue;
+        }
+        s32 size = 0, l = kMapBlocks, t = kMapBlocks, r = 0, b = 0;
+        sRegion[start / kMapBlocks][start % kMapBlocks] = ++regions;
+        stack.assign(1, start);
+        while (!stack.empty())
+        {
+            const s32 x = stack.back() % kMapBlocks, y = stack.back() / kMapBlocks;
+            stack.pop_back();
+            size++;
+            l = x < l ? x : l;
+            t = y < t ? y : t;
+            r = x + 1 > r ? x + 1 : r;
+            b = y + 1 > b ? y + 1 : b;
+            const s32 next[4][2] = {{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}};
+            for (const auto& n : next)
+            {
+                if (n[0] >= 0 && n[1] >= 0 && n[0] < kMapBlocks && n[1] < kMapBlocks && !sWater[n[1]][n[0]] && !sRegion[n[1]][n[0]])
+                {
+                    sRegion[n[1]][n[0]] = regions;
+                    stack.push_back(n[1] * kMapBlocks + n[0]);
+                }
+            }
+        }
+        if (size > best)
+        {
+            best = size;
+            sLand[0] = static_cast<f32>(l);
+            sLand[1] = static_cast<f32>(t);
+            sLand[2] = static_cast<f32>(r);
+            sLand[3] = static_cast<f32>(b);
+        }
+    }
+}
+
 // The map from the lids as seen from above (turned and flipped as the face word says), roofs lighter as they rise and
 // a shadow to the bottom right of what stands higher (render_map.py's shading).
 void BuildMap()
@@ -251,6 +302,32 @@ void BuildMap()
             sWater[y][x] = sHeight[y][x] < 0 || gGtx_0x106C->IsWaterTile(lid & block_face::tile_idx_mask);
         }
     }
+    // Blocks with no lid at all (a bonus level's unused part of the grid) show as the level's most common water lid.
+    std::vector<s32> waterLids(kStyleTiles, 0);
+    u16 sea = 0;
+    for (s32 y = 0; y < kMapBlocks; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            const s32 tile = sLid[y][x] & block_face::tile_idx_mask;
+            if (sHeight[y][x] >= 0 && sWater[y][x] && ++waterLids[tile] > waterLids[sea & block_face::tile_idx_mask])
+            {
+                sea = sLid[y][x];
+            }
+        }
+    }
+    for (s32 y = 0; y < kMapBlocks && sea; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            if (sHeight[y][x] < 0)
+            {
+                sHeight[y][x] = 0;
+                sLid[y][x] = sea;
+            }
+        }
+    }
+    FindLand();
     const auto heightAt = [](s32 x, s32 y) {
         x = x < 0 ? 0 : (x >= kMapBlocks ? kMapBlocks - 1 : x);
         y = y < 0 ? 0 : (y >= kMapBlocks ? kMapBlocks - 1 : y);
@@ -479,13 +556,21 @@ void FindZonePins()
             continue;
         }
         const f32 x = pZone->mX + pZone->mW / 2.0f, y = pZone->mY + pZone->mH / 2.0f;
+        // A bonus stage ends when the player dies or is busted: its restart zones are no hospital or police station.
+        const bool restarts = !gGameSession.IsBonusStage();
         switch (pZone->mZoneType)
         {
             case gmp_zone_type_enum::restart:
-                AddPin(x, y, kRestartSlot, 2.0f);
+                if (restarts)
+                {
+                    AddPin(x, y, kRestartSlot, 2.0f);
+                }
                 break;
             case gmp_zone_type_enum::arrest_restart:
-                AddPin(x, y, kArrestSlot, 2.0f);
+                if (restarts)
+                {
+                    AddPin(x, y, kArrestSlot, 2.0f);
+                }
                 break;
             case gmp_zone_type_enum::railway_station_platform:
                 AddPin(x, y, kStationSlot, 8.0f);
@@ -778,41 +863,7 @@ void BuildStyled()
 
 void LandBounds(f32* pRect)
 {
-    // The level's zones mark where it is played, the city's districts or a bonus level's arena; without any, the land.
-    s32 l = kMapBlocks, t = kMapBlocks, r = 0, b = 0;
-    const auto add = [&](s32 x0, s32 y0, s32 x1, s32 y1) {
-        l = x0 < l ? x0 : l;
-        t = y0 < t ? y0 : t;
-        r = x1 > r ? x1 : r;
-        b = y1 > b ? y1 : b;
-    };
-    for (u16 i = 0; gMap_0x370->mpZones && i < gMap_0x370->mpZones->mNumZones; i++)
-    {
-        const gmp_map_zone* pZone = gMap_0x370->GetZone(i);
-        if (pZone && pZone->mW && pZone->mH)
-        {
-            add(pZone->mX, pZone->mY, pZone->mX + pZone->mW, pZone->mY + pZone->mH);
-        }
-    }
-    for (s32 y = 0; y < kMapBlocks && r <= l; y++)
-    {
-        for (s32 x = 0; x < kMapBlocks; x++)
-        {
-            if (!sWater[y][x])
-            {
-                add(x, y, x + 1, y + 1);
-            }
-        }
-    }
-    if (r <= l || b <= t)
-    {
-        l = t = 0;
-        r = b = kMapBlocks;
-    }
-    pRect[0] = static_cast<f32>(l);
-    pRect[1] = static_cast<f32>(t);
-    pRect[2] = static_cast<f32>(r);
-    pRect[3] = static_cast<f32>(b);
+    memcpy(pRect, sLand, sizeof(sLand));
 }
 
 const Sprite* Prepare()
