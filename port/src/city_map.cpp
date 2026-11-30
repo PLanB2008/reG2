@@ -109,15 +109,16 @@ struct KeyRow
 };
 std::vector<KeyRow> sKey;
 
-// Zoomed by steps (in for more than 0), keeping the place under (ax, ay) where it is on screen.
-void ZoomCity(f32 steps, f32 ax, f32 ay, f32 centreX, f32 centreY, f32 height)
+// Zoomed by steps (in for more than 0), keeping the place dx, dy screen pixels from the view's middle where it is on a
+// view that tall.
+void ZoomCity(f32 steps, f32 dx = 0, f32 dy = 0, f32 height = 1)
 {
     const f32 ppb = height / sCityAcross;
-    const f32 wx = sCityX + (ax - centreX) / ppb, wy = sCityY + (ay - centreY) / ppb;
+    const f32 wx = sCityX + dx / ppb, wy = sCityY + dy / ppb;
     sCityAcross = fminf(fmaxf(sCityAcross * powf(kCityZoomStep, -steps), kCityMinAcross), sCityMaxAcross);
     const f32 ppb2 = height / sCityAcross;
-    sCityX = wx - (ax - centreX) / ppb2;
-    sCityY = wy - (ay - centreY) / ppb2;
+    sCityX = wx - dx / ppb2;
+    sCityY = wy - dy / ppb2;
 }
 
 // The button under (x, y): 0 zoom in, 1 zoom out, 2 back to the player; -1 none.
@@ -129,19 +130,6 @@ s32 ButtonAt(f32 x, f32 y)
         return -1;
     }
     return static_cast<s32>((x - b[0]) * 3 / (b[2] - b[0]));
-}
-
-void PressButton(s32 button, f32 height)
-{
-    const View& v = sCityView;
-    if (button == 0 || button == 1)
-    {
-        ZoomCity(button == 0 ? 1.0f : -1.0f, v.mCentreX, v.mCentreY, v.mCentreX, v.mCentreY, height);
-    }
-    else if (button == 2)
-    {
-        CentreCityMap();
-    }
 }
 
 // Keys, the pad and the mouse; true when the right button asks to go back.
@@ -164,7 +152,7 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
     sCityY += moveY * sCityAcross * 0.75f * dt;
     if (fabsf(aimY) > 0.2f)
     {
-        ZoomCity(-aimY * 4.0f * dt, centreX, centreY, centreX, centreY, height);
+        ZoomCity(-aimY * 4.0f * dt);
     }
     float mouseX, mouseY;
     int leftClicks, rightClicks, wheel;
@@ -172,7 +160,7 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
     const bool inside = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
     if (wheel && inside)
     {
-        ZoomCity(static_cast<f32>(wheel), mouseX, mouseY, centreX, centreY, height);
+        ZoomCity(static_cast<f32>(wheel), mouseX - centreX, mouseY - centreY, height);
     }
     if (port_MouseLeftDown() && (sCityDragging || inside))
     {
@@ -197,9 +185,13 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
         const bool click = sCityDragging ? sCityDragTravel < 6.0f * ui : leftClicks > 0;
         const f32 clickX = sCityDragging ? sCityMouseX : mouseX, clickY = sCityDragging ? sCityMouseY : mouseY;
         const s32 button = click ? ButtonAt(clickX, clickY) : -1;
-        if (button >= 0)
+        if (button == 0 || button == 1)
         {
-            PressButton(button, height);
+            ZoomCity(button == 0 ? 1.0f : -1.0f);
+        }
+        else if (button == 2)
+        {
+            CentreCityMap();
         }
         else if (click && clickX >= left && clickX < right && clickY >= top && clickY < bottom)
         {
@@ -379,6 +371,7 @@ void OpenCityMap()
     sCityAcross = kMapBlocks;
     sCityDragging = false;
     sCityTicks = 0;
+    // The clicks and wheel turns from before it opened are not the MAP's.
     int left, right, wheel;
     float x, y;
     port_TakeMouse(&x, &y, &left, &right, &wheel);
@@ -399,8 +392,7 @@ void CentreCityMap()
 void ZoomCityMap(s32 steps)
 {
 #if defined(GTA2_PORT_SDL)
-    // About the view's middle: its size does not matter.
-    ZoomCity(static_cast<f32>(steps), 0, 0, 0, 0, 1);
+    ZoomCity(static_cast<f32>(steps));
 #else
     (void)steps;
 #endif
@@ -541,7 +533,7 @@ const wchar_t* LegendName(s32 i)
 void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
 {
 #if defined(GTA2_PORT_SDL)
-    if (!LegendName(i) || !Load())
+    if (!LegendName(i))
     {
         return;
     }
