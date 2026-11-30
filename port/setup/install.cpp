@@ -400,7 +400,14 @@ std::unique_ptr<Source> OpenSource(const fs::path& path)
         return std::unique_ptr<Source>(new FolderSource(path));
     }
     std::unique_ptr<Source> s = SetupExeSource::Open(path);
-    return s ? std::move(s) : ArchiveSource::Open(path);
+    s = s ? std::move(s) : ArchiveSource::Open(path);
+    // Another file of a game folder, its gta2.exe say: the folder.
+    fs::path found;
+    if (!s && FindNoCase(path.parent_path(), "data/fstyle.sty", &found))
+    {
+        s.reset(new FolderSource(path.parent_path()));
+    }
+    return s;
 }
 
 // What goes where. The source's data folder is the one holding fstyle.sty, the music any folder
@@ -735,7 +742,14 @@ InstallResult Install(const fs::path& sourcePath, Progress& progress)
 
 fs::path PathFromUtf8(const std::string& s)
 {
-    return fs::path(std::u8string(reinterpret_cast<const char8_t*>(s.data()), s.size()));
+    try
+    {
+        return fs::path(std::u8string(reinterpret_cast<const char8_t*>(s.data()), s.size()));
+    }
+    catch (const std::exception&)
+    {
+        return fs::path(); // not UTF-8: on Windows without the UTF-8 code page, a path in the ANSI one
+    }
 }
 
 std::string PathToUtf8(const fs::path& p)
