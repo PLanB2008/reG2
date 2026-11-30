@@ -447,7 +447,7 @@ BUILDERS2 = [tube_frame, police_scanner, dash_gauge, gps_handheld]
 
 # Device frames for a 9-slice or a fixed size (the 3DS bottom screen's 110x110 slot, the PC minimap's skins), in the
 # respect meters' dark warm brown. Edge details repeat every 4 px; make_frames.py rebuilds edges from a strip.
-GUNMETAL = hexrgb('#6a6052'); BLACK_METAL = hexrgb('#22180f')
+GUNMETAL = hexrgb('#6a6052')
 
 
 def _nine(d, cap, rib, tab_w, btab_w=0, inset=13):
@@ -461,16 +461,11 @@ def _housing(c, sd, rgb, spec, shin, bevel, height):
             height=profile_round(np.minimum(-sd, bevel), 2 * bevel, height) + np.where(-sd > bevel, height, 0))
 
 
-def _screw(c, x, y, r, rgb, top, kind='slot'):
+def _screw(c, x, y, r, rgb, top):
+    """A domed screw with a hex socket."""
     s = sd_circle(c, x, y, r)
     c.paint(s < 0, rgb, spec=1.4, shin=60, height=top + profile_round(-s, r, r * 0.6))
-    dk = hexrgb('#060608')
-    if kind == 'slot':
-        c.paint((np.abs((c.x - x) - (c.y - y)) < 0.6) & (s < -0.5), dk, add=-1.0)
-    elif kind == 'cross':
-        c.paint(((np.abs(c.x - x) < 0.55) | (np.abs(c.y - y) < 0.55)) & (s < -0.6), dk, add=-1.0)
-    else:
-        c.paint(sd_circle(c, x, y, r * 0.42) < 0, dk, add=-0.9)
+    c.paint(sd_circle(c, x, y, r * 0.42) < 0, hexrgb('#060608'), add=-0.9)
 
 
 def _lamp_sprite(d, name, anchor, box, shape, rib_x0=None):
@@ -495,14 +490,14 @@ def _lamp(c, shape, top):
     c.paint(sd < 0, hexrgb('#1a1c1e'), spec=1.4, shin=60, height=top + profile_round(-sd, 3.0, 1.4))
 
 
-def _finish(d, c, screen, map_style='colour', kind='rect'):
+def _finish(d, c, screen):
     d.canvas = c
     d.rgb = shade_hard(c)
     n = d.nine['inset']
     d.screen_sd = screen; d.screen_box = (n, n, d.W - n, d.H - n); d.center = (d.W / 2, d.H / 2)
     c.sw, c.sh = d.W - 2 * n, d.H - 2 * n
-    d.glass = _glass(c, screen, d.W / 2, d.H / 2, kind)
-    d.map_style = map_style; d.rotates = False
+    d.glass = _glass(c, screen, d.W / 2, d.H / 2, 'rect')
+    d.map_style = 'colour'; d.rotates = False
     return d
 
 
@@ -530,7 +525,7 @@ def police_scanner2(W=110, H=110):
         c.paint(sd_rrect(c, x, 4.0, x + 1.2, 9.0, 0.5) < 0, hexrgb('#4a4a50'), spec=0.6, add=-0.4)
     vent = (c.x > W - 7.5) & (c.x < W - 2.5) & (c.y > 20) & (c.y < H - 20) & ((((c.y - 20) % 4) - 1.5) ** 2 < 1.0)
     c.paint(vent, hexrgb('#030304'), add=-2.0)
-    _screw(c, 7.0, 7.0, 3.2, GUNMETAL, 6.0, 'hex')
+    _screw(c, 7.0, 7.0, 3.2, GUNMETAL, 6.0)
     # the small lamp top right, unlit: the game lights it red when the gang hates the player, else green
     ring = sd_circle(c, W - 7.5, 7.5, 4.6)
     c.paint(ring < 0, GUNMETAL, spec=1.4, shin=60, height=6.0 + profile_round(-ring, 1.6, 1.0))
