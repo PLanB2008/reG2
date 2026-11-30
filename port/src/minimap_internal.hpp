@@ -41,6 +41,9 @@ enum Slot
     kPhoneInfoSlot,
     kWaypointArrowSlot, // the game's job arrow in the waypoint's blue
     kWaypointSlot,      // the waypoint's badge on both maps
+    kZoomInSlot,        // the MAP's buttons
+    kZoomOutSlot,
+    kButtonSlot, // blank, the player's arrow drawn on it
     kNumSlots,
 };
 

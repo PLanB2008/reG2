@@ -33,7 +33,7 @@ namespace PortMinimap
 namespace
 {
 // The markers, pins and frames: original art from port/docs/minimap/assets (tools/make_all.py, tools/fullmap.py,
-// tools/make_frames.py), at 1x and 2x.
+// tools/make_frames.py, tools/make_buttons.py), at 1x and 2x.
 const unsigned char kScannerFrame1x[] = {
 #embed "../resources/minimap/scanner_frame_1x.png"
 };
@@ -142,6 +142,24 @@ const unsigned char kWaypoint1x[] = {
 const unsigned char kWaypoint2x[] = {
 #embed "../resources/minimap/waypoint_2x.png"
 };
+const unsigned char kZoomIn1x[] = {
+#embed "../resources/minimap/button_plus_1x.png"
+};
+const unsigned char kZoomIn2x[] = {
+#embed "../resources/minimap/button_plus_2x.png"
+};
+const unsigned char kZoomOut1x[] = {
+#embed "../resources/minimap/button_minus_1x.png"
+};
+const unsigned char kZoomOut2x[] = {
+#embed "../resources/minimap/button_minus_2x.png"
+};
+const unsigned char kButton1x[] = {
+#embed "../resources/minimap/button_blank_1x.png"
+};
+const unsigned char kButton2x[] = {
+#embed "../resources/minimap/button_blank_2x.png"
+};
 
 struct Art
 {
@@ -172,6 +190,9 @@ const Art kArt[] = {
     {kPhoneRedSlot, kPhoneRed1x, kPhoneRed2x},
     {kPhoneInfoSlot, kPhoneInfo1x, kPhoneInfo2x},
     {kWaypointSlot, kWaypoint1x, kWaypoint2x},
+    {kZoomInSlot, kZoomIn1x, kZoomIn2x},
+    {kZoomOutSlot, kZoomOut1x, kZoomOut2x},
+    {kButtonSlot, kButton1x, kButton2x},
 };
 bool sLoaded;
 bool sLoadedOk;

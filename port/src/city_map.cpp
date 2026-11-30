@@ -329,6 +329,7 @@ void BuildKey()
     sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 1, L"NOT EXPLORED"});
 }
 
+// The buttons as keys of the frame's metal, each as large as its third of the row holds.
 void DrawButtons(f32 ui)
 {
     const f32* b = sCityButtons;
@@ -336,24 +337,19 @@ void DrawButtons(f32 ui)
     {
         return;
     }
+    const s32 scale = IconView(ui).mScale;
+    const Slot kKeys[3] = {kZoomInSlot, kZoomOutSlot, kButtonSlot};
     const f32 w = (b[2] - b[0]) / 3, gap = 2.0f * ui;
     for (s32 i = 0; i < 3; i++)
     {
+        const Picture& p = sPictures[kKeys[i]][scale];
         const f32 l = b[0] + i * w + gap / 2, r = b[0] + (i + 1) * w - gap / 2;
-        const f32 x = (l + r) / 2, y = (b[1] + b[3]) / 2, arm = fminf(r - l, b[3] - b[1]) * 0.28f, thin = 1.2f * ui;
-        DrawRect(l, b[1], r, b[3], Rgba(0.16f, 0.15f, 0.13f, 0.95f));
-        DrawRect(l, b[1], r, b[1] + thin, Rgba(0.45f, 0.4f, 0.32f, 1.0f));
-        if (i < 2)
+        const f32 x = (l + r) / 2, y = (b[1] + b[3]) / 2;
+        const f32 k = fminf((r - l) / p.mWidth, (b[3] - b[1]) / p.mHeight);
+        DrawTurned(kKeys[i], scale, x, y, k, 0.0f, Rgba(1, 1, 1, 1));
+        if (kKeys[i] == kButtonSlot)
         {
-            DrawRect(x - arm, y - thin, x + arm, y + thin, Rgba(1, 1, 1, 1));
-        }
-        if (i == 0)
-        {
-            DrawRect(x - thin, y - arm, x + thin, y + arm, Rgba(1, 1, 1, 1));
-        }
-        if (i == 2)
-        {
-            DrawIcon(IconView(ui), kArrowSlot, x, y, Rgba(1, 1, 1, 1));
+            DrawTurned(kArrowSlot, scale, x, y, k, 0.0f, Rgba(1, 1, 1, 1));
         }
     }
 }

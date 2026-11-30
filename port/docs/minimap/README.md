@@ -248,6 +248,7 @@ tools/run_all.sh <game data dir> <game dir copy> <out dir>  # the study's sheets
 | `render_map.py` | Top-down render from lid tiles, plus height and ground type grids |
 | `mm_lib.py`, `designs.py` | Frame renderer, the eight frames, and the minimap's skins J and K |
 | `make_frames.py` | Frames J and K with their glass, mask and lamps: J at 110x110 for a 9-slice, or both at a size |
+| `make_buttons.py` | The MAP's zoom and back-to-player buttons, keys in frame J's metal |
 | `make_all.py` | Frames, glass, masks, markers, composites, overviews |
 | `variants.py`, `placement.py` | Map treatment variants, HUD zone diagram |
 | `fullmap.py`, `minimap_pois.py` | Full maps with territories and points of interest, minimap with them |
