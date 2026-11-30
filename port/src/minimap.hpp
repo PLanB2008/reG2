@@ -31,7 +31,8 @@ void ToggleCityWaypoint();
 // True when the right button asks to go back.
 bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* pButtons);
 void DrawCityMarkers();
-// The districts' names DrawCityBase placed, centred on (x, y): NULL past the last.
+// The districts' names DrawCityBase placed (at most kMaxCityLabels), centred on (x, y): NULL past the last.
+const s32 kMaxCityLabels = 64;
 s32 CityMapLabels();
 const wchar_t* CityMapLabel(s32 i, f32* pX, f32* pY);
 // The MAP's key, what the level has: entry i's name in English (a gang's in the game's language), NULL past the last,

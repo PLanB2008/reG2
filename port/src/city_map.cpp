@@ -85,8 +85,7 @@ struct Label
     const wchar_t* mText;
     f32 mX, mY;
 };
-const s32 kMaxLabels = 64;
-Label sLabels[kMaxLabels];
+Label sLabels[kMaxCityLabels];
 s32 sNumLabels;
 
 // The key's rows: what the level has, then each gang's territory.
@@ -218,7 +217,7 @@ void PlaceLabels(const View& v)
     for (const District& d : sDistricts)
     {
         f32 x, y, out;
-        if (sNumLabels == kMaxLabels || sqrtf(d.mArea) * v.mPixelsPerBlock < 40.0f * ui / 1.5f ||
+        if (sNumLabels == kMaxCityLabels || sqrtf(d.mArea) * v.mPixelsPerBlock < 40.0f * ui / 1.5f ||
             !ToScreen(v, d.mX, d.mY, 12.0f * ui, 1.0f, &x, &y, &out) || out >= 1.0f)
         {
             continue;
