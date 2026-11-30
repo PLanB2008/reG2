@@ -1298,6 +1298,29 @@ void port_DrawReticle(f32 x, f32 y, f32 size, f32 alpha)
     gRenderer->DrawTriangles(tris, 6, spTex, RS_BLEND_ALPHA | RS_FILTER_LINEAR);
 }
 
+// Triangles from x, y, u, v in pXyuv and a colour (bytes r, g, b, a) per vertex, in batches of whole triangles.
+static void DrawXyuv(RTexture* pTex, u32 state, const f32* pXyuv, const u32* pColours, s32 count)
+{
+    const s32 kBatch = 96;
+    RVertex v[kBatch];
+    for (s32 start = 0; start < count; start += kBatch)
+    {
+        const s32 n = count - start < kBatch ? count - start : kBatch;
+        memset(v, 0, sizeof(v));
+        for (s32 i = 0; i < n; i++)
+        {
+            const f32* p = &pXyuv[(start + i) * 4];
+            v[i].x = p[0];
+            v[i].y = p[1];
+            v[i].u = p[2];
+            v[i].v = p[3];
+            v[i].rhw = 1.0f;
+            v[i].rgba = pColours[start + i];
+        }
+        gRenderer->DrawTriangles(v, n, pTex, state);
+    }
+}
+
 namespace
 {
 // The port's own pictures (port/src/welcome.cpp, port/src/prompts.cpp), by slot.
@@ -1311,7 +1334,7 @@ IRenderer* gPicturesOwner;
 // are, for a picture at a whole multiple of its size on whole pixels.
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest)
 {
-    if (!gRenderer || slot >= kNumPictures || count > 12)
+    if (!gRenderer || slot >= kNumPictures)
     {
         return;
     }
@@ -1325,17 +1348,8 @@ void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f
         gPictures[slot] = gRenderer->CreateTexture();
         gRenderer->UploadTexture(gPictures[slot], width, height, pRgba, RMIP_ALPHA);
     }
-    RVertex v[12] = {};
-    for (s32 i = 0; i < count; i++)
-    {
-        v[i].x = pXyuv[i * 4];
-        v[i].y = pXyuv[i * 4 + 1];
-        v[i].u = pXyuv[i * 4 + 2];
-        v[i].v = pXyuv[i * 4 + 3];
-        v[i].rhw = 1.0f;
-        v[i].rgba = pColours[i];
-    }
-    gRenderer->DrawTriangles(v, count, slot >= 0 ? gPictures[slot] : NULL, RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR));
+    DrawXyuv(slot >= 0 ? gPictures[slot] : NULL, RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR), pXyuv, pColours,
+             count);
 }
 
 void port_FreePictures()
@@ -1359,11 +1373,9 @@ u32 gMinimapVersions[kNumMinimapTextures];
 IRenderer* gMinimapOwner;
 } // namespace
 
-// Triangles of a minimap texture uploaded from pRgba (RGBA8, top row first) the first time and again when its
-// version changes, or with no texture for slot -1: x, y, u, v from pXyuv and a colour (bytes r, g, b, a) per vertex.
-// Nearest: the map's blocks stay sharp when magnified.
-void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count,
-                      bool nearest)
+// Triangles as port_DrawPicture's, of a minimap texture uploaded from pRgba the first time and again when its version
+// changes.
+void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count)
 {
     if (!gRenderer || slot >= kNumMinimapTextures || count <= 0)
     {
@@ -1384,29 +1396,9 @@ void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 ver
         gMinimapVersions[slot] = version;
     }
     RTexture* pTex = slot >= 0 ? gMinimapTextures[slot] : NULL;
-    if (slot >= 0 && !pTex)
+    if (slot < 0 || pTex)
     {
-        return;
-    }
-    const u32 state = RS_BLEND_ALPHA | (slot < 0 ? RS_NO_TEXTURE : 0) | (nearest ? RS_TEXELS : RS_FILTER_LINEAR);
-    // In batches of whole triangles.
-    const s32 kBatch = 96;
-    RVertex v[kBatch];
-    for (s32 start = 0; start < count; start += kBatch)
-    {
-        const s32 n = count - start < kBatch ? count - start : kBatch;
-        memset(v, 0, sizeof(v));
-        for (s32 i = 0; i < n; i++)
-        {
-            const f32* p = &pXyuv[(start + i) * 4];
-            v[i].x = p[0];
-            v[i].y = p[1];
-            v[i].u = p[2];
-            v[i].v = p[3];
-            v[i].rhw = 1.0f;
-            v[i].rgba = pColours[start + i];
-        }
-        gRenderer->DrawTriangles(v, n, pTex, state);
+        DrawXyuv(pTex, RS_BLEND_ALPHA | RS_FILTER_LINEAR, pXyuv, pColours, count);
     }
 }
 

@@ -76,7 +76,7 @@ void DrawUnexplored(const View& v)
     const std::vector<u32> colours(count, Rgba(0, 0, 0, 0.45f));
     if (count)
     {
-        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv.data(), colours.data(), count, false);
+        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv.data(), colours.data(), count);
     }
 }
 

@@ -277,7 +277,7 @@ void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba)
 {
     const f32 xyuv[24] = {left, top, 0, 0, right, top, 0, 0, right, bottom, 0, 0, left, top, 0, 0, right, bottom, 0, 0, left, bottom, 0, 0};
     const u32 colours[6] = {rgba, rgba, rgba, rgba, rgba, rgba};
-    port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 6, false);
+    port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 6);
 }
 
 void DrawIcon(const View& v, Slot slot, f32 x, f32 y, u32 rgba, f32 size)
@@ -290,7 +290,7 @@ void DrawIcon(const View& v, Slot slot, f32 x, f32 y, u32 rgba, f32 size)
     const f32 xyuv[24] = {l, t, 0, 0, r, t, 1, 0, r, b, 1, 1, l, t, 0, 0, r, b, 1, 1, l, b, 0, 1};
     const u32 colours[6] = {rgba, rgba, rgba, rgba, rgba, rgba};
     port_DrawMinimap(TextureSlot(slot, v.mScale), p.mWidth, p.mHeight, p.mPixels.data(), slot == kWaypointArrowSlot ? sMapVersion : 1, xyuv,
-                     colours, 6, false);
+                     colours, 6);
 }
 
 void DrawTurned(Slot slot, s32 scale, f32 x, f32 y, f32 k, f32 angle, u32 rgba)
@@ -322,7 +322,7 @@ void DrawTurned(Slot slot, s32 scale, f32 x, f32 y, f32 k, f32 angle, u32 rgba)
     }
     // The waypoint's arrow is rebuilt with each level's style, as the map is.
     port_DrawMinimap(TextureSlot(slot, scale), p.mWidth, p.mHeight, p.mPixels.data(), slot == kWaypointArrowSlot ? sMapVersion : 1, xyuv,
-                     colours, 6, false);
+                     colours, 6);
 }
 
 void DrawTriangle(f32 x, f32 y, f32 size, bool up, u32 rgba)
@@ -330,7 +330,7 @@ void DrawTriangle(f32 x, f32 y, f32 size, bool up, u32 rgba)
     const f32 dir = up ? -1.0f : 1.0f;
     const f32 xyuv[12] = {x - size, y - dir * size * 0.6f, 0, 0, x + size, y - dir * size * 0.6f, 0, 0, x, y + dir * size * 0.8f, 0, 0};
     const u32 colours[3] = {rgba, rgba, rgba};
-    port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 3, false);
+    port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, 3);
 }
 
 bool ToScreen(const View& v, f32 wx, f32 wy, f32 inset, f32 maxOut, f32* pX, f32* pY, f32* pOut)
@@ -397,7 +397,7 @@ void DrawMap(const View& v, bool styled)
         {
             c = empty;
         }
-        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, kSides * 3, false);
+        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, kSides * 3);
         if (right > left && bottom > top)
         {
             for (u32& c : colours)
@@ -406,7 +406,7 @@ void DrawMap(const View& v, bool styled)
             }
             const f32 clip[4] = {left, top, right, bottom};
             port_ClipMinimap(clip);
-            port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, kSides * 3, false);
+            port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, kSides * 3);
             port_ClipMinimap(h);
         }
         return;
@@ -420,7 +420,7 @@ void DrawMap(const View& v, bool styled)
     const f32 xyuv[24] = {left, top, u(left), w(top), right, top, u(right), w(top), right, bottom, u(right), w(bottom),
                           left, top, u(left), w(top), right, bottom, u(right), w(bottom), left, bottom, u(left), w(bottom)};
     const u32 colours[6] = {white, white, white, white, white, white};
-    port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, 6, false);
+    port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, 6);
 }
 
 // A sprite of the player's style as the HUD draws them (DrawFigure), see-through below alpha 1 (CalcQuadFlags' mode 1,

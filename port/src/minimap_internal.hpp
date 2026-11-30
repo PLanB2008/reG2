@@ -11,8 +11,7 @@ class Gang;
 class Sprite;
 class Hud_ArrowTargets;
 
-void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count,
-                      bool nearest);
+void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count);
 void port_ClipMinimap(const f32* pRect);
 
 namespace PortMinimap

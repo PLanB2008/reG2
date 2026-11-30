@@ -1435,11 +1435,10 @@ void GLRenderer::FinishFrame()
     {
         return;
     }
-    // A clip left set must not cut the frame's own passes.
     Flush();
+    // A clip left set must not cut the frame's own passes.
     mClipping = false;
     ApplyClip();
-    Flush();
     ResolveMultisample();
     ApplyShadows();
     mPostValid = false;
