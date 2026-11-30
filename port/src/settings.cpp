@@ -60,10 +60,10 @@ const Id kGraphicsSettings[] = {kPreset,
 // there is no OpenAL for 3D sound.
 #if defined(__EMSCRIPTEN__)
 const Id kDisplaySettings[] = {kScreenGroup, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kHudScale, kSafeArea, kMinimap,
-                               kMinimapOnly};
+                               kMinimapSkin, kMinimapOnly};
 #else
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kVsync, kFrameLimit, kShowFps,
-                               kViewGroup, kBrightness, kZoom, kHudScale, kSafeArea, kMinimap, kMinimapOnly};
+                               kViewGroup, kBrightness, kZoom, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly};
 #endif
 #else
 const Id kGraphicsSettings[] = {kHeadlights, kLightEffects};
@@ -83,7 +83,7 @@ namespace
 const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", L"TEXT SPEED", L"LANGUAGE",
                                        L"FULL SCREEN", L"BRIGHTNESS", L"LIGHTING", L"EXPLODING SCORES", L"FRAME LIMIT",
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
-                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY"};
+                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW"};
 
 struct Language
@@ -101,6 +101,9 @@ const wchar_t* const kTextureFilters[] = {L"BILINEAR", L"ANISOTROPIC", L"PIXELAT
 // The gl_texture_filter value of each; a stored 1 (trilinear) shows as anisotropic.
 const s32 kTextureFilterValues[] = {0, 2, 3, 4};
 const s32 kNumTextureFilters = sizeof(kTextureFilters) / sizeof(kTextureFilters[0]);
+// In the order of PortMinimap's kSkins (minimap.cpp).
+const wchar_t* const kMinimapSkins[] = {L"SCANNER", L"RADAR"};
+const s32 kNumMinimapSkins = sizeof(kMinimapSkins) / sizeof(kMinimapSkins[0]);
 const s32 kMsaaValues[] = {0, 2, 4, 8};
 const s32 kNumMsaaValues = sizeof(kMsaaValues) / sizeof(kMsaaValues[0]);
 
@@ -430,6 +433,15 @@ const Translation kTranslations[] = {
     {L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP", NULL,
      {L"LES FLECHES DU JEU COMME TOUJOURS, AVEC LA MINI-CARTE", L"DIE PFEILE DES SPIELS WIE IMMER, MIT DER MINIKARTE",
       L"LE FRECCE DEL GIOCO COME SEMPRE, CON LA MINIMAPPA", L"LAS FLECHAS DEL JUEGO COMO SIEMPRE, CON EL MINIMAPA"}},
+    {L"MINIMAP STYLE", NULL, {L"STYLE MINI-CARTE", L"MINIKARTEN-STIL", L"STILE MINIMAPPA", L"ESTILO MINIMAPA"}},
+    {L"SCANNER", NULL, {L"SCANNER", L"SCANNER", L"SCANNER", L"ESCÁNER"}},
+    {L"RADAR", NULL, {L"RADAR", L"RADAR", L"RADAR", L"RADAR"}},
+    {L"A POLICE SCANNER IN THE STYLE OF THE HUD", NULL,
+     {L"UN SCANNER DE POLICE DANS LE STYLE DU HUD", L"EIN POLIZEISCANNER IM STIL DES HUD",
+      L"UNO SCANNER DELLA POLIZIA NELLO STILE DELL'HUD", L"UN ESCÁNER POLICIAL CON EL ESTILO DEL HUD"}},
+    {L"A PLAIN ROUND RADAR, AS IN GTA3", NULL,
+     {L"UN SIMPLE RADAR ROND, COMME DANS GTA3", L"EIN SCHLICHTES RUNDES RADAR, WIE IN GTA3", L"UN SEMPLICE RADAR ROTONDO, COME IN GTA3",
+      L"UN RADAR REDONDO SENCILLO, COMO EN GTA3"}},
     {L"VIBRATION", NULL, {L"VIBRATIONS", L"VIBRATION", L"VIBRAZIONE", L"VIBRACIÓN"}},
     {L"TWIN STICK", NULL, {L"DOUBLE STICK", L"TWIN-STICK", L"DOPPIO STICK", L"DOBLE STICK"}},
     {L"DEFAULT KEYS", NULL, {L"CONTROLES PAR DEFAUT", L"STANDARDSTEUERUNG", L"COMANDI PREDEFINITI", L"CONTROLES PREDETERMINADOS"}},
@@ -586,6 +598,8 @@ const char* ScreenName(Id id)
             return "port_minimap";
         case kMinimapOnly:
             return "port_minimap_only";
+        case kMinimapSkin:
+            return "port_minimap_skin";
         default:
             return "car_headlights";
     }
@@ -964,7 +978,7 @@ Id Requirement(Id id)
     {
         return kLighting;
     }
-    if (id == kMinimapOnly)
+    if (id == kMinimapOnly || id == kMinimapSkin)
     {
         return kMinimap;
     }
@@ -1051,6 +1065,11 @@ bool GuideArrows()
     return !Minimap() || Screen(kMinimapOnly) == 0;
 }
 
+s32 MinimapSkin()
+{
+    return Clamp(Screen(kMinimapSkin), 0, kNumMinimapSkins - 1);
+}
+
 bool Retry()
 {
     return Screen(kRetry) != 0;
@@ -1124,6 +1143,8 @@ const wchar_t* Help(Id id)
         case kMinimapOnly:
             return Screen(id) ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
                               : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
+        case kMinimapSkin:
+            return MinimapSkin() ? L"A PLAIN ROUND RADAR, AS IN GTA3" : L"A POLICE SCANNER IN THE STYLE OF THE HUD";
 #if defined(GTA2_PORT_SDL)
         case kPreset:
         {
@@ -1340,6 +1361,9 @@ void Value(Id id, wchar_t* pOut)
             break;
         case kSafeArea:
             swprintf(pOut, L"%d", SafeAreaPercent());
+            break;
+        case kMinimapSkin:
+            wcscpy(pOut, Translate(kMinimapSkins[MinimapSkin()]));
             break;
         case kControls:
             wcscpy(pOut, Translate(TwinStick() ? L"TWIN STICK" : L"CLASSIC"));
@@ -1592,6 +1616,9 @@ void Change(Id id, s32 delta)
             sHudScale = Clamp(HudScalePercent() + delta * 10, kMinHudScale, kMaxHudScale);
             gRegistry.Set_Screen_Setting(ScreenName(id), sHudScale);
             RefreshHud();
+            break;
+        case kMinimapSkin:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(MinimapSkin() + delta, kNumMinimapSkins));
             break;
         case kSafeArea:
             sSafeArea = Clamp(SafeAreaPercent() + delta, 0, kMaxSafeArea);

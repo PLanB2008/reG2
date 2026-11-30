@@ -51,6 +51,7 @@ enum Id
     kCrosshair,
     kMinimap,
     kMinimapOnly,
+    kMinimapSkin,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -117,6 +118,8 @@ bool Minimap();
 // MINIMAP ONLY: with MINIMAP, the game's arrows round the player hidden, phones and targets on the minimap alone. True
 // while the game's arrows show: it off, or no minimap.
 bool GuideArrows();
+// MINIMAP STYLE: the minimap's skin, an index of PortMinimap's kSkins (0 the police scanner, 1 the round radar).
+s32 MinimapSkin();
 
 // CONTROLS: TWIN STICK moves and aims apart on foot (twin_stick.hpp).
 bool TwinStick();

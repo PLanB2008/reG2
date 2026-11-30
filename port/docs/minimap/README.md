@@ -1,6 +1,6 @@
 # A minimap for the port
 
-Status: in the game as DISPLAY > MINIMAP in a slim frame E (`port/src/minimap*.cpp`), and as the pause
+Status: in the game as DISPLAY > MINIMAP in frame J or a round radar (`port/src/minimap*.cpp`), and as the pause
 menu's MAP (`port/src/city_map.cpp`): see [In the game](#in-the-game). The rest of this note is the design
 study it came from: the frame designs, the map treatments, where every map layer comes from, and how it
 would be built.
@@ -175,11 +175,17 @@ and blip rules, not code to copy.
 
 DISPLAY > MINIMAP, off by default and in both styles: it adds what the original never showed, so players turn it on.
 
-- **Place and look:** frame E, slim (`tools/designs.py` `tube_frame_slim`: frame E's tubes, caps and N with
-  half its border, 92x80 HUD pixels at 1x, the map in its 78x66 hole, the glass over it; written by
-  `tools/export_frame.py tube_frame_slim <dir>`) in the bottom left corner, 6 from the safe area's edges,
-  scaled by HUD SCALE. Where a brief's face reaches it
-  (4:3), it fades while the brief shows.
+- **Place and look:** in the bottom left corner, 6 from the safe area's edges, scaled by HUD SCALE, in one of
+  two skins (MINIMAP STYLE, greyed with MINIMAP off; `kSkins` in `minimap.cpp`, a frame, its glass, the map's
+  inset, round or not, the gang icons' rail and the lamps):
+  - **SCANNER** (default): frame J, the police scanner of the 3DS port (`assets/frames/J_police_scanner`, its
+    110x110 9-slice), drawn at 100x100 HUD pixels at 1x (`tools/make_frames.py <dir> J 100x100`), the map in
+    its 74x74 hole. While the player is in a gang's territory the light bar's lens is lit in the gang's colour
+    and the small lamp top right red when the gang hates the player (respect -20 or less), else green.
+  - **RADAR**: a plain round radar after GTA3's, a flat black ring with a black N badge, 88x88 (`radar_ring`,
+    `tools/make_frames.py <dir> K 88x88`, `assets/frames/K_radar_ring`), the map a disc of 82, no glass.
+
+  Where a brief's face reaches it (4:3), it fades while the brief shows.
 - **Map:** built for each level (`PortMinimap::Reset` from `Hud::Init`) from `gMap_0x370` and the style's
   tiles, 4 texels per block: each texel the average colour of 16x16 texels of the top lid, turned and flipped
   as its face word says. A lid more than 60% see-through above the ground is skipped (tree tops, wires), and
@@ -199,8 +205,8 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   the gang's respect is too low for the job (`Hud_Arrow::CheckVisibility`'s rule). A job's targets as a pink
   blip, apart from the red phones as on GTA3's radar, or a triangle when more than half a block above or
   below, held at the edge and fading beyond it.
-- **Gangs:** each gang of the respect meters as its icon on the frame's tubes toward its information phone
-  (`Gang::mInfoPhoneX/Y`), as the game's gang arrows lead there, off the corner caps and the N cap, and above
+- **Gangs:** each gang of the respect meters as its icon on the frame's rim toward its information phone
+  (`Gang::mInfoPhoneX/Y`), as the game's gang arrows lead there, off the corners and the N, and above
   the phone once it is on the map; a gang without one toward the nearest part of its territory (`Gang_14`
   zones), in the top left corner while the player is in it.
 - **MINIMAP ONLY** (DISPLAY, with MINIMAP, off by default): the game's arrows round the player hidden, phones
@@ -236,7 +242,8 @@ tools/run_all.sh <game data dir> <game dir copy> <out dir>  # the study's sheets
 |--------|------|
 | `sty.py`, `scr.py`, `gmpzones.py` | Readers for `.sty` sprites and palettes, `.scr` commands and strings, `.gmp` zones |
 | `render_map.py` | Top-down render from lid tiles, plus height and ground type grids |
-| `mm_lib.py`, `designs.py` | Frame renderer and the eight frames |
+| `mm_lib.py`, `designs.py` | Frame renderer, the eight frames, and the minimap's skins J and K |
+| `make_frames.py` | Frames J and K with their glass, mask and lamps: J at 110x110 for a 9-slice, or both at a size |
 | `make_all.py` | Frames, glass, masks, markers, composites, overviews |
 | `variants.py`, `placement.py` | Map treatment variants, HUD zone diagram |
 | `fullmap.py`, `minimap_pois.py` | Full maps with territories and points of interest, minimap with them |

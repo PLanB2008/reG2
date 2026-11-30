@@ -31,19 +31,37 @@ namespace PortMinimap
 #if defined(GTA2_PORT_SDL)
 namespace
 {
-// The markers, pins and frame: original art from port/docs/minimap/assets (tools/make_all.py, tools/fullmap.py), at 1x
-// and 2x.
-const unsigned char kFrame1x[] = {
-#embed "../resources/minimap/frame_1x.png"
+// The markers, pins and frames: original art from port/docs/minimap/assets (tools/make_all.py, tools/fullmap.py,
+// tools/make_frames.py), at 1x and 2x.
+const unsigned char kScannerFrame1x[] = {
+#embed "../resources/minimap/scanner_frame_1x.png"
 };
-const unsigned char kFrame2x[] = {
-#embed "../resources/minimap/frame_2x.png"
+const unsigned char kScannerFrame2x[] = {
+#embed "../resources/minimap/scanner_frame_2x.png"
 };
-const unsigned char kGlass1x[] = {
-#embed "../resources/minimap/glass_1x.png"
+const unsigned char kScannerGlass1x[] = {
+#embed "../resources/minimap/scanner_glass_1x.png"
 };
-const unsigned char kGlass2x[] = {
-#embed "../resources/minimap/glass_2x.png"
+const unsigned char kScannerGlass2x[] = {
+#embed "../resources/minimap/scanner_glass_2x.png"
+};
+const unsigned char kScannerLampGang1x[] = {
+#embed "../resources/minimap/scanner_lamp_gang_1x.png"
+};
+const unsigned char kScannerLampGang2x[] = {
+#embed "../resources/minimap/scanner_lamp_gang_2x.png"
+};
+const unsigned char kScannerLampHostile1x[] = {
+#embed "../resources/minimap/scanner_lamp_hostile_1x.png"
+};
+const unsigned char kScannerLampHostile2x[] = {
+#embed "../resources/minimap/scanner_lamp_hostile_2x.png"
+};
+const unsigned char kRadarFrame1x[] = {
+#embed "../resources/minimap/radar_frame_1x.png"
+};
+const unsigned char kRadarFrame2x[] = {
+#embed "../resources/minimap/radar_frame_2x.png"
 };
 const unsigned char kArrow1x[] = {
 #embed "../resources/minimap/player_arrow_1x.png"
@@ -125,8 +143,13 @@ struct Art
     size_t mSize[2];
 };
 const Art kArt[] = {
-    {kFrameSlot, {kFrame1x, kFrame2x}, {sizeof(kFrame1x), sizeof(kFrame2x)}},
-    {kGlassSlot, {kGlass1x, kGlass2x}, {sizeof(kGlass1x), sizeof(kGlass2x)}},
+    {kScannerFrameSlot, {kScannerFrame1x, kScannerFrame2x}, {sizeof(kScannerFrame1x), sizeof(kScannerFrame2x)}},
+    {kScannerGlassSlot, {kScannerGlass1x, kScannerGlass2x}, {sizeof(kScannerGlass1x), sizeof(kScannerGlass2x)}},
+    {kScannerLampGangSlot, {kScannerLampGang1x, kScannerLampGang2x}, {sizeof(kScannerLampGang1x), sizeof(kScannerLampGang2x)}},
+    {kScannerLampHostileSlot,
+     {kScannerLampHostile1x, kScannerLampHostile2x},
+     {sizeof(kScannerLampHostile1x), sizeof(kScannerLampHostile2x)}},
+    {kRadarFrameSlot, {kRadarFrame1x, kRadarFrame2x}, {sizeof(kRadarFrame1x), sizeof(kRadarFrame2x)}},
     {kArrowSlot, {kArrow1x, kArrow2x}, {sizeof(kArrow1x), sizeof(kArrow2x)}},
     {kBlipSlot, {kBlip1x, kBlip2x}, {sizeof(kBlip1x), sizeof(kBlip2x)}},
     {kSaveSlot, {kSave1x, kSave2x}, {sizeof(kSave1x), sizeof(kSave2x)}},

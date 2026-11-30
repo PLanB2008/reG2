@@ -1,5 +1,5 @@
-// The minimap in the HUD's bottom left corner (frame E of port/docs/minimap, slim), the MAP waypoint's arrow by the player, and
-// the drawing both maps share.
+// The minimap in the HUD's bottom left corner in one of its skins, the MAP waypoint's arrow by the player, and the drawing
+// both maps share.
 #include "minimap.hpp"
 #include "minimap_internal.hpp"
 #if defined(GTA2_PORT_SDL)
@@ -26,17 +26,37 @@ namespace
 {
 const f32 kPi = 3.14159265f;
 
-// Frame E, slim, in HUD pixels at 1x: its size, the map's hole, the tubes' middle lines (the rail the gang icons ride
-// on), its corner caps and the N cap on the top tube (tools/designs.py tube_frame_slim), its distance from the screen's
-// bottom left corner.
-const f32 kFrameW = 92.0f;
-const f32 kFrameH = 80.0f;
-const f32 kHole[4] = {7.0f, 7.0f, 85.0f, 73.0f};
-const f32 kRail[4] = {3.6f, 3.6f, 88.4f, 76.4f};
-const f32 kRailCorner = 6.0f;
-const f32 kNorthCap = 5.5f; // its half width
+static_assert(kNumSlots * 2 <= 64, "port_DrawMinimap's textures (gbh_api.cpp kNumMinimapTextures)");
+
+// A skin: a frame round the map (port/docs/minimap/assets/frames, tools/make_frames.py), in HUD pixels at 1x.
+struct Skin
+{
+    Slot mFrame, mGlass; // drawn over the map, the glass first (kNumSlots for none)
+    f32 mW, mH;
+    f32 mInset; // the map's hole: the frame less this on each side
+    bool mRound; // the map a disc in the hole
+    // The gang icons' rail: this far inside the frame's edge, off the corners by mRailCorner (square) and off the top's
+    // middle (its N) by mNorth either side.
+    f32 mRail;
+    f32 mRailCorner;
+    f32 mNorth;
+    // Lamps lit over the frame while the player is in a gang's territory: its colour, and red while the gang hates the
+    // player or else green. Their top left in the frame; kNumSlots for none.
+    Slot mGangLamp, mHostileLamp;
+    f32 mGangLampAt[2], mHostileLampAt[2];
+};
+// In the order of the setting's names (settings.cpp kMinimapSkins).
+const Skin kSkins[] = {
+    // J, the police scanner (tools/designs.py police_scanner2 at 100x100).
+    {kScannerFrameSlot, kScannerGlassSlot, 100.0f, 100.0f, 13.0f, false, 6.5f, 20.0f, 23.0f, kScannerLampGangSlot, kScannerLampHostileSlot,
+     {40.0f, 2.0f}, {89.0f, 4.0f}},
+    // K, a plain black round radar after GTA3's (tools/designs.py radar_ring at 88x88).
+    {kRadarFrameSlot, kNumSlots, 88.0f, 88.0f, 3.0f, true, 1.5f, 0.0f, 5.0f, kNumSlots, kNumSlots, {0, 0}, {0, 0}},
+};
 const f32 kMargin = 6.0f;
 const f32 kGangIconSize = 9.0f;
+// A gang that hates the player: its respect at most this.
+const s32 kHostileRespect = -20;
 
 // Blocks across the map: closer on foot, further out as the camera rises with speed (its height 0 to 14).
 const f32 kMinBlocksAcross = 22.0f;
@@ -73,13 +93,14 @@ void DrawPins(const View& v)
     }
 }
 
-// Each gang's icon on the frame's tubes, as the game's gang arrows lead there: toward its information phone, above the
+// Each gang's icon on the frame's rail, as the game's gang arrows lead there: toward its information phone, above the
 // phone once it is on the map. A gang without one: toward the nearest part of its territory, in the top left corner
 // while the player is in it. frame: the frame's left and top on screen.
-void DrawTurfs(const View& v, f32 frameLeft, f32 frameTop)
+void DrawTurfs(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
 {
     const f32 ui = v.mUi;
-    const f32 rail[4] = {frameLeft + kRail[0] * ui, frameTop + kRail[1] * ui, frameLeft + kRail[2] * ui, frameTop + kRail[3] * ui};
+    const f32 rail[4] = {frameLeft + skin.mRail * ui, frameTop + skin.mRail * ui, frameLeft + (skin.mW - skin.mRail) * ui,
+                         frameTop + (skin.mH - skin.mRail) * ui};
     const f32 railX = (rail[0] + rail[2]) / 2, railY = (rail[1] + rail[3]) / 2;
     const f32 halfW = (rail[2] - rail[0]) / 2, halfH = (rail[3] - rail[1]) / 2;
     const Gang* drawn[16];
@@ -133,32 +154,63 @@ void DrawTurfs(const View& v, f32 frameLeft, f32 frameTop)
             DrawGangIcon(v, pGang->mArrowColour, phoneX, phoneY - 9.0f * ui, kGangIconSize);
             continue;
         }
-        // On the tubes, the direction stretched to them, off the corner caps and the N cap.
-        const f32 k = 1.0f / fmaxf(fabsf(dx) / halfW, fabsf(dy) / halfH);
-        const bool alongX = fabsf(dy) / halfH >= fabsf(dx) / halfW; // on the top or bottom tube
-        const f32 cap = kRailCorner * ui;
-        f32 x = alongX ? fminf(fmaxf(railX + dx * k, rail[0] + cap), rail[2] - cap) : (dx < 0 ? rail[0] : rail[2]);
-        f32 y = alongX ? (dy < 0 ? rail[1] : rail[3]) : fminf(fmaxf(railY + dy * k, rail[1] + cap), rail[3] - cap);
-        const f32 clearance = (kNorthCap + kGangIconSize / 2 + 3.0f) * ui;
-        if (alongX && dy < 0 && fabsf(x - railX) < clearance)
-        {
-            x = railX + (x < railX ? -clearance : clearance);
-        }
-        // Along the tube from the icons already there, toward the side its target lies on.
         const f32 step = (kGangIconSize + 1.0f) * ui;
-        for (s32 tries = 0; tries < 4; tries++)
+        const f32 north = (skin.mNorth + kGangIconSize / 2 + 1.0f) * ui;
+        f32 x, y;
+        if (skin.mRound)
         {
-            bool overlaps = false;
-            for (s32 i = 0; i < numPlaced && !overlaps; i++)
+            // On the ring toward it, off the N at the top, turned along it from the icons already there.
+            const f32 radius = halfW;
+            f32 angle = atan2f(dy, dx);
+            const f32 fromNorth = remainderf(angle + kPi / 2, 2 * kPi);
+            if (fabsf(fromNorth) < north / radius)
             {
-                overlaps = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step;
+                angle = -kPi / 2 + (fromNorth < 0 ? -north : north) / radius;
             }
-            if (!overlaps)
+            for (s32 tries = 0;; tries++)
             {
-                break;
+                x = railX + radius * cosf(angle);
+                y = railY + radius * sinf(angle);
+                s32 hit = -1;
+                for (s32 i = 0; i < numPlaced && hit < 0; i++)
+                {
+                    hit = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step ? i : -1;
+                }
+                if (hit < 0 || tries == 4)
+                {
+                    break;
+                }
+                const f32 away = remainderf(angle - atan2f(placed[hit][1] - railY, placed[hit][0] - railX), 2 * kPi);
+                angle += (away < 0 ? -step : step) / radius;
             }
-            const f32 side = alongX ? (dx != 0 ? dx : x - railX) : (dy != 0 ? dy : y - railY);
-            (alongX ? x : y) += side < 0 ? -step : step;
+        }
+        else
+        {
+            // On the rail, the direction stretched to it, off the corners and the N.
+            const f32 k = 1.0f / fmaxf(fabsf(dx) / halfW, fabsf(dy) / halfH);
+            const bool alongX = fabsf(dy) / halfH >= fabsf(dx) / halfW; // on the top or bottom
+            const f32 corner = skin.mRailCorner * ui;
+            x = alongX ? fminf(fmaxf(railX + dx * k, rail[0] + corner), rail[2] - corner) : (dx < 0 ? rail[0] : rail[2]);
+            y = alongX ? (dy < 0 ? rail[1] : rail[3]) : fminf(fmaxf(railY + dy * k, rail[1] + corner), rail[3] - corner);
+            if (alongX && dy < 0 && fabsf(x - railX) < north)
+            {
+                x = railX + (x < railX ? -north : north);
+            }
+            // Along the rail from the icons already there, toward the side its target lies on.
+            for (s32 tries = 0; tries < 4; tries++)
+            {
+                bool overlaps = false;
+                for (s32 i = 0; i < numPlaced && !overlaps; i++)
+                {
+                    overlaps = fabsf(placed[i][0] - x) < step && fabsf(placed[i][1] - y) < step;
+                }
+                if (!overlaps)
+                {
+                    break;
+                }
+                const f32 side = alongX ? (dx != 0 ? dx : x - railX) : (dy != 0 ? dy : y - railY);
+                (alongX ? x : y) += side < 0 ? -step : step;
+            }
         }
         if (numPlaced < 16)
         {
@@ -167,6 +219,37 @@ void DrawTurfs(const View& v, f32 frameLeft, f32 frameTop)
             numPlaced++;
         }
         DrawGangIcon(v, pGang->mArrowColour, x, y, kGangIconSize);
+    }
+}
+
+// The skin's lamps while the player is in a gang's territory (Player::get_gang_curr_location), as the respect meters
+// show that gang: lit in its colour at full brightness, and red while it hates the player, else green.
+void DrawLamps(const View& v, const Skin& skin, f32 frameLeft, f32 frameTop)
+{
+    const Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
+    const Gang* pGang = pPlayer ? pPlayer->get_gang_curr_location() : NULL;
+    f32 rgb[3];
+    if (skin.mGangLamp == kNumSlots || !pGang || !GangColour(pGang->mArrowColour, rgb))
+    {
+        return;
+    }
+    const f32 high = fmaxf(rgb[0], fmaxf(rgb[1], rgb[2]));
+    const bool hostile = static_cast<s8>(pGang->GetRespectForPlayer(pPlayer->get_idx())) <= kHostileRespect;
+    const struct
+    {
+        Slot mSlot;
+        const f32* mAt;
+        u32 mRgba;
+    } lamps[2] = {
+        {skin.mGangLamp, skin.mGangLampAt, Rgba(rgb[0] / high, rgb[1] / high, rgb[2] / high, v.mAlpha)},
+        {skin.mHostileLamp, skin.mHostileLampAt, hostile ? Rgba(1.0f, 0.2f, 0.12f, v.mAlpha) : Rgba(0.3f, 1.0f, 0.25f, v.mAlpha)},
+    };
+    for (const auto& lamp : lamps)
+    {
+        const Picture& p = sPictures[lamp.mSlot][v.mScale];
+        const f32 k = v.mUi / (v.mScale + 1);
+        DrawIcon(v, lamp.mSlot, frameLeft + lamp.mAt[0] * v.mUi + p.mWidth * k / 2, frameTop + lamp.mAt[1] * v.mUi + p.mHeight * k / 2,
+                 lamp.mRgba);
     }
 }
 } // namespace
@@ -237,7 +320,7 @@ bool ToScreen(const View& v, f32 wx, f32 wy, f32 inset, f32 maxOut, f32* pX, f32
     const f32 halfH = (v.mHole[3] - v.mHole[1]) / 2 - inset;
     const f32 dx = (wx - v.mPlayerX) * v.mPixelsPerBlock;
     const f32 dy = (wy - v.mPlayerY) * v.mPixelsPerBlock;
-    const f32 out = fmaxf(fabsf(dx) / halfW, fabsf(dy) / halfH);
+    const f32 out = v.mRound ? sqrtf(dx * dx / (halfW * halfW) + dy * dy / (halfH * halfH)) : fmaxf(fabsf(dx) / halfW, fabsf(dy) / halfH);
     *pOut = out;
     if (out > maxOut)
     {
@@ -260,23 +343,65 @@ void DrawMap(const View& v, bool styled)
     const f32 ppb = v.mPixelsPerBlock;
     const auto u = [&](f32 sx) { return (v.mPlayerX + (sx - v.mCentreX) / ppb) / kMapBlocks; };
     const auto w = [&](f32 sy) { return (v.mPlayerY + (sy - v.mCentreY) / ppb) / kMapBlocks; };
-    // Off the map's edge: the empty map's colour.
-    DrawRect(h[0], h[1], h[2], h[3], Rgba(0.04f, 0.06f, 0.08f, v.mAlpha));
     const f32 left = fmaxf(h[0], v.mCentreX - v.mPlayerX * ppb);
     const f32 top = fmaxf(h[1], v.mCentreY - v.mPlayerY * ppb);
     const f32 right = fminf(h[2], v.mCentreX + (kMapBlocks - v.mPlayerX) * ppb);
     const f32 bottom = fminf(h[3], v.mCentreY + (kMapBlocks - v.mPlayerY) * ppb);
+    const Slot slot = styled ? kStyledSlot : kMapSlot;
+    const u32* pPixels = styled ? sStyled.data() : sMap.data();
+    const u32 version = styled ? sStyledVersion : sMapVersion;
+    const u32 empty = Rgba(0.04f, 0.06f, 0.08f, v.mAlpha), white = Rgba(1, 1, 1, v.mAlpha);
+    if (v.mRound)
+    {
+        // A fan round the disc, a little past the hole to slide under the frame's ring; off the map's edge the empty
+        // map's colour, the map clipped to its own edge.
+        const s32 kSides = 48;
+        const f32 radius = (h[2] - h[0]) / 2 + 0.5f * v.mUi;
+        f32 xyuv[kSides * 12];
+        u32 colours[kSides * 3];
+        for (s32 i = 0; i < kSides; i++)
+        {
+            const f32 a0 = 2 * kPi * i / kSides, a1 = 2 * kPi * (i + 1) / kSides;
+            const f32 pts[3][2] = {{v.mCentreX, v.mCentreY},
+                                   {v.mCentreX + radius * cosf(a0), v.mCentreY + radius * sinf(a0)},
+                                   {v.mCentreX + radius * cosf(a1), v.mCentreY + radius * sinf(a1)}};
+            for (s32 k = 0; k < 3; k++)
+            {
+                f32* p = &xyuv[(i * 3 + k) * 4];
+                p[0] = pts[k][0];
+                p[1] = pts[k][1];
+                p[2] = u(pts[k][0]);
+                p[3] = w(pts[k][1]);
+            }
+        }
+        for (u32& c : colours)
+        {
+            c = empty;
+        }
+        port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv, colours, kSides * 3, false);
+        if (right > left && bottom > top)
+        {
+            for (u32& c : colours)
+            {
+                c = white;
+            }
+            const f32 clip[4] = {left, top, right, bottom};
+            port_ClipMinimap(clip);
+            port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, kSides * 3, false);
+            port_ClipMinimap(h);
+        }
+        return;
+    }
+    // Off the map's edge: the empty map's colour.
+    DrawRect(h[0], h[1], h[2], h[3], empty);
     if (right <= left || bottom <= top)
     {
         return;
     }
     const f32 xyuv[24] = {left, top, u(left), w(top), right, top, u(right), w(top), right, bottom, u(right), w(bottom),
                           left, top, u(left), w(top), right, bottom, u(right), w(bottom), left, bottom, u(left), w(bottom)};
-    const u32 white = Rgba(1, 1, 1, v.mAlpha);
     const u32 colours[6] = {white, white, white, white, white, white};
-    const Slot slot = styled ? kStyledSlot : kMapSlot;
-    const u32* pPixels = styled ? sStyled.data() : sMap.data();
-    port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, styled ? sStyledVersion : sMapVersion, xyuv, colours, 6, false);
+    port_DrawMinimap(TextureSlot(slot, 0), kMapTexels, kMapTexels, pPixels, version, xyuv, colours, 6, false);
 }
 
 // A sprite of the player's style as the HUD draws them (DrawFigure), see-through below alpha 1 (CalcQuadFlags' mode 1,
@@ -405,16 +530,18 @@ void Draw()
     {
         return;
     }
+    const Skin& skin = kSkins[PortSettings::MinimapSkin()];
     View v;
     v.mUi = ToF(gViewCamera->mUiScale);
     v.mScale = v.mUi >= 1.5f ? 1 : 0;
+    v.mRound = skin.mRound;
     // At the screen's bottom left, kept at its distance from that corner of the safe area.
     const f32 frameLeft = ToF(UI_X(Fix16(0))) + kMargin * v.mUi;
-    const f32 frameTop = ToF(UI_Y(Fix16(480))) - (kMargin + kFrameH) * v.mUi;
-    for (s32 i = 0; i < 4; i++)
-    {
-        v.mHole[i] = (i % 2 ? frameTop : frameLeft) + kHole[i] * v.mUi;
-    }
+    const f32 frameTop = ToF(UI_Y(Fix16(480))) - (kMargin + skin.mH) * v.mUi;
+    v.mHole[0] = frameLeft + skin.mInset * v.mUi;
+    v.mHole[1] = frameTop + skin.mInset * v.mUi;
+    v.mHole[2] = frameLeft + (skin.mW - skin.mInset) * v.mUi;
+    v.mHole[3] = frameTop + (skin.mH - skin.mInset) * v.mUi;
     v.mCentreX = (v.mHole[0] + v.mHole[2]) / 2;
     v.mCentreY = (v.mHole[1] + v.mHole[3]) / 2;
     v.mPlayerX = ToF(pSprite->mXy.x);
@@ -429,7 +556,7 @@ void Draw()
         PortUiCentred centred;
         briefLeft = ToF(UI_X(Fix16(8)));
     }
-    v.mAlpha = gHud_2B00->mBrief.mCurrBriefs && frameLeft + kFrameW * v.mUi > briefLeft ? 0.3f : 1.0f;
+    v.mAlpha = gHud_2B00->mBrief.mCurrBriefs && frameLeft + skin.mW * v.mUi > briefLeft ? 0.3f : 1.0f;
 
     port_ClipMinimap(v.mHole);
     DrawMap(v, false);
@@ -443,10 +570,14 @@ void Draw()
     }
     DrawPlayer(v, pSprite, v.mCentreX, v.mCentreY);
     port_ClipMinimap(NULL);
-    const f32 frameX = frameLeft + kFrameW / 2 * v.mUi, frameY = frameTop + kFrameH / 2 * v.mUi;
-    DrawPicture(v, kGlassSlot, frameX, frameY, v.mAlpha);
-    DrawPicture(v, kFrameSlot, frameX, frameY, v.mAlpha);
-    DrawTurfs(v, frameLeft, frameTop);
+    const f32 frameX = frameLeft + skin.mW / 2 * v.mUi, frameY = frameTop + skin.mH / 2 * v.mUi;
+    if (skin.mGlass != kNumSlots)
+    {
+        DrawPicture(v, skin.mGlass, frameX, frameY, v.mAlpha);
+    }
+    DrawPicture(v, skin.mFrame, frameX, frameY, v.mAlpha);
+    DrawLamps(v, skin, frameLeft, frameTop);
+    DrawTurfs(v, skin, frameLeft, frameTop);
 #endif
 }
 

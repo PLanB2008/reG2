@@ -1352,8 +1352,8 @@ void port_FreePictures()
 
 namespace
 {
-// The MINIMAP's textures (port/src/minimap.cpp), by slot: the level's map and the frame's pictures.
-const s32 kNumMinimapTextures = 40;
+// The MINIMAP's textures (port/src/minimap.cpp), by slot: two per picture (PortMinimap::kNumSlots), one per scale.
+const s32 kNumMinimapTextures = 64;
 RTexture* gMinimapTextures[kNumMinimapTextures];
 u32 gMinimapVersions[kNumMinimapTextures];
 IRenderer* gMinimapOwner;

@@ -22,8 +22,12 @@ enum Slot
 {
     kMapSlot,
     kStyledSlot, // the MAP's picture, gang territories tinted
-    kFrameSlot,  // frame E of port/docs/minimap, slim: the tubes round the map
-    kGlassSlot,  // and its glass over the map
+    // The minimap's skins (minimap.cpp kSkins): frames round the map, their glass over it, the scanner's lit lamps.
+    kScannerFrameSlot,
+    kScannerGlassSlot,
+    kScannerLampGangSlot,
+    kScannerLampHostileSlot,
+    kRadarFrameSlot,
     kArrowSlot,
     kBlipSlot,
     kGreyBlipSlot, // the blip without its red, tinted
@@ -121,6 +125,7 @@ struct View
     f32 mPlayerX, mPlayerY; // there in the world (blocks)
     f32 mPixelsPerBlock;
     f32 mAlpha;
+    bool mRound = false; // the map a disc in mHole, its edge round
 };
 
 void DrawRect(f32 left, f32 top, f32 right, f32 bottom, u32 rgba);
