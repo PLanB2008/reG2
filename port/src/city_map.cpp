@@ -8,10 +8,12 @@
 #include "Hud.hpp"
 #include "Player.hpp"
 #include "ScriptManager.hpp"
+#include "TextTable.hpp"
 #include "sprite.hpp"
 #include <SDL3/SDL.h>
 #include <dinput.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 bool port_DikHeld(DWORD dik);
@@ -69,6 +71,7 @@ struct KeyRow
     Slot mSlot;
     s32 mValue; // a phone's arrow colour, a territory's gang arrow colour
     const wchar_t* mName;
+    wchar_t mGangName[32]; // a territory's: its gang's name in the game's language, over mName
 };
 std::vector<KeyRow> sKey;
 
@@ -206,7 +209,7 @@ void PlaceLabels(const View& v)
     }
 }
 
-// The key: the kinds of pins, phones and targets the level has now, then each gang's territory.
+// The key: the kinds of pins, phones and targets the level has now, then each gang's territory by its name.
 void BuildKey()
 {
     sKey.clear();
@@ -281,7 +284,16 @@ void BuildKey()
         f32 rgb[3];
         if (!seen && GangColour(sTurfs[i].mGang->mArrowColour, rgb))
         {
-            sKey.push_back(KeyRow{kTerritoryLook, kGreyBlipSlot, sTurfs[i].mGang->mArrowColour, L"TERRITORY"});
+            KeyRow row = {kTerritoryLook, kGreyBlipSlot, sTurfs[i].mGang->mArrowColour, L"TERRITORY", {}};
+            // The gang's name as the game writes it in its job briefs (Gang::GetArrowColourText).
+            char key[16];
+            snprintf(key, sizeof(key), "ganga%d", row.mValue);
+            if (gText_0x14 && gText_0x14->KeyExists(key))
+            {
+                wcsncpy(row.mGangName, gText_0x14->Find(key), 31);
+                gText_0x14->StrToUpper(row.mGangName);
+            }
+            sKey.push_back(row);
         }
     }
 }
@@ -335,6 +347,7 @@ void OpenCityMap()
     if (Prepare())
     {
         BuildStyled();
+        BuildKey();
     }
     // Fitted to the land once the page's size is known (DrawCityBase): the whole city, or a bonus level's island.
     sCityFit = true;
@@ -419,7 +432,6 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     DrawMap(v, true);
     port_ClipMinimap(NULL);
     PlaceLabels(v);
-    BuildKey();
     return back;
 #else
     (void)left;
@@ -506,7 +518,12 @@ const wchar_t* CityMapLabel(s32 i, f32* pX, f32* pY)
 const wchar_t* LegendName(s32 i)
 {
 #if defined(GTA2_PORT_SDL)
-    return i >= 0 && i < static_cast<s32>(sKey.size()) ? sKey[static_cast<size_t>(i)].mName : NULL;
+    if (i < 0 || i >= static_cast<s32>(sKey.size()))
+    {
+        return NULL;
+    }
+    const KeyRow& row = sKey[static_cast<size_t>(i)];
+    return row.mGangName[0] ? row.mGangName : row.mName;
 #else
     (void)i;
     return NULL;

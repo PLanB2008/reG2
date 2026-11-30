@@ -34,7 +34,8 @@ void DrawCityMarkers();
 // The districts' names DrawCityBase placed, centred on (x, y): NULL past the last.
 s32 CityMapLabels();
 const wchar_t* CityMapLabel(s32 i, f32* pX, f32* pY);
-// The MAP's key, what the level has: entry i's name in English, NULL past the last, and its icon centred at (x, y).
+// The MAP's key, what the level has: entry i's name in English (a gang's in the game's language), NULL past the last,
+// and its icon centred at (x, y). Built as the MAP opens.
 const wchar_t* LegendName(s32 i);
 void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui);
 // A dark see-through panel over the map, for the page's texts.
