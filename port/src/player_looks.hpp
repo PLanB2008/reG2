@@ -61,6 +61,9 @@ inline void PortHudTextPalette(s32 hudPaletteType, s32 hudPalette, s32* pType, u
     *pRemap = static_cast<u16>(user ? (remap >= 0 ? remap : 0) : hudPalette - 1);
 }
 
+// The palette type of the job arrow in the MAP waypoint's colour, past the game's (TextureCache::LoadStyleTextures)
+const s16 kPortWaypointPalette = 15;
+
 // Hud_Arrow::mArrowSprtIdx for a look's arrow: the sprite in bits 0-3, the remap in 4-9, the palette type in 10-13. The
 // game's own values (a sprite, below 16) read as themselves
 inline s16 PortArrowIndex(const PortPlayerLook& look)

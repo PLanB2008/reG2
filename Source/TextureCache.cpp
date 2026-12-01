@@ -6,6 +6,9 @@
 #include "gtx_0x106C.hpp"
 #include "sprite.hpp"
 #include "memory.hpp"
+#if defined(GTA2_PORT)
+#include "../port/src/player_looks.hpp"
+#endif
 
 DEFINE_GLOBAL(TextureCache*, gTextureCache_15D8, 0x705064);
 
@@ -196,6 +199,25 @@ inline void RemapTextureSet::AllocOfType(s32 sprite_type, s32 pal_type)
     Alloc(gGtx_0x106C->GetSpriteBaseOfType(sprite_type), gGtx_0x106C->GetPaletteBaseOfType(pal_type), sprite_type, pal_type);
 }
 
+#if defined(GTA2_PORT)
+// Port: registers palette pSrc at hue 190, the MAP waypoint badge's, each entry keeping its HSV saturation and value
+static void PortRegisterWaypointPalette(const u32* pSrc, s32 palId)
+{
+    u32* pDst = new u32[256 * 64]; // gbh_RegisterPalette's layout: entry i 64 dwords after entry i - 1
+    for (s32 i = 0; i < 256; i++)
+    {
+        const u32 c = pSrc[i * 64];
+        const u32 r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF;
+        const u32 hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const u32 lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        // Hue 190: red the lowest, blue the highest, green a sixth of the way from blue to red
+        pDst[i * 64] = (c & 0xFF000000) | lo << 16 | (hi - (hi - lo) / 6) << 8 | hi;
+    }
+    pgbh_RegisterPalette(palId, reinterpret_cast<DWORD*>(pDst));
+    delete[] pDst;
+}
+#endif
+
 MATCH_FUNC(0x5B9350)
 void TextureCache::LoadStyleTextures()
 {
@@ -226,6 +248,21 @@ void TextureCache::LoadStyleTextures()
     LoadCarDamageTextures();
 
     mpSharedTexture = pgbh_RegisterTexture(128, 128, NULL, 0, 0);
+
+#if defined(GTA2_PORT)
+    // Port: the job arrow (user sprite 0) with its palette in the waypoint's colour, freed with the game's (FreePals)
+    if (gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6))
+    {
+        const u16 sprite_idx = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, 0);
+        sprite_index* pSpriteIndex = gGtx_0x106C->get_sprite_index(sprite_idx);
+        const s16 true_pal = gGtx_0x106C->GetTruePalette(palette_types_enum::sprites_2, sprite_idx);
+        PortRegisterWaypointPalette(reinterpret_cast<u32*>(gGtx_0x106C->GetPalData(gGtx_0x106C->get_phys_pal(true_pal))),
+                                    mPalCount);
+        mPortWaypointArrow.Alloc(1, 1, sprite_types_enum::user_6, kPortWaypointPalette);
+        mPortWaypointArrow.mpTextures[0] =
+            pgbh_RegisterTexture(pSpriteIndex->mWidth, pSpriteIndex->mHeight, pSpriteIndex->mpData, mPalCount++, 1);
+    }
+#endif
 }
 
 MATCH_FUNC(0x5B94F0)
@@ -256,6 +293,11 @@ STexture* TextureCache::GetSpriteTexture(s32 sprite_type, u16 sprite_id, s32 pal
         case palette_types_enum::user_remaps_7:
             result = mUserRemapTextures.GetRemappedTexture(sprite_id, remap);
             break;
+#if defined(GTA2_PORT)
+        case kPortWaypointPalette: // Port: built by LoadStyleTextures
+            result = mPortWaypointArrow.GetRemappedTexture(sprite_id, remap);
+            break;
+#endif
         default:
             result = NULL;
             break;
