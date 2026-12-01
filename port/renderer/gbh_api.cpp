@@ -1323,33 +1323,49 @@ static void DrawXyuv(RTexture* pTex, u32 state, const f32* pXyuv, const u32* pCo
 
 namespace
 {
-// The port's own pictures (port/src/welcome.cpp, port/src/prompts.cpp), by slot.
+// The port's own pictures: first those of port/src/welcome.cpp and port/src/prompts.cpp (port_DrawPicture), then the
+// MINIMAP's (port_DrawMinimap, two per PortMinimap slot, one per scale). A texture is uploaded from its pixels the first
+// time and again when their version changes.
 const s32 kNumPictures = 4;
-RTexture* gPictures[kNumPictures];
+const s32 kNumMinimapTextures = 64;
+RTexture* gPictures[kNumPictures + kNumMinimapTextures];
+u32 gPictureVersions[kNumPictures + kNumMinimapTextures];
 IRenderer* gPicturesOwner;
+
+RTexture* Picture(s32 i, s32 width, s32 height, const u32* pRgba, u32 version)
+{
+    if (gPicturesOwner != gRenderer)
+    {
+        memset(gPictures, 0, sizeof(gPictures));
+        gPicturesOwner = gRenderer;
+    }
+    if (pRgba && (!gPictures[i] || gPictureVersions[i] != version))
+    {
+        if (!gPictures[i])
+        {
+            gPictures[i] = gRenderer->CreateTexture();
+        }
+        gRenderer->UploadTexture(gPictures[i], width, height, pRgba, RMIP_ALPHA);
+        gPictureVersions[i] = version;
+    }
+    return gPictures[i];
+}
 } // namespace
 
 // Triangles with a colour (bytes r, g, b, a) per vertex and x, y, u, v from pXyuv, of a picture uploaded from
-// pRgba (RGBA8, top row first) the first time, or with no texture for slot -1. Nearest: texels copied as they
-// are, for a picture at a whole multiple of its size on whole pixels.
+// pRgba (RGBA8, top row first) the first time, or with no texture for slot -1; none without pixels. Nearest: texels
+// copied as they are, for a picture at a whole multiple of its size on whole pixels.
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest)
 {
     if (!gRenderer || slot >= kNumPictures)
     {
         return;
     }
-    if (gPicturesOwner != gRenderer)
+    RTexture* pTex = slot >= 0 ? Picture(slot, width, height, pRgba, 0) : NULL;
+    if (slot < 0 || pTex)
     {
-        memset(gPictures, 0, sizeof(gPictures));
-        gPicturesOwner = gRenderer;
+        DrawXyuv(pTex, RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR), pXyuv, pColours, count);
     }
-    if (slot >= 0 && !gPictures[slot])
-    {
-        gPictures[slot] = gRenderer->CreateTexture();
-        gRenderer->UploadTexture(gPictures[slot], width, height, pRgba, RMIP_ALPHA);
-    }
-    const u32 state = RS_BLEND_ALPHA | (nearest ? RS_PIXEL_EXACT | RS_TEXELS : RS_FILTER_LINEAR);
-    DrawXyuv(slot >= 0 ? gPictures[slot] : NULL, state, pXyuv, pColours, count);
 }
 
 void port_FreePictures()
@@ -1360,42 +1376,18 @@ void port_FreePictures()
         {
             gRenderer->FreeTexture(gPictures[i]);
         }
+        gPictures[i] = NULL;
     }
-    memset(gPictures, 0, sizeof(gPictures));
 }
 
-namespace
-{
-// The MINIMAP's textures (port/src/minimap.cpp), by slot: two per picture (PortMinimap::kNumSlots), one per scale.
-const s32 kNumMinimapTextures = 64;
-RTexture* gMinimapTextures[kNumMinimapTextures];
-u32 gMinimapVersions[kNumMinimapTextures];
-IRenderer* gMinimapOwner;
-} // namespace
-
-// Triangles as port_DrawPicture's, of a minimap texture uploaded from pRgba the first time and again when its version
-// changes.
+// Triangles as port_DrawPicture's, of a minimap texture uploaded again when its version changes.
 void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count)
 {
     if (!gRenderer || slot >= kNumMinimapTextures || count <= 0)
     {
         return;
     }
-    if (gMinimapOwner != gRenderer)
-    {
-        memset(gMinimapTextures, 0, sizeof(gMinimapTextures));
-        gMinimapOwner = gRenderer;
-    }
-    if (slot >= 0 && pRgba && (!gMinimapTextures[slot] || gMinimapVersions[slot] != version))
-    {
-        if (!gMinimapTextures[slot])
-        {
-            gMinimapTextures[slot] = gRenderer->CreateTexture();
-        }
-        gRenderer->UploadTexture(gMinimapTextures[slot], width, height, pRgba, RMIP_ALPHA);
-        gMinimapVersions[slot] = version;
-    }
-    RTexture* pTex = slot >= 0 ? gMinimapTextures[slot] : NULL;
+    RTexture* pTex = slot >= 0 ? Picture(kNumPictures + slot, width, height, pRgba, version) : NULL;
     if (slot < 0 || pTex)
     {
         DrawXyuv(pTex, RS_BLEND_ALPHA | RS_FILTER_LINEAR, pXyuv, pColours, count);
