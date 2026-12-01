@@ -756,9 +756,9 @@ bool GangColour(s32 arrowColour, f32* pRgb)
     return true;
 }
 
-void ToggleWaypoint(f32 x, f32 y, f32 near)
+void ToggleWaypoint(f32 x, f32 y, f32 radius)
 {
-    if (sWaypoint && fabsf(sWaypointX - x) < near && fabsf(sWaypointY - y) < near)
+    if (sWaypoint && fabsf(sWaypointX - x) < radius && fabsf(sWaypointY - y) < radius)
     {
         sWaypoint = false;
         return;

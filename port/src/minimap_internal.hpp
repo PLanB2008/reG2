@@ -94,8 +94,8 @@ extern std::vector<District> sDistricts;
 // The waypoint set on the MAP, cleared as the player reaches it and with the level.
 extern bool sWaypoint;
 extern f32 sWaypointX, sWaypointY;
-// A waypoint at (x, y), or none if one was within near blocks of it.
-void ToggleWaypoint(f32 x, f32 y, f32 near);
+// A waypoint at (x, y), or none if one was within radius blocks of it.
+void ToggleWaypoint(f32 x, f32 y, f32 radius);
 
 // The local player's sprite (its car's in one), NULL without one.
 const Sprite* PlayerSprite();
