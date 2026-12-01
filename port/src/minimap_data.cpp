@@ -520,7 +520,7 @@ void FindChurches()
             continue;
         }
         const SCR_CHAR_AREA_ANY* pArea = reinterpret_cast<const SCR_CHAR_AREA_ANY*>(pCmd);
-        s32 next = pArea->mUnusedE; // the thread's first command
+        s32 next = pArea->mThreadStartCmd;
         bool saves = false;
         for (s32 k = 0; k < 4 && next > 0 && next < kNumBasePointers && !saves; k++)
         {
