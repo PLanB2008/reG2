@@ -28,6 +28,7 @@ void port_SetAltBinding(int control, int code);
 int port_DefaultAltBinding(int control);
 int port_DefaultKey(int control);
 int port_KeyLetter(int dik);
+int port_KeyChar(int dik);
 void port_CaptureStart();
 int port_CapturedKey();
 int port_CapturedPad();
@@ -90,13 +91,7 @@ struct Item
 
 const s32 kMaxItems = 20;
 const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CONTROLS", L"STATISTICS",
-                                           L"MISSION TRANSCRIPT",
-#if defined(__EMSCRIPTEN__)
-                                           L"MAP",
-#else
-                                           L"MAP (M)", // its key in game
-#endif
-                                           L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS"};
+                                           L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS"};
 
 // The game's 12 controls, then SCORES: held, a network game's scoreboard (compat/src/pad.cpp); its pad input is Back.
 // The DirectX build has no network game.
@@ -393,6 +388,14 @@ const wchar_t* ItemName(const Item& item)
         FitText(sName, sSaveNameWidth);
         return sName;
     }
+#if defined(GTA2_PORT_SDL)
+    // MAP with the key that opens it in game, but for the pad, as the hints.
+    if (item.mKind == kGoTo && item.mArg == kMapPage && !PadMode())
+    {
+        swprintf(sName, Translate(L"MAP (%lc)"), KeyCap(DIK_M));
+        return sName;
+    }
+#endif
     return Translate(EnglishName(item));
 }
 
@@ -1500,6 +1503,17 @@ void DiscardMouse()
 #endif
 }
 } // namespace
+
+wchar_t KeyCap(s32 dik)
+{
+#if defined(GTA2_PORT_SDL)
+    if (const int c = port_KeyChar(dik))
+    {
+        return static_cast<wchar_t>(c);
+    }
+#endif
+    return dik == DIK_Q ? L'Q' : dik == DIK_E ? L'E' : dik == DIK_M ? L'M' : L'?';
+}
 
 bool PadMode()
 {

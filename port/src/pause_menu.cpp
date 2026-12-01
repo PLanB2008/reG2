@@ -723,8 +723,12 @@ static void DrawMapPage(f32 scale)
     const f32 margin = PortSettings::SafeArea();
     const bool padMode = PortMenu::PadMode();
     const s32 kNumHints = 5;
+    // Q, E and M work by position: labelled as this keyboard has them.
+    wchar_t zoom[48], back[48];
+    swprintf(zoom, PortSettings::Translate(L"WHEEL OR %lc AND %lc - ZOOM"), PortMenu::KeyCap(DIK_Q), PortMenu::KeyCap(DIK_E));
+    swprintf(back, PortSettings::Translate(L"ESC OR %lc - BACK"), PortMenu::KeyCap(DIK_M));
     const wchar_t* const kHints[2][kNumHints] = {
-        {L"ARROWS OR DRAG - MOVE", L"WHEEL OR Q AND E - ZOOM", L"ENTER OR CLICK - WAYPOINT", L"SPACE - BACK TO YOU", L"ESC OR M - BACK"},
+        {L"ARROWS OR DRAG - MOVE", zoom, L"ENTER OR CLICK - WAYPOINT", L"SPACE - BACK TO YOU", back},
         {L"LEFT STICK - MOVE", L"RIGHT STICK - ZOOM", L"A - WAYPOINT", L"X - BACK TO YOU", L"B - BACK"},
     };
     // The key's column as wide as its texts, smaller where they would take more than about a quarter of the screen.

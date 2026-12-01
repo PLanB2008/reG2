@@ -42,6 +42,9 @@ enum Result
 
 // The gamepad gave the last input.
 bool PadMode();
+// What is printed on the key at that DIK code's position in the keyboard's layout (Q, E and M as on a US keyboard where
+// it is unknown): the keys that work by position are labelled with it.
+wchar_t KeyCap(s32 dik);
 
 // On the main page; in game it starts with RESUME and ends with QUIT GAME.
 void Open();
