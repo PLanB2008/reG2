@@ -480,7 +480,7 @@ bool IsValid(const char_type* pFileName, Header* pHeader)
         return false;
     }
     SaveData save;
-    const bool complete = SkipGameParts(pFile, &save) && ExtraSize(pFile) >= 0;
+    const bool complete = SkipGameParts(pFile, &save);
     fclose(pFile);
     if (!complete)
     {

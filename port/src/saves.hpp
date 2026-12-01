@@ -56,12 +56,12 @@ struct Header
 // An attract demo or a recorded input replay plays: no save, autosave, checkpoint or retry.
 bool Replaying();
 
-// The file is a whole save (sizes, header, map changes, the port's part if any) whose saved counters are those of its
-// level's script.
+// The file is a whole save (sizes, header, map changes) whose saved counters are those of its level's script. What
+// follows is the port's part, which ReadExtra alone checks: a damaged one never costs the save.
 bool IsValid(const char_type* pFileName, Header* pHeader = NULL);
 
 // The port's own part of a save, after the game's (written by Write, which the original's loader stops before): at most
-// size bytes of it into pOut; false if the save has none.
+// size bytes of it into pOut; false if the save has none or it is damaged.
 bool ReadExtra(const char_type* pFileName, void* pOut, u32 size);
 
 // A profile's saves in player\, per city: the church save (plyslotN.svg, the latest as the original writes it, and
