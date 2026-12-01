@@ -604,16 +604,15 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
 #endif
 }
 
-void DrawShade(f32 left, f32 top, f32 right, f32 bottom, f32 alpha)
+void DrawShade(f32 left, f32 top, f32 right, f32 bottom)
 {
 #if defined(GTA2_PORT_SDL)
-    DrawRect(left, top, right, bottom, Rgba(0.0f, 0.0f, 0.0f, alpha));
+    DrawRect(left, top, right, bottom, Rgba(0.0f, 0.0f, 0.0f, 1.0f));
 #else
     (void)left;
     (void)top;
     (void)right;
     (void)bottom;
-    (void)alpha;
 #endif
 }
 } // namespace PortMinimap

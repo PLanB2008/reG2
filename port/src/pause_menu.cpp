@@ -420,10 +420,9 @@ bool HandleKey(s32 action, Player* pPlayer)
 #endif
     if (!sOpen)
     {
-        // M opens the MAP at once, unless a control uses it or the player is typing a chat message. The MAP needs the SDL
-        // renderer.
+        // M opens the MAP at once, unless a control uses it. The MAP needs the SDL renderer.
 #if defined(GTA2_PORT_SDL)
-        const bool map = action == DIK_M && !KeyBound(DIK_M) && !pPlayer->mIsChatting;
+        const bool map = action == DIK_M && !KeyBound(DIK_M);
 #else
         const bool map = false;
 #endif
@@ -733,15 +732,15 @@ static void DrawMapPage(f32 scale)
     };
     // The key's column as wide as its texts, smaller where they would take more than about a quarter of the screen.
     UseFrontendStyle(false);
-    f32 inner = PortMenu::ScreenText(L"MAP", 0, 0, scale, false, false, false);
+    f32 inner = PortMenu::ScreenText(L"MAP", 0, 0, scale, false, false);
     for (s32 i = 0; PortMinimap::LegendName(i); i++)
     {
-        const f32 w = 27 * scale + PortMenu::ScreenText(PortMinimap::LegendName(i), 0, 0, scale, true, false, false);
+        const f32 w = 27 * scale + PortMenu::ScreenText(PortMinimap::LegendName(i), 0, 0, scale, true, false);
         inner = w > inner ? w : inner;
     }
     for (const wchar_t* pHint : kHints[padMode])
     {
-        const f32 w = PortMenu::ScreenText(pHint, 0, 0, scale, true, false, false);
+        const f32 w = PortMenu::ScreenText(pHint, 0, 0, scale, true, false);
         inner = w > inner ? w : inner;
     }
     UseGameStyle();
@@ -765,7 +764,7 @@ static void DrawMapPage(f32 scale)
         LeaveMap();
         return;
     }
-    PortMinimap::DrawShade(columnLeft, 0, width, height, 1.0f);
+    PortMinimap::DrawShade(columnLeft, 0, width, height);
 
     PortMinimap::DrawCityMarkers();
 

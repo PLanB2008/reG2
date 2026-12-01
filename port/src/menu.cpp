@@ -1577,13 +1577,13 @@ void ShowMap()
     GoTo(kMapPage);
 }
 
-f32 ScreenText(const wchar_t* pEnglish, f32 x, f32 y, f32 scale, bool small, bool dim, bool draw)
+f32 ScreenText(const wchar_t* pEnglish, f32 x, f32 y, f32 scale, bool small, bool draw)
 {
     const f32 left = sLeft, top = sTop, oldScale = sScale;
     sLeft = x;
     sTop = y;
     sScale = scale;
-    const f32 width = TextAt(Translate(pEnglish), 0, 0, small ? gFrontendFont6 : MenuFont(), false, dim, draw);
+    const f32 width = TextAt(Translate(pEnglish), 0, 0, small ? gFrontendFont6 : MenuFont(), false, false, draw);
     sLeft = left;
     sTop = top;
     sScale = oldScale;

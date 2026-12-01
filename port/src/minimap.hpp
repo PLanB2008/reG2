@@ -40,6 +40,6 @@ void DrawCityMarkers();
 // and its icon centred at (x, y). Built as the MAP opens.
 const wchar_t* LegendName(s32 i);
 void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui);
-// A dark see-through panel over the map, for the page's texts.
-void DrawShade(f32 left, f32 top, f32 right, f32 bottom, f32 alpha);
+// A black panel beside the map, for the page's texts.
+void DrawShade(f32 left, f32 top, f32 right, f32 bottom);
 } // namespace PortMinimap

@@ -214,8 +214,8 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   zones), in the top left corner while the player is in it.
 - **MINIMAP ONLY** (DISPLAY, with MINIMAP, off by default): the game's arrows round the player hidden while the
   minimap shows, phones and targets on the minimap alone. Neither in a network game.
-- **MAP (M)** in the pause menu, or at once with M (unless a control uses it or the player is typing a chat
-  message; M or Esc then resumes the game); SDL builds only. M, Q and E work by position, as the game's keys, and
+- **MAP (M)** in the pause menu, or at once with M (unless a control uses it; M or Esc then resumes
+  the game); SDL builds only. M, Q and E work by position, as the game's keys, and
   their labels show what the keyboard's layout prints there (`,`, A and E on AZERTY); in pad mode the title has no key. The whole city on the left of a column with the
   key, the buttons and the controls, opened fitted to where the level is played (its largest stretch of land:
   a bonus level's island). The map's own colours, each gang's territory tinted and edged with the gang's colour (its
