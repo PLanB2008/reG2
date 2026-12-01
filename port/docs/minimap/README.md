@@ -149,9 +149,9 @@ streets, a park and a plaza in Downtown. The `Arrest_Restart_20` zones (Downtown
   when the camera turns, D's gang icon from the `.sty`).
 - **Sizes:** frames about 100x100 at 1x; the map at 2 to 3 px per block (22 to 33 blocks
   across); icons about 8 to 13 px at 1x.
-- **Assets:** the PNGs in `assets/` are original art, so they can ship; pick 1x or 2x by HUD
-  scale and filter in between. Game icons (phones, gang icons, frenzies, tokens) are read from the
-  user's `.sty` at run time and never stored.
+- **Assets:** the PNGs in `assets/` and `port/resources/minimap` are original art, so they can ship;
+  pick 1x or 2x by HUD scale and filter in between. Game icons (phones, gang icons, frenzies,
+  tokens) are read from the user's `.sty` at run time and never stored.
 - **Cost:** a fixed-image frame plus the map texture is a day or two; the animated F sweep and a
   rotating map add a little.
 
@@ -186,18 +186,18 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
     `tools/make_frames.py <dir> K 88x88`, `assets/frames/K_radar_ring`), the map a disc of 82, no glass.
 
   Where a brief's face reaches it (4:3), it fades while the brief shows.
-- **Map:** built while each level loads (`PortMinimap::Reset` after `Game::BootGame`) from `gMap_0x370` and the style's
-  tiles, 4 texels per block: each texel the average colour of 16x16 texels of the top lid, turned and flipped
-  as its face word says. A lid more than 60% see-through above the ground is skipped (tree tops, wires), and
-  so is a lid tile past the style's 992 (1023 marks a diagonal block's three-sided lid). Roofs lighten as they
+- **Map:** built while each level loads (`PortMinimap::Reset` after `Game::BootGame`) from `gMap_0x370` and the
+  style's tiles, 4 texels per block: each texel the average colour of 16x16 texels of the top lid, turned and
+  flipped as its face word says. A lid more than 60% see-through above the ground is skipped (tree tops, wires),
+  and so is a lid tile past the style's 992 (1023 marks a diagonal block's three-sided lid). Roofs lighten as they
   rise, with a cast shadow to the bottom right (`render_map.py`'s shading). Custom levels work as they are.
 - **View:** north up, the player's arrow (or the car's) facing as it does (a heading of 0 faces south); 22
   blocks across on foot to 36 as the camera rises with speed.
-- **Pins:** the design study's badges (`assets/pins`): the church (the `THREAD_DECLARE5` trigger whose
-  thread starts with `DO_SAVE_GAME`), the garages (`car_shop_130` objects the level's script declares or the
-  object pool holds; a garage's row of bays, one pin), the train stations (platform zones within 8 blocks
-  grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's radar, a pin up to twice the
-  map's size away already shows on its edge, fading.
+- **Pins:** the design study's badges (`port/resources/minimap`, from `tools/fullmap.py`'s `badge`): the church
+  (the `THREAD_DECLARE5` trigger whose thread starts with `DO_SAVE_GAME`), the garages (`car_shop_130` objects
+  the level's script declares or the object pool holds; a garage's row of bays, one pin), the train stations
+  (platform zones within 8 blocks grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's
+  radar, a pin up to twice the map's size away already shows on its edge, fading.
 - **Found as you play** (`explored.cpp`): the city in cells of 4x4 blocks, each marked once it has been in the
   minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked; the MAP darkens
   the cells never marked. The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2`
@@ -214,20 +214,20 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   zones), in the top left corner while the player is in it.
 - **MINIMAP ONLY** (DISPLAY, with MINIMAP, off by default): the game's arrows round the player hidden while the
   minimap shows, phones and targets on the minimap alone. Neither in a network game.
-- **MAP (M)** in the pause menu, or at once with M (unless a control uses it; M or Esc then resumes
-  the game); SDL builds only. M, Q and E work by position, as the game's keys, and
-  their labels show what the keyboard's layout prints there (`,`, A and E on AZERTY); in pad mode the title has no key. The whole city on the left of a column with the
-  key, the buttons and the controls, opened fitted to where the level is played (its largest stretch of land:
-  a bonus level's island). The map's own colours, each gang's territory tinted and edged with the gang's colour (its
-  respect meter's pip, user sprite 70 plus its arrow colour); the districts' names once each (the navigation
-  zones of a name, at their area-weighted middle) on black, under the pins, phones, targets and player. The
-  key lists what the level has. Arrows, WASD, the left stick or the d-pad move it while held, or the mouse
+- **MAP (M)** in the pause menu, or at once with M (unless a control uses it; M or Esc then resumes the game); SDL
+  builds only. M, Q and E work by position, as the game's keys, and their labels show what the keyboard's layout
+  prints there (`,`, A and E on AZERTY); in pad mode the title has no key. The whole city on the left of a column
+  with the key, the buttons and the controls, opened fitted to where the level is played (its largest stretch of
+  land: a bonus level's island). The map's own colours, each gang's territory tinted and edged with the gang's
+  colour (its respect meter's pip, user sprite 70 plus its arrow colour); the districts' names once each (the
+  navigation zones of a name, at their area-weighted middle) on black, under the pins, phones, targets and player.
+  The key lists what the level has. Arrows, WASD, the left stick or the d-pad move it while held, or the mouse
   drags it; the wheel, Q and E, - and +, the right stick or the + and − buttons zoom (20 blocks across to the
   whole city); Space, C, the pad's X or the arrow button go back to the player. Enter or a click sets the
   waypoint, elsewhere moves it, on it clears it; both maps show it (a badge in the pins' style, a flag on a
-  diamond in the arrow's blue, `tools/fullmap.py` `badge`) until the player reaches it, and while the
-  game's arrows show, the game's job arrow, recoloured in the waypoint's blue from the player's style, points
-  to it from beside the player. It works with MINIMAP off. On the web a tap is a click, so the buttons zoom.
+  diamond in the arrow's blue, `tools/fullmap.py` `badge`) until the player reaches it, and while the game's
+  arrows show, the game's job arrow, recoloured in the waypoint's blue from the player's style, points to it from
+  beside the player. It works with MINIMAP off. On the web a tap is a click, so the buttons zoom.
 
 Behaviour (which blips, phones only off a job, the fade past the edge, the height markers) follows the
 radar mods below; none of their code or tiles is used.
