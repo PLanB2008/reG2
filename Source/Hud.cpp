@@ -962,8 +962,8 @@ void Hud_Arrow::DrawArrow()
 
 #if defined(GTA2_PORT)
             // Port: a look's arrow may have a palette of its own (PortArrowIndex, SetPlayerArrowColour)
-            s32 arrow_sprite, arrow_type, arrow_remap;
-            PortArrowDecode(mTargets.mArrowSprtIdx, &arrow_sprite, &arrow_type, &arrow_remap);
+            s32 arrow_sprite, arrow_type, arrow_remap, arrow_mode;
+            PortArrowDecode(mTargets.mArrowSprtIdx, &arrow_sprite, &arrow_type, &arrow_remap, &arrow_mode);
             if (arrow_type)
             {
                 arrow_palette_type = arrow_type;
@@ -976,7 +976,7 @@ void Hud_Arrow::DrawArrow()
                        pCam->mUiScale,
                        arrow_palette_type,
                        (s16)arrow_remap,
-                       1,
+                       arrow_mode,
                        14u,
                        true);
 #else
