@@ -498,6 +498,11 @@ void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y)
 void Draw()
 {
 #if defined(GTA2_PORT_SDL)
+    // None in a network game: it would show the players the game's arrows hide, and more streets than CAMERA ZOOM.
+    if (IsNetworkGame())
+    {
+        return;
+    }
     MarkExplored();
     const Sprite* pSprite = PortSettings::Minimap() && gViewCamera ? Prepare() : NULL;
     if (!pSprite)
