@@ -32,8 +32,9 @@ void ZoomCityMap(s32 steps);
 // The waypoint at the MAP's middle, moved there, or cleared if it is there; both maps show it until the player reaches it.
 void ToggleCityWaypoint();
 // The map in that screen rectangle with icons at the HUD scale ui, and the input; then DrawCityMarkers draws the
-// districts' names, the pins, phones, targets, waypoint and player over it (in the game's style), and the buttons zoom in, zoom out and back to the player (pButtons: their row's left, top, right, bottom, for touch).
-// True when the right button asks to go back.
+// districts' names, the pins, phones, targets, waypoint and player over it (in the game's style), and the buttons zoom
+// in, zoom out and back to the player (pButtons: their row's left, top, right, bottom, for touch). True when the right
+// button asks to go back.
 bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* pButtons);
 void DrawCityMarkers();
 // The MAP's key, what the level has: entry i's name in English (a gang's in the game's language), NULL past the last,
