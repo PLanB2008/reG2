@@ -13,6 +13,7 @@
 #include "ScriptManager.hpp"
 #include "enums.hpp"
 #include "explored.hpp"
+#include "player_looks.hpp"
 #include "gtx_0x106C.hpp"
 #include "settings.hpp"
 #include "sprite.hpp"
@@ -580,6 +581,8 @@ void UpdateWaypointArrow()
     if (arrow.HasNeitherTarget())
     {
         arrow.PortStart(-1);
+        // The game's job arrow (user sprite 0) in the cyan of a user remap (PortArrowDecode).
+        arrow.mTargets.mArrowSprtIdx = PortArrowIndex(PortPlayerLook{0, 0, palette_types_enum::user_remaps_7, 9});
     }
     // At the player's height: the waypoint is a place on the map, not a level.
     Fix16 x, y, z;
@@ -592,15 +595,10 @@ void UpdateWaypointArrow()
 void DrawWaypointArrow()
 {
 #if defined(GTA2_PORT_SDL)
-    const Hud_Arrow& arrow = *WaypointArrow();
-    if (!sWaypoint || arrow.HasNeitherTarget() || !arrow.IsVisible() || HidesArrows() || !Prepare() || !sWaypoint)
+    if (sWaypoint && !HidesArrows())
     {
-        return;
+        WaypointArrow()->DrawArrow();
     }
-    // As Hud_Arrow::DrawArrow draws the game's arrows.
-    const f32 angle = arrow.mRotation.rValue * (2.0f * kPi / 1440.0f);
-    DrawTurned(kWaypointArrowSlot, 0, ToF(arrow.mScreenPosX), ToF(arrow.mScreenPosY), ToF(gViewCamera->mUiScale), angle,
-               Rgba(1, 1, 1, 1));
 #endif
 }
 } // namespace PortMinimap

@@ -37,7 +37,6 @@ enum Slot
     kPhoneYellowSlot,
     kPhoneRedSlot,
     kPhoneInfoSlot,
-    kWaypointArrowSlot, // the game's job arrow in the waypoint's blue
     kWaypointSlot,      // the waypoint's badge on both maps
     kZoomInSlot,        // the MAP's buttons
     kZoomOutSlot,
@@ -52,7 +51,7 @@ struct Picture
     s32 mHeight;
     u32 mVersion; // raised when the pixels change, for the texture to follow
 };
-// By slot and scale: 0 for the 1x pictures, 1 for 2x; the map, its styled copy and the waypoint's arrow at 0 only.
+// By slot and scale: 0 for the 1x pictures, 1 for 2x; the map and its styled copy at 0 only.
 extern Picture sPictures[kNumSlots][2];
 // The pictures from their PNGs (once): false if one does not decode.
 bool Load();

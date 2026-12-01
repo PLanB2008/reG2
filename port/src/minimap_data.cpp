@@ -685,52 +685,6 @@ void ReadGangColour(s32 arrowColour)
         }
     }
 }
-
-// The game's job arrow (user sprite 0, the big arrow Hud_Arrow::DrawArrow draws) from the player's style, recoloured in
-// the waypoint's blue: its brightness kept, its hue turned.
-void BuildWaypointArrow()
-{
-    Picture& arrow = sPictures[kWaypointArrowSlot][0];
-    arrow.mWidth = arrow.mHeight = 0;
-    arrow.mPixels.clear();
-    arrow.mVersion++;
-    if (gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6) <= 0)
-    {
-        return;
-    }
-    const u16 index = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, 0);
-    const sprite_index* pSprite = gGtx_0x106C->get_sprite_index(index);
-    if (!pSprite || !pSprite->mpData || !pSprite->mWidth || !pSprite->mHeight)
-    {
-        return;
-    }
-    const s16 palette = gGtx_0x106C->GetTruePalette(palette_types_enum::sprites_2, static_cast<s16>(index));
-    const u8* pPalette = gGtx_0x106C->GetPalData(gGtx_0x106C->get_phys_pal(palette));
-    arrow.mWidth = pSprite->mWidth;
-    arrow.mHeight = pSprite->mHeight;
-    arrow.mPixels.assign(static_cast<size_t>(arrow.mWidth) * arrow.mHeight, 0);
-    const f32 to[3] = {0.25f, 0.85f, 1.0f};
-    for (s32 y = 0; y < arrow.mHeight; y++)
-    {
-        for (s32 x = 0; x < arrow.mWidth; x++)
-        {
-            const u8 c = pSprite->mpData[y * 256 + x];
-            if (!c)
-            {
-                continue;
-            }
-            const u8* pColour = pPalette + c * 256;
-            const f32 r = pColour[2] / 255.0f, g = pColour[1] / 255.0f, b = pColour[0] / 255.0f;
-            const f32 bright = fmaxf(r, fmaxf(g, b)), low = fminf(r, fminf(g, b));
-            // Grey (its rim, its shading) stays grey; the colour goes to the waypoint's.
-            const f32 sat = bright > 0 ? (bright - low) / bright : 0.0f;
-            const f32 grey = (r + g + b) / 3;
-            arrow.mPixels[static_cast<size_t>(y) * arrow.mWidth + x] = Rgba(fminf(grey * (1 - sat) + bright * to[0] * sat, 1.0f),
-                                                                            fminf(grey * (1 - sat) + bright * to[1] * sat, 1.0f),
-                                                                            fminf(grey * (1 - sat) + bright * to[2] * sat, 1.0f), 1.0f);
-        }
-    }
-}
 } // namespace
 
 Picture sPictures[kNumSlots][2];
@@ -910,7 +864,6 @@ const Sprite* Prepare()
     {
         sStale = false;
         BuildMap();
-        BuildWaypointArrow();
         FindDistricts();
         sPinCountdown = 0;
     }
