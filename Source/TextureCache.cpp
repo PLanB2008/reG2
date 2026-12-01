@@ -200,8 +200,8 @@ inline void RemapTextureSet::AllocOfType(s32 sprite_type, s32 pal_type)
 }
 
 #if defined(GTA2_PORT)
-// Port: registers palette pSrc at hue 190, the MAP waypoint badge's, each entry keeping its HSV saturation and value
-static void PortRegisterWaypointPalette(const u32* pSrc, s32 palId)
+// Port: registers palette pSrc at a hue from 180 to 300, each entry keeping its HSV saturation and value
+static void PortRegisterHuePalette(const u32* pSrc, s32 palId, s32 hue)
 {
     u32* pDst = new u32[256 * 64]; // gbh_RegisterPalette's layout: entry i 64 dwords after entry i - 1
     for (s32 i = 0; i < 256; i++)
@@ -210,8 +210,9 @@ static void PortRegisterWaypointPalette(const u32* pSrc, s32 palId)
         const u32 r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF;
         const u32 hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
         const u32 lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
-        // Hue 190: red the lowest, blue the highest, green a sixth of the way from blue to red
-        pDst[i * 64] = (c & 0xFF000000) | lo << 16 | (hi - (hi - lo) / 6) << 8 | hi;
+        // Blue the highest; up to 240 red the lowest, past it green
+        const u32 mid = hue < 240 ? hi - (hi - lo) * (hue - 180) / 60 : lo + (hi - lo) * (hue - 240) / 60;
+        pDst[i * 64] = (c & 0xFF000000) | (hue < 240 ? lo << 16 | mid << 8 : mid << 16 | lo << 8) | hi;
     }
     pgbh_RegisterPalette(palId, reinterpret_cast<DWORD*>(pDst));
     delete[] pDst;
@@ -250,17 +251,23 @@ void TextureCache::LoadStyleTextures()
     mpSharedTexture = pgbh_RegisterTexture(128, 128, NULL, 0, 0);
 
 #if defined(GTA2_PORT)
-    // Port: the job arrow (user sprite 0) with its palette in the waypoint's colour, freed with the game's (FreePals)
+    // Port: user sprites 0 and 1 at hues of their own (kPortArrowPalette): the MAP waypoint's cyan, the fireman look's
+    // purple. Their palettes are freed with the game's (FreePals)
+    static const s16 kArrowHues[] = {190, 280};
     if (gGtx_0x106C->GetSpriteBaseOfType(sprite_types_enum::user_6))
     {
-        const u16 sprite_idx = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, 0);
-        sprite_index* pSpriteIndex = gGtx_0x106C->get_sprite_index(sprite_idx);
-        const s16 true_pal = gGtx_0x106C->GetTruePalette(palette_types_enum::sprites_2, sprite_idx);
-        PortRegisterWaypointPalette(reinterpret_cast<u32*>(gGtx_0x106C->GetPalData(gGtx_0x106C->get_phys_pal(true_pal))),
-                                    mPalCount);
-        mPortWaypointArrow.Alloc(1, 1, sprite_types_enum::user_6, kPortWaypointPalette);
-        mPortWaypointArrow.mpTextures[0] =
-            pgbh_RegisterTexture(pSpriteIndex->mWidth, pSpriteIndex->mHeight, pSpriteIndex->mpData, mPalCount++, 1);
+        mPortArrows.Alloc(2, 1, sprite_types_enum::user_6, kPortArrowPalette);
+        for (s16 i = 0; i < 2; i++)
+        {
+            const u16 sprite_idx = gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::user_6, i);
+            sprite_index* pSpriteIndex = gGtx_0x106C->get_sprite_index(sprite_idx);
+            const s16 true_pal = gGtx_0x106C->GetTruePalette(palette_types_enum::sprites_2, sprite_idx);
+            PortRegisterHuePalette(reinterpret_cast<u32*>(gGtx_0x106C->GetPalData(gGtx_0x106C->get_phys_pal(true_pal))),
+                                   mPalCount,
+                                   kArrowHues[i]);
+            mPortArrows.mpTextures[i] =
+                pgbh_RegisterTexture(pSpriteIndex->mWidth, pSpriteIndex->mHeight, pSpriteIndex->mpData, mPalCount++, 1);
+        }
     }
 #endif
 }
@@ -294,8 +301,8 @@ STexture* TextureCache::GetSpriteTexture(s32 sprite_type, u16 sprite_id, s32 pal
             result = mUserRemapTextures.GetRemappedTexture(sprite_id, remap);
             break;
 #if defined(GTA2_PORT)
-        case kPortWaypointPalette: // Port: built by LoadStyleTextures
-            result = mPortWaypointArrow.GetRemappedTexture(sprite_id, remap);
+        case kPortArrowPalette: // Port: built by LoadStyleTextures
+            result = mPortArrows.GetRemappedTexture(sprite_id, remap);
             break;
 #endif
         default:

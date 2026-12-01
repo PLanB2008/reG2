@@ -579,7 +579,7 @@ void Update()
     {
         arrow.PortStart(-1);
         // The game's job arrow (user sprite 0) in the waypoint's colour (PortArrowDecode).
-        arrow.mTargets.mArrowSprtIdx = PortArrowIndex(PortPlayerLook{0, 0, kPortWaypointPalette, 0});
+        arrow.mTargets.mArrowSprtIdx = PortArrowIndex(PortPlayerLook{0, 0, kPortArrowPalette, 0});
     }
     // At the player's height: the waypoint is a place on the map, not a level.
     Fix16 x, y, z;

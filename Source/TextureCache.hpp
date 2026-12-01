@@ -90,7 +90,7 @@ struct TextureCache
     s16 mNextDigitIdx; // 0x15D4
     u16 mPalCount; // 0x15D6
 #if defined(GTA2_PORT)
-    RemapTextureSet mPortWaypointArrow; // Port: the job arrow in the MAP waypoint's colour (kPortWaypointPalette)
+    RemapTextureSet mPortArrows; // Port: user sprites 0 and 1 at hues of their own (kPortArrowPalette)
 #endif
 
     // 9.6f 0x46BB50
