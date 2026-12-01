@@ -20,6 +20,7 @@
 #include "map_0x370.hpp"
 #include "png.hpp"
 #include "sprite.hpp"
+#include "winmain.hpp"
 #include <math.h>
 #include <string.h>
 #include <algorithm>
@@ -187,13 +188,13 @@ const s32 kLevels = 8;
 // three-sided lid (MapRenderer::DrawTriangularDiagonal); read as a tile, it would be past the style's tiles.
 const s32 kStyleTiles = 992;
 
-// The level loaded since the map's picture was built (Reset).
-bool sStale = true;
+// The level's map, art and districts ready (Reset).
+bool sBuilt;
 
-// Frames until the pins are looked for again: the cranes and the gangs' respect come with the level's script, after
-// the map loads.
+// Logic steps until the pins are looked for again: the cranes and the gangs' respect come with the level's script,
+// after the map loads.
 s32 sPinCountdown;
-const s32 kPinRefreshFrames = 120;
+const s32 kPinRefreshSteps = 60;
 
 const f32 kWaypointReached = 3.0f;
 
@@ -849,23 +850,17 @@ const Sprite* PlayerSprite()
     return pPed ? pPed->GetSprite() : NULL;
 }
 
-const Sprite* Prepare()
+const Sprite* ReadySprite()
 {
-    if (!gGame_0x40 || !gHud_2B00 || !gGtx_0x106C || !gMap_0x370 || !gMap_0x370->mpDmap || !gMap_0x370->mpDmap->mBlock)
+    return sBuilt ? PlayerSprite() : NULL;
+}
+
+void Step()
+{
+    const Sprite* pSprite = ReadySprite();
+    if (!pSprite)
     {
-        return NULL;
-    }
-    const Sprite* pSprite = PlayerSprite();
-    if (!pSprite || !Load())
-    {
-        return NULL;
-    }
-    if (sStale)
-    {
-        sStale = false;
-        BuildMap();
-        FindDistricts();
-        sPinCountdown = 0;
+        return;
     }
     const f32 toWaypointX = ToF(pSprite->mXy.x) - sWaypointX, toWaypointY = ToF(pSprite->mXy.y) - sWaypointY;
     if (sWaypoint && fabsf(toWaypointX) < kWaypointReached && fabsf(toWaypointY) < kWaypointReached)
@@ -874,7 +869,7 @@ const Sprite* Prepare()
     }
     if (--sPinCountdown <= 0)
     {
-        sPinCountdown = kPinRefreshFrames;
+        sPinCountdown = kPinRefreshSteps;
         sPins.clear();
         FindTurfs();
         FindStations();
@@ -882,7 +877,6 @@ const Sprite* Prepare()
         FindCranes();
         FindChurches(); // last, drawn over the others
     }
-    return pSprite;
 }
 #endif
 
@@ -890,7 +884,8 @@ void Reset()
 {
 #if defined(GTA2_PORT_SDL)
     // A new level: nothing of the last one's is kept, its gangs' pointers least of all.
-    sStale = true;
+    sBuilt = false;
+    sPinCountdown = 0;
     sPins.clear();
     sTurfs.clear();
     sGangs.clear();
@@ -898,6 +893,13 @@ void Reset()
     sWaypoint = false;
     memset(sGangColourRead, 0, sizeof(sGangColourRead));
     ResetCityMap();
+    // Built while the level loads, not on the first frame that shows it; the MAP and the minimap are off in a network game.
+    if (!IsNetworkGame() && gGtx_0x106C && gMap_0x370 && gMap_0x370->mpDmap && gMap_0x370->mpDmap->mBlock && Load())
+    {
+        BuildMap();
+        FindDistricts();
+        sBuilt = true;
+    }
 #endif
 }
 } // namespace PortMinimap

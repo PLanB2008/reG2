@@ -10,16 +10,16 @@ class Hud_Arrow;
 
 namespace PortMinimap
 {
-// A level loads (Hud::Init): nothing of the last one's stays, the map is built again when next shown.
+// A level has loaded: nothing of the last one's stays, its map is built.
 void Reset();
 
 // With the HUD, under the briefs and the pause menu.
 void Draw();
 // The minimap drawn this frame with MINIMAP ONLY: the game's arrows are not.
 bool HidesArrows();
-// With the game's arrows (MINIMAP ONLY off, or without the minimap), an arrow by the player toward the MAP's waypoint: a
-// Hud_Arrow of its own, moved each step after the game's (UpdateWaypointArrow) and drawn where they are drawn.
-void UpdateWaypointArrow();
+// Each logic step after the game's arrows: the places explored, the waypoint reached, the pins, and the arrow by the
+// player toward the MAP's waypoint, shown with the game's arrows (MINIMAP ONLY off, or without the minimap).
+void Update();
 void DrawWaypointArrow();
 Hud_Arrow* WaypointArrow();
 

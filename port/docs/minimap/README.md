@@ -186,7 +186,7 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
     `tools/make_frames.py <dir> K 88x88`, `assets/frames/K_radar_ring`), the map a disc of 82, no glass.
 
   Where a brief's face reaches it (4:3), it fades while the brief shows.
-- **Map:** built for each level (`PortMinimap::Reset` from `Hud::Init`) from `gMap_0x370` and the style's
+- **Map:** built while each level loads (`PortMinimap::Reset` after `Game::BootGame`) from `gMap_0x370` and the style's
   tiles, 4 texels per block: each texel the average colour of 16x16 texels of the top lid, turned and flipped
   as its face word says. A lid more than 60% see-through above the ground is skipped (tree tops, wires), and
   so is a lid tile past the style's 992 (1023 marks a diagonal block's three-sided lid). Roofs lighten as they

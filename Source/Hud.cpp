@@ -3561,8 +3561,8 @@ void Hud::UpdateHUD()
     mTexts.RemoveExpired();
     mArrows.UpdateArrows();
 #if defined(GTA2_PORT)
-    // Port: the MAP waypoint's arrow, moved as the game's arrows are
-    PortMinimap::UpdateWaypointArrow();
+    // Port: the MINIMAP's and the MAP's places explored, pins and waypoint arrow, moved as the game's arrows are
+    PortMinimap::Update();
 #endif
     mGangRespectBars.UpdateGangRespectBars();
     mMessage.DecrementTimeToShow();
@@ -3639,10 +3639,8 @@ void Hud::Init()
     mWantedLevel.Init();
     mArrows.CreatePlayerArrows();
 #if defined(GTA2_PORT)
-    // Port: the pause menu's style and sounds loaded with the city, so that opening the menu does not stall a frame; the
-    // MINIMAP's map and pins built again for it.
+    // Port: the pause menu's style and sounds loaded with the city, so that opening the menu does not stall a frame.
     PortPauseMenu::Preload();
-    PortMinimap::Reset();
 #endif
 }
 

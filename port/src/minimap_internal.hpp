@@ -99,9 +99,10 @@ void ToggleWaypoint(f32 x, f32 y, f32 near);
 
 // The local player's sprite (its car's in one), NULL without one.
 const Sprite* PlayerSprite();
-// The player's sprite once the art, the map's picture and the pins are ready; NULL without a game.
-// Clears the waypoint the player has reached.
-const Sprite* Prepare();
+// The player's sprite once the level's map is built (Reset); NULL before, or without a player.
+const Sprite* ReadySprite();
+// Each logic step: clears the waypoint the player has reached, and looks for the pins again now and then.
+void Step();
 // The MAP's picture, from the map and the territories.
 void BuildStyled();
 // A gang's colour from the player's style (its respect meter's pip); false if it has none.

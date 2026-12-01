@@ -66,15 +66,6 @@ f32 BlocksAcross()
     return fminf(fmaxf(kMinBlocksAcross + kBlocksPerCameraHeight * ToF(gViewCamera->mCurPos.mZ), kMinBlocksAcross), kMaxBlocksAcross);
 }
 
-// The cells round the player that fit in the map's view, shown or not, are explored.
-void MarkExplored()
-{
-    const Sprite* pSprite = gViewCamera ? PlayerSprite() : NULL;
-    if (pSprite)
-    {
-        PortExplored::Mark(ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), BlocksAcross());
-    }
-}
 
 // Pins up to this many times the map's half size away show at its edge.
 const f32 kPinLeadOut = 2.0f;
@@ -515,8 +506,7 @@ void Draw()
     {
         return;
     }
-    MarkExplored();
-    const Sprite* pSprite = PortSettings::Minimap() && gViewCamera ? Prepare() : NULL;
+    const Sprite* pSprite = PortSettings::Minimap() && gViewCamera ? ReadySprite() : NULL;
     if (!pSprite)
     {
         return;
@@ -568,9 +558,16 @@ Hud_Arrow* WaypointArrow()
     return &sArrow;
 }
 
-void UpdateWaypointArrow()
+void Update()
 {
 #if defined(GTA2_PORT_SDL)
+    // The cells round the player that fit in the minimap's view, shown or not, are explored.
+    const Sprite* pSprite = gViewCamera && !IsNetworkGame() ? ReadySprite() : NULL;
+    if (pSprite)
+    {
+        PortExplored::Mark(ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), BlocksAcross());
+    }
+    Step();
     Hud_Arrow& arrow = *WaypointArrow();
     Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
     if (!sWaypoint || !pPlayer || IsNetworkGame())

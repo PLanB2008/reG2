@@ -393,7 +393,7 @@ void ResetCityMap()
 void OpenCityMap()
 {
 #if defined(GTA2_PORT_SDL)
-    if (Prepare())
+    if (ReadySprite())
     {
         BuildStyled();
         BuildKey();
@@ -413,7 +413,7 @@ void OpenCityMap()
 void CentreCityMap()
 {
 #if defined(GTA2_PORT_SDL)
-    if (const Sprite* pSprite = Prepare())
+    if (const Sprite* pSprite = ReadySprite())
     {
         sCityX = ToF(pSprite->mXy.x);
         sCityY = ToF(pSprite->mXy.y);
@@ -443,7 +443,7 @@ void ToggleCityWaypoint()
 bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* pButtons)
 {
 #if defined(GTA2_PORT_SDL)
-    spCitySprite = Prepare();
+    spCitySprite = ReadySprite();
     if (!spCitySprite || sCityAcross <= 0)
     {
         spCitySprite = NULL;
