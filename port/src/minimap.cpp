@@ -578,9 +578,8 @@ void Update()
     if (arrow.HasNeitherTarget())
     {
         arrow.PortStart(-1);
-        // The game's job arrow (user sprite 0) in the cyan of a user remap, added to the screen to read lighter.
-        arrow.mTargets.mArrowSprtIdx =
-            PortArrowIndex(PortPlayerLook{0, 0, palette_types_enum::user_remaps_7, 9}) | kPortArrowAdditive;
+        // The game's job arrow (user sprite 0) in the cyan of a user remap (PortArrowDecode).
+        arrow.mTargets.mArrowSprtIdx = PortArrowIndex(PortPlayerLook{0, 0, palette_types_enum::user_remaps_7, 9});
     }
     // At the player's height: the waypoint is a place on the map, not a level.
     Fix16 x, y, z;

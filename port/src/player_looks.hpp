@@ -61,21 +61,17 @@ inline void PortHudTextPalette(s32 hudPaletteType, s32 hudPalette, s32* pType, u
     *pRemap = static_cast<u16>(user ? (remap >= 0 ? remap : 0) : hudPalette - 1);
 }
 
-// Hud_Arrow::mArrowSprtIdx for a look's arrow: the sprite in bits 0-3, the remap in 4-9, the palette type in 10-13, bit
-// 14 kPortArrowAdditive. The game's own values (a sprite, below 16) read as themselves
-const s16 kPortArrowAdditive = 0x4000; // drawn added to the screen (DrawFigure mode 2), lighter than see-through
-
+// Hud_Arrow::mArrowSprtIdx for a look's arrow: the sprite in bits 0-3, the remap in 4-9, the palette type in 10-13. The
+// game's own values (a sprite, below 16) read as themselves
 inline s16 PortArrowIndex(const PortPlayerLook& look)
 {
     return (s16)(look.mArrowSprite | look.mArrowRemap << 4 | look.mArrowPaletteType << 10);
 }
 
-// pMode: DrawFigure's alpha mode, 1 (see-through, the game's) or 2 (additive)
-inline void PortArrowDecode(s16 index, s32* pSprite, s32* pPaletteType, s32* pRemap, s32* pMode)
+inline void PortArrowDecode(s16 index, s32* pSprite, s32* pPaletteType, s32* pRemap)
 {
     const u16 i = (u16)index;
     *pSprite = i & 0xF;
     *pRemap = i >> 4 & 0x3F;
     *pPaletteType = i >> 10 & 0xF;
-    *pMode = i & kPortArrowAdditive ? 2 : 1;
 }
