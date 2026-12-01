@@ -91,7 +91,7 @@ def gang_colour(arrow):
 
 # ---------------------------------------------------------------- our own HUD-style badges (original art)
 G5 = {
-    'cross': ["..#..", "#####", "..#..", "..#..", "..#.."],
+    'cross': ["..#..", "..#..", "#####", "..#..", "..#..", "..#..", "..#.."],
     'T': ["#####", "..#..", "..#..", "..#..", "..#.."],
     'G': [".###.", "#....", "#.###", "#...#", ".###."],
     'crane': ["#####", ".#..#", ".#..#", ".#.##", "###.."],
@@ -134,7 +134,7 @@ def badge(kind, scale):
         s = np.minimum(sd_rrect(c, 0.6, 0.4, 12.4, 9, 2), mm_lib.sd_poly(c, [(0.6, 7), (12.4, 7), (6.5, 12.8)]))
     c.paint(s < 0, hexrgb('#141008'), height=0.4)
     c.paint(s < -1.0, hexrgb(col), spec=0.6, shin=24, height=0.4 + profile_bevel(-s - 1.0, 1.8, 2.0))
-    g = receiver_mask(c) if gl == 'receiver' else glyph_mask(c, G5[gl], (n - 5) / 2, (n - 5) / 2, 1.0)
+    g = receiver_mask(c) if gl == 'receiver' else glyph_mask(c, G5[gl], (n - len(G5[gl][0])) / 2, (n - len(G5[gl])) / 2, 1.0)
     c.paint(g * (s < -1.0), hexrgb(gcol), add=-0.5)
     c.alpha[s < 0] = 1
     rgb, _ = shade(c, ambient=0.45, ao_r=1.0, ao_k=0.3)
