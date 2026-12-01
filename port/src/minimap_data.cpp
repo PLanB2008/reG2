@@ -840,7 +840,8 @@ void LandBounds(f32* pRect)
 
 bool Found(const Pin& pin)
 {
-    return PortExplored::IsExplored(pin.mX, pin.mY);
+    // The church is where the player saves, so it is always shown.
+    return pin.mSlot == kSaveSlot || PortExplored::IsExplored(pin.mX, pin.mY);
 }
 
 const Sprite* PlayerSprite()

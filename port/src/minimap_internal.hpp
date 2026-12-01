@@ -69,7 +69,7 @@ struct Pin
     Slot mSlot;
 };
 extern std::vector<Pin> sPins;
-// Shown once the player has explored its place (PortExplored), on both maps.
+// Shown once the player has explored its place (PortExplored), on both maps; the church always.
 bool Found(const Pin& pin);
 
 // A gang's territory: a gang zone (Gang_14) of its name.

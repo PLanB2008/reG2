@@ -199,7 +199,7 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   (platform zones within 8 blocks grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's
   radar, a pin up to twice the map's size away already shows on its edge, fading.
 - **Found as you play** (`explored.cpp`): the city in cells of 4x4 blocks, each marked once it has been in the
-  minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked; the MAP darkens
+  minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked (the church always); the MAP darkens
   the cells never marked. The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2`
   tag, a version and a size), which the original's loader never reads.
 - **Phones and targets** (`Hud_Arrow` targets): off a job, the phones as badges in the pins' style (a receiver

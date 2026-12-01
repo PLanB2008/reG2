@@ -117,8 +117,8 @@ scanner drawn in the HUD's style, or a round radar as in GTA3.
 </p>
 
 **City map.** MAP in the pause menu, or M in a game, shows the whole city with its districts and the gangs'
-territories. The church, garages, phones and other places appear on it once you have been near them, and the streets
-you have yet to visit stay dark. Zoom in, look around and set a waypoint: an arrow then leads you there.
+territories, and the church where you save. Garages, phones and other places appear on it once you have been near
+them, and the streets you have yet to visit stay dark. Zoom in, look around and set a waypoint: an arrow then leads you there.
 
 ![The map of Residential, partly explored](docs/images/pc_city_map.png)
 
