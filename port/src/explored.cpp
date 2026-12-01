@@ -27,11 +27,10 @@ void Start(const char_type* pSaveName)
 
 void Mark(f32 x, f32 y, f32 across)
 {
-    const s32 r = static_cast<s32>(across / 2 / kCellBlocks);
-    const s32 mx = Cell(x), my = Cell(y);
-    for (s32 cy = my - r < 0 ? 0 : my - r; cy <= my + r && cy < kCells; cy++)
+    const f32 half = across / 2;
+    for (s32 cy = Cell(y - half); cy <= Cell(y + half); cy++)
     {
-        for (s32 cx = mx - r < 0 ? 0 : mx - r; cx <= mx + r && cx < kCells; cx++)
+        for (s32 cx = Cell(x - half); cx <= Cell(x + half); cx++)
         {
             sBits[(cy * kCells + cx) / 8] |= static_cast<u8>(1 << (cx % 8));
         }
