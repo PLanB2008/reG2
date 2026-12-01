@@ -495,9 +495,20 @@ void DrawPlayer(const View& v, const Sprite* pSprite, f32 x, f32 y)
 }
 #endif
 
+namespace
+{
+bool sHidesArrows;
+} // namespace
+
+bool HidesArrows()
+{
+    return sHidesArrows;
+}
+
 void Draw()
 {
 #if defined(GTA2_PORT_SDL)
+    sHidesArrows = false;
     // None in a network game: it would show the players the game's arrows hide, and more streets than CAMERA ZOOM.
     if (IsNetworkGame())
     {
@@ -546,6 +557,7 @@ void Draw()
     DrawIcon(v, skin.mFrame, frameX, frameY, Rgba(1, 1, 1, v.mAlpha));
     DrawLamps(v, skin, frameLeft, frameTop);
     DrawTurfs(v);
+    sHidesArrows = PortSettings::MinimapOnly();
 #endif
 }
 
@@ -581,7 +593,7 @@ void DrawWaypointArrow()
 {
 #if defined(GTA2_PORT_SDL)
     const Hud_Arrow& arrow = *WaypointArrow();
-    if (!sWaypoint || arrow.HasNeitherTarget() || !arrow.IsVisible() || !PortSettings::GuideArrows() || !Prepare() || !sWaypoint)
+    if (!sWaypoint || arrow.HasNeitherTarget() || !arrow.IsVisible() || HidesArrows() || !Prepare() || !sWaypoint)
     {
         return;
     }

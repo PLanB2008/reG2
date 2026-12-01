@@ -1063,9 +1063,9 @@ bool Minimap()
     return Screen(kMinimap) != 0;
 }
 
-bool GuideArrows()
+bool MinimapOnly()
 {
-    return !Minimap() || Screen(kMinimapOnly) == 0;
+    return Screen(kMinimapOnly) != 0;
 }
 
 s32 MinimapSkin()

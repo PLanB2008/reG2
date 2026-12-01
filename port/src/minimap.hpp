@@ -15,6 +15,8 @@ void Reset();
 
 // With the HUD, under the briefs and the pause menu.
 void Draw();
+// The minimap drawn this frame with MINIMAP ONLY: the game's arrows are not.
+bool HidesArrows();
 // With the game's arrows (MINIMAP ONLY off, or without the minimap), an arrow by the player toward the MAP's waypoint: a
 // Hud_Arrow of its own, moved each step after the game's (UpdateWaypointArrow) and drawn where they are drawn.
 void UpdateWaypointArrow();
